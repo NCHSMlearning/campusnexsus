@@ -18644,3 +18644,36 @@ html body #dashboard .nchsm-events button{
   }
 }
 </style>
+
+
+<style id="cn-student-desktop-class-exam-row-equal-v3">
+/* Desktop dashboard: the Next Class and Next Exam cards share one row height.
+   Keep the mobile single-column, content-height layout unchanged. */
+@media screen and (min-width:1024px){
+  html body #dashboard .nchsm-class-exam-grid{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(520px,1fr)!important;
+    align-items:stretch!important;
+  }
+  html body #dashboard .nchsm-class-exam-grid>#quick-next-class,
+  html body #dashboard .nchsm-class-exam-grid>#next-exam-widget{
+    display:flex!important;
+    flex-direction:column!important;
+    box-sizing:border-box!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:520px!important;
+    max-height:none!important;
+    align-self:stretch!important;
+    margin:0!important;
+  }
+  html body #dashboard #quick-next-class .nc-actions{
+    margin-top:auto!important;
+  }
+  html body #dashboard #next-exam-widget>.next-exam-body{
+    flex:1 1 auto!important;
+    min-height:0!important;
+  }
+}
+</style>
