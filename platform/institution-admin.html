@@ -461,7 +461,8 @@
 #iaApp #view-nck-management .ia-nck-pill.is-published{background:color-mix(in srgb,var(--ia-nck-secondary) 13%,white);border-color:var(--ia-nck-secondary);color:var(--ia-nck-secondary)}
 #iaApp #view-nck-management .ia-nck-pill.is-draft{background:color-mix(in srgb,var(--ia-nck-accent-1) 14%,white);border-color:color-mix(in srgb,var(--ia-nck-accent-1) 55%,white);color:var(--ia-nck-primary)}
 #iaApp #view-nck-management a{color:var(--ia-nck-secondary)}
-</style></head>
+</style><link rel="stylesheet" href="/platform/css/clinical-rotation-objectives.css?v=20261227-v1"><script src="/platform/js/clinical-rotation-objectives.js?v=20261227-v1" defer></script>
+</head>
 <body>
 <div id="iaBoot" class="ia-boot"><div class="ia-boot-card"><div class="ia-brand-mark" id="iaBootLogo"><img src="/images/campus-nexus-original-logo.webp?v=20261222" alt="Campus Nexus logo" decoding="async" fetchpriority="high"></div><h1 id="iaBootTitle">Your Institution</h1><p id="iaBootMessage">Verifying your institution administrator access…</p>
 <p id="iaBootInstitutionCode" class="ia-boot-code" hidden></p><span class="ia-spinner"></span></div></div>
@@ -4012,6 +4013,7 @@
 }
 </style>
 <section class="ia-view" id="view-placements">
+ <div id="iaClinicalObjectivesHost"></div>
  <div class="ia-page-heading"><div><span class="ia-eyebrow">CLINICAL EDUCATION</span><h1>Clinical placements & sites</h1><p>Register approved clinical facilities and manage student facility allocations.</p></div><button type="button" class="ia-secondary-btn" id="iaClinicalSiteRefresh"><i class="fa-solid fa-rotate"></i> Refresh sites</button></div>
  <div class="ia-panel" style="padding:18px;margin-bottom:16px">
   <div class="ia-panel-head"><div><h2 style="margin:0">Clinical site management</h2><p style="margin:5px 0 0;color:var(--muted,#64748b)">Sites added here become available in Student Portal → Attendance → Clinical for matching programme, intake and block.</p></div></div>
