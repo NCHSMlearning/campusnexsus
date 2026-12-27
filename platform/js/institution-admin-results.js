@@ -325,13 +325,23 @@
     if(!identity)return "";
     return [identity,row.intake_year??"",row.program??"",row.block??"",row.academic_year??""].map(v=>String(v).trim()).join("::");
   }
-  function gradePoints(row){
-    const grade=String(row.final_grade||row.grade||"").trim().toUpperCase();
+  // Always derive the displayed grade from the effective final/retake score.
+  // Stored grade columns can be stale after a score edit (e.g. 80% saved as D).
+  function officialGrade(row){
+    const score=effectiveScore(row);if(!Number.isFinite(score))return "—";
     const isTVET=String(row.program||row.program_code||"").trim().toUpperCase()!=="KRCHN";
-    const points=isTVET?({A:4,B:3,C:2,FAIL:0,D:0}):({A:4,B:3,C:2,D:0});
-    const value=points[grade];
-    if(value!==undefined)return value;
-    const stored=Number(row.points);return Number.isFinite(stored)&&stored>0?stored:0;
+    if(isTVET)return score>=75?"A":score>=65?"B":score>=50?"C":"FAIL";
+    return score>=75?"A":score>=65?"B":score>=60?"C":"D";
+  }
+  function officialStatus(row){
+    const score=effectiveScore(row);if(!Number.isFinite(score)||score===0)return "PENDING";
+    const isTVET=String(row.program||row.program_code||"").trim().toUpperCase()!=="KRCHN";
+    if(isTVET)return score>=75?"EXCELLENT":score>=65?"GOOD":score>=50?"SATISFACTORY":"FAIL";
+    return score>=75?"DISTINCTION":score>=65?"CREDIT":score>=60?"PASS":"FAIL";
+  }
+  function gradePoints(row){
+    const grade=officialGrade(row);
+    return ({A:4,B:3,C:2,D:0,FAIL:0})[grade]??0;
   }
   function groupGpa(items){
     const published=items.filter(r=>r.published===true&&statusOf(r)==="approved");
@@ -400,13 +410,13 @@
     const failed=items.filter(r=>Number.isFinite(effectiveScore(r))&&effectiveScore(r)>0&&effectiveScore(r)<passThreshold(r)).length;
     const pending=items.length-passed-failed;
     const gpa=groupGpa(items);
-    [["TOTAL UNITS",items.length],["PASSED",passed],["FAILED",failed],["PENDING",pending],["GPA",gpa.toFixed(2)],["PUBLISHED",items.filter(r=>r.published===true).length]].forEach(([label,value])=>{const box=document.createElement("div"),small=document.createElement("small"),strong=document.createElement("strong");small.textContent=label;strong.textContent=String(value);box.append(small,strong);summary.append(box);});card.append(summary);
+    [["TOTAL UNITS",items.length],["PASSED",passed],["FAILED",failed],["PENDING",pending],["GPA",gpa.toFixed(2)],["RETAKE",items.filter(r=>retakesFor(r).length>0).length]].forEach(([label,value])=>{const box=document.createElement("div"),small=document.createElement("small"),strong=document.createElement("strong");small.textContent=label;strong.textContent=String(value);box.append(small,strong);summary.append(box);});card.append(summary);
     const scroll=document.createElement("div");scroll.className="ia-table-scroll";
     const table=document.createElement("table");table.className="ia-student-publish-units";
     const thead=document.createElement("thead"),header=document.createElement("tr");
     ["#","Subject / Unit","Score","Grade","Points","Approval","Published","Action"].forEach(v=>{const th=document.createElement("th");th.textContent=v;header.append(th);});thead.append(header);table.append(thead);
     const tbody=document.createElement("tbody");
-    items.forEach((row,i)=>{const tr=document.createElement("tr");cell(tr,i+1);cell(tr,row.subject_name||"—");cell(tr,Number.isFinite(effectiveScore(row))?effectiveScore(row)+"%":"—");cell(tr,row.final_grade||row.grade||"—");cell(tr,gradePoints(row));cell(tr,statusOf(row).toUpperCase());const pub=cell(tr,row.published===true?"Published":"Draft");pub.className=row.published===true?"ia-publish-cell-live":"ia-publish-cell-draft";
+    items.forEach((row,i)=>{const tr=document.createElement("tr");cell(tr,i+1);cell(tr,row.subject_name||"—");cell(tr,Number.isFinite(effectiveScore(row))?effectiveScore(row)+"%":"—");cell(tr,officialGrade(row));cell(tr,gradePoints(row));cell(tr,officialStatus(row));const pub=cell(tr,row.published===true?"Published":"Draft");pub.className=row.published===true?"ia-publish-cell-live":"ia-publish-cell-draft";
       const action=document.createElement("td");
       if(row.published===true){const b=document.createElement("button");b.type="button";b.className="ia-danger-btn";b.textContent="Unpublish";b.dataset.modalUnpublishUnit=row.id;action.append(b);}
       else if(isCompleteForApproval(row)){const b=document.createElement("button");b.type="button";b.className="ia-primary-btn";b.textContent="Publish";b.dataset.modalPublishUnit=row.id;action.append(b);}
@@ -585,12 +595,12 @@
       // attempt-by-attempt history in student_retakes; never replace CAT/exam components.
       const updates=rows.map(async row=>{
         const attempts=retakesFor(row),latest=attempts[attempts.length-1],effective=effectiveScore(row);
-        const patch={published:true,published_at:publishedAt,published_by:api.user.id};
+        const patch={published:true,published_at:publishedAt,published_by:api.user.id,final_grade:officialGrade(row),grade:officialGrade(row)};
         if(latest){
           patch.final_score=effective;
           patch.retake_score=effective;
           patch.retake_status=String(latest.status||"").toLowerCase();
-          patch.final_grade=latest.grade||row.final_grade||row.grade||null;
+          patch.final_grade=officialGrade(row);patch.grade=officialGrade(row);
           patch.final_status=String(latest.status||"").toLowerCase();
         }
         const {data,error}=await db().from("student_marks").update(patch).eq("id",row.id).eq("institution_id",tenant()).eq("approval_status","approved").eq("published",false).select("id,admission_number,student_id,student_name,program,block,academic_year,final_score").maybeSingle();
