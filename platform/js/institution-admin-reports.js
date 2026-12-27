@@ -503,7 +503,10 @@ const client = window.getInstitutionAnalyticsClient?.();
 
         // 3. PROCESS DATA
         const filteredMarks = eligibleMarks.filter(mark => {
-            if(!window.getAnalyticsStudentIdentifiers(mark).some(id => cohortIdentifiers.has(id)))return false;
+            // With All Intakes, the institution + programme + marks-year + period
+            // filters are authoritative. Do not discard legitimate marks just
+            // because a legacy learner profile uses a different identifier.
+            if(intake!=='all'&&!window.getAnalyticsStudentIdentifiers(mark).some(id => cohortIdentifiers.has(id)))return false;
             if(studyYear==='all')return true;
             const key=[normalizeUnit(mark.program),normalizeUnit(mark.block),normalizeUnit(mark.subject_name)].join('|');
             return unitYearMap.get(key)===Number(studyYear);
@@ -2076,7 +2079,13 @@ window.renderConsolidatedMarksheet = function() {
     
     // 3. Populate marks per student; create a safe tenant-scoped fallback row
     // when a legacy profile cannot be joined by its current identifiers.
-    marks.forEach(m => {
+    // Apply deterministic ordering so a later corrected/retake row replaces
+    // an older value for the same learner and unit.
+    [...marks].sort((a,b)=>{
+        const ta=Date.parse(a.updated_at||a.created_at||0)||0;
+        const tb=Date.parse(b.updated_at||b.created_at||0)||0;
+        return ta-tb;
+    }).forEach(m => {
         const identifiers = window.getAnalyticsStudentIdentifiers(m);
         const unit = m.subject_name ? String(m.subject_name).trim() : '';
         const score = window.getAnalyticsEffectiveScore(m);
