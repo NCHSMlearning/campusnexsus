@@ -177,6 +177,7 @@ async function initializeApp() {
         }
 
         await ensureStudentDatabaseModule();
+        window.nchsmLoadingProgress?.(18, 'Connecting to your secure account…');
 
         // Match the working Student Examinations portal startup:
         // reuse config.js's persistent Supabase client directly. Do not run
@@ -201,6 +202,7 @@ async function initializeApp() {
         // cold mobile load. Wait for the auth client to finish restoring
         // before treating an empty first getSession() result as signed out.
         const userSession = await getSessionWithRestoreRetry(studentSupabase, 20, 500);
+        window.nchsmLoadingProgress?.(36, 'Verifying your student session…');
 
         // Publish the persistent client to legacy modules without starting a
         // second Supabase client or a competing authentication lifecycle.
@@ -240,6 +242,7 @@ async function initializeApp() {
             .maybeSingle();
         if (profileError) throw profileError;
         if (!profileRow) throw new Error('Your student profile could not be found. Please contact your institution administrator.');
+        window.nchsmLoadingProgress?.(52, 'Loading your student profile…');
 
         if (profileRow.must_change_password === true) {
             const panel = document.createElement('main');
@@ -470,6 +473,7 @@ async function initializeApp() {
             window.currentSchoolCode = schoolCode;
             document.documentElement.dataset.institutionId = studentInstitutionId;
             if (schoolCode) document.documentElement.dataset.institutionCode = schoolCode;
+            window.nchsmLoadingProgress?.(72, 'Verifying institutional access…');
             console.info('[Student Portal] Authenticated institution resolved:', institution.name, schoolCode);
             if (typeof window.__resolveStudentPortalContext === 'function') {
                 window.__resolveStudentPortalContext(authenticatedStudentProfile);
@@ -656,6 +660,7 @@ async function initializeApp() {
             void ensureAuthenticatedStudentIdentity();
         }, { once: true });
         
+        window.nchsmLoadingProgress?.(90, 'Preparing your dashboard…');
         console.log('✅ User authenticated');
         
         // Reveal the authenticated shell before optional login telemetry so a
