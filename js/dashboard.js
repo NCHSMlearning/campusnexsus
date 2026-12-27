@@ -2125,7 +2125,9 @@ class DashboardModule {
         const bring = Array.isArray(exam.bring_items) && exam.bring_items.length
             ? exam.bring_items : (String(type).toUpperCase().includes('OSCE') || String(type).toUpperCase().includes('PRACTICAL')
                 ? ['Full clinical uniform','Student ID','Fob watch'] : ['Student ID','Exam card','Blue or black pen']);
-        const showReadiness = today || soon || blocked || pending;
+        // Keep the dashboard compact: show the detailed readiness checklist only
+        // during the final two hours before an exam and while it is in progress.
+        const readinessWindowMs = 2 * 60 * 60 * 1000;
         if (header) { const oldChip = header.querySelector('.ne-reference-chip'); if (oldChip) oldChip.remove(); const chip = document.createElement('span'); chip.className = 'ne-reference-chip' + (today ? ' today' : soon ? ' soon' : ''); chip.textContent = countdown; header.appendChild(chip); }
         const payHref = '#finance';
         const reviseHref = '#resources';
@@ -2157,11 +2159,11 @@ class DashboardModule {
                 <div><small>Duration</small><b>${escape(duration)}</b></div>
             </div>
             ${blocked ? `<div class="ne-alert" role="alert">${svg('<circle cx="12" cy="12" r="9"/>'+paths.alert,26,2.2)}<span><b>Exam card on hold</b>${escape(exam.exam_card_reason || exam.block_reason || 'Clear your fee balance to get your exam card.')}</span><a href="${payHref}" data-tab="finance">Pay fees</a></div>` : ''}
-            ${showReadiness ? `<div class="ne-ready"><h4>Exam readiness</h4><ul>
+            ${`<div class="ne-ready" data-exam-readiness hidden><h4>Exam readiness</h4><ul>
                 <li>${status(exam.registration_status !== 'not_registered' && exam.registered !== false,false)}<span>Registered${code ? ' for ' + escape(code) : ''}</span></li>
                 <li>${status(ready,pending)}<span>Exam card ${ready ? 'ready' : pending ? 'being processed' : blocked ? 'on hold' : 'status to be confirmed'}</span></li>
                 <li>${status(false,true)}<span>Bring: ${bring.map(escape).join(', ')}<small>Arrive 15 min early. Phones off and in your bag.</small></span></li>
-            </ul></div>` : ''}
+            </ul></div>`}
             <div class="ne-actions">
                 ${ready && (today || soon) ? `<a class="ne-btn primary" href="#exam-card" data-tab="exam-card">${svg(paths.card)} Exam card</a>` : `<button class="ne-btn primary" type="button" data-exam-revise>${svg(paths.book)} Revise</button>`}
                 <button class="ne-btn ghost" type="button" data-add-exam-calendar>${svg(paths.cal)} Add to calendar</button>
@@ -2171,6 +2173,11 @@ class DashboardModule {
         if (statusBar) statusBar.textContent = '';
         const updateExamCountdown = () => {
             const remaining = start.getTime() - (this.getKenyaNow ? this.getKenyaNow().getTime() : Date.now());
+            const readinessPanel = container.querySelector('[data-exam-readiness]');
+            if (readinessPanel) {
+                const withinReadinessWindow = remaining <= readinessWindowMs && remaining >= -(durationMinutes * 60000);
+                readinessPanel.hidden = !withinReadinessWindow;
+            }
             const units = container.querySelector('.ne-countdown-units');
             if (!units) return;
             if (remaining <= 0) {
