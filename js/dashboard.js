@@ -2308,9 +2308,11 @@ class DashboardModule {
                 return true;
             });
             const announcement = matches[0] || null;
+            const announcementTitle = document.getElementById('student-announcement-title');
             if (this.elements.announcementText) {
+                if (announcementTitle) announcementTitle.textContent = announcement?.title || 'Official Announcement';
                 this.elements.announcementText.textContent = announcement
-                    ? (announcement.title ? announcement.title + ' — ' : '') + (announcement.message || announcement.content || 'Announcement')
+                    ? (announcement.message || announcement.content || 'Announcement')
                     : 'No new announcements at this time.';
                 if (announcement) {
                     this.elements.announcementText.dataset.announcementId = announcement.id;
