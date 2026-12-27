@@ -46,4 +46,6 @@
   }
   function toast(message,type){var el=d.createElement('div');el.className='cn-dialog-toast '+(type||'');el.textContent=String(message||'');host.appendChild(el);setTimeout(function(){el.remove();},4200);}
   w.CNDialogs={form:open,confirm:function(opts){opts=opts||{};return open({title:opts.title||'Please confirm',message:opts.message||'Are you sure you want to continue?',submitLabel:opts.confirmLabel||'Confirm',cancelLabel:opts.cancelLabel||'Cancel',danger:!!opts.danger}).then(function(v){return v!==null;});},alert:function(opts){opts=typeof opts==='string'?{message:opts}:opts||{};return open({title:opts.title||'Notice',message:opts.message||'',submitLabel:opts.okLabel||'OK',cancelLabel:'',}).then(function(){return true;});},toast:toast};
+  /* Alerts are informational only; route them into the in-page notification host. */
+  w.alert=function(message){toast(message,'info');};
 })(window,document);
