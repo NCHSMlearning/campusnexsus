@@ -385,6 +385,16 @@ window.runInstitutionAnalyticsPanel = async function(label, task) {
 // LOAD ANALYTICS DATA - MAIN FUNCTION
 // ============================================================
 
+// Bound every analytics startup/data wait so a slow optional filter query or
+// Supabase request cannot leave the marksheet spinner running indefinitely.
+window.withInstitutionAnalyticsTimeout = function(task, timeoutMs, label) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error((label || 'Analytics request') + ' timed out after ' + Math.round(timeoutMs / 1000) + ' seconds. Please retry.')), timeoutMs);
+    });
+    return Promise.race([Promise.resolve().then(task), timeout]).finally(() => clearTimeout(timer));
+};
+
 window.loadAnalyticsData = async function() {
     const requestId = (window._analyticsLoadRequestId || 0) + 1;
     console.info('[IA Academic Analytics] loadAnalyticsData START', {requestId, institutionId:window.CampusInstitutionAdmin?.institutionId||null, clientAvailable:!!window.getInstitutionAnalyticsClient?.()});
@@ -397,7 +407,11 @@ window.loadAnalyticsData = async function() {
         // Resolve the tenant's canonical academic filters before reading values.
         // This also handles pages where the institution context initializes after
         // the reports script has loaded.
-        await window.loadInstitutionAcademicFilterOptions();
+        await window.withInstitutionAnalyticsTimeout(
+            () => window.loadInstitutionAcademicFilterOptions(),
+            8000,
+            'Academic filter initialization'
+        );
     } catch (filterError) {
         console.error('[Institution Reports] Could not initialize academic filters:', filterError);
     }
@@ -435,7 +449,11 @@ const client = window.getInstitutionAnalyticsClient?.();
         // Those fields can change as students progress; historical marks must
         // be selected by the academic year and block recorded on the marks.
         window.__iaAnalyticsLog?.('Fetching learner profiles',{institutionId:selectedInstitutionId,programme:program,intake,academicYear:year});
-        const allStudents = await window.fetchAllAnalyticsPages(buildStudentQuery);
+        const allStudents = await window.withInstitutionAnalyticsTimeout(
+            () => window.fetchAllAnalyticsPages(buildStudentQuery),
+            20000,
+            'Learner records query'
+        );
         window.__iaAnalyticsLog?.('Learner query completed',{rows:allStudents?.length||0,firstRowFields:allStudents?.[0]?Object.keys(allStudents[0]):[]});
         if (requestId !== window._analyticsLoadRequestId) return;
         // Intake is separate from academic year. Current block is never used to
@@ -486,7 +504,11 @@ const client = window.getInstitutionAnalyticsClient?.();
             return query;
         };
         window.__iaAnalyticsLog?.('Fetching marks',{institutionId:selectedInstitutionId,academicYear:year,programme:program,block,intake});
-        const marks = await window.fetchAllAnalyticsPages(buildMarksQuery);
+        const marks = await window.withInstitutionAnalyticsTimeout(
+            () => window.fetchAllAnalyticsPages(buildMarksQuery),
+            25000,
+            'Student marks query'
+        );
         window.__iaAnalyticsLog?.('Marks query completed',{rows:marks?.length||0,firstRowFields:marks?.[0]?Object.keys(marks[0]):[]});
         if (requestId !== window._analyticsLoadRequestId) return;
         const eligibleMarks = (marks || []).filter(window.isAnalyticsMarkEligible);
@@ -749,7 +771,15 @@ const client = window.getInstitutionAnalyticsClient?.();
         }
         if (typeof window.showNotification === 'function') window.showNotification('Error loading analytics: ' + error.message, 'error');
     } finally {
-        if (requestId === window._analyticsLoadRequestId && !analyticsLoadFailed) window.showAnalyticsLoading(false);
+        if (requestId === window._analyticsLoadRequestId) {
+            window.showAnalyticsLoading(false);
+            // If the core loader failed before reaching the renderer, always
+            // replace the endless spinner with a recoverable, actionable state.
+            const marksheetLoading = document.getElementById('consolidatedLoading');
+            if (analyticsLoadFailed && marksheetLoading && marksheetLoading.textContent.includes('Loading consolidated')) {
+                marksheetLoading.innerHTML = '<div style="padding:20px;text-align:center;color:#9f1239"><i class="fa-solid fa-triangle-exclamation"></i><p>Consolidated marksheet could not load.</p><small>Check the analytics error above, then retry.</small><br><button type="button" class="btn-action" onclick="refreshAnalytics()">Retry marksheet</button></div>';
+            }
+        }
     }
 };
 
