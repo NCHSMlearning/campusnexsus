@@ -196,6 +196,7 @@ class DashboardModule {
         
         this.cacheElements();
         this.setupEventListeners();
+        this.setupNextClassCalendarAction();
         this.setupClickableStats();
         this.startLiveClock();
         
@@ -2705,20 +2706,24 @@ class DashboardModule {
     }
     
     // Add the currently displayed next class to the student's calendar.
-    document.addEventListener('click', event => {
-        const button = event.target.closest('[data-add-class-calendar]');
-        if (!button) return;
-        try {
-            const calendarEvent = JSON.parse(decodeURIComponent(button.dataset.addClassCalendar || ''));
-            if (typeof window.addStudentCalendarEvent !== 'function') {
-                throw new Error('Calendar service is not ready. Please refresh the portal.');
+    setupNextClassCalendarAction() {
+        if (this._nextClassCalendarHandlerBound) return;
+        this._nextClassCalendarHandlerBound = true;
+        document.addEventListener('click', event => {
+            const button = event.target.closest('[data-add-class-calendar]');
+            if (!button) return;
+            try {
+                const calendarEvent = JSON.parse(decodeURIComponent(button.dataset.addClassCalendar || ''));
+                if (typeof window.addStudentCalendarEvent !== 'function') {
+                    throw new Error('Calendar service is not ready. Please refresh the portal.');
+                }
+                window.addStudentCalendarEvent(calendarEvent);
+            } catch (error) {
+                console.error('[Next class] Calendar action failed:', error);
+                if (typeof window.showToast === 'function') window.showToast(error.message || 'Could not add this class to your calendar.', 'error');
             }
-            window.addStudentCalendarEvent(calendarEvent);
-        } catch (error) {
-            console.error('[Next class] Calendar action failed:', error);
-            if (typeof window.showToast === 'function') window.showToast(error.message || 'Could not add this class to your calendar.', 'error');
-        }
-    });
+        });
+    }
 
     // ============================================================
     // 📊 XP METRICS
