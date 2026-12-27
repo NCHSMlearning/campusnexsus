@@ -558,6 +558,8 @@
   const NCK_ASSESSMENT_COLUMNS=["ANC WARD","IMMUNIZATION ASSESSMENT","NURSING CARE","PSYCHIATRY ASSESSMENT","NBU ASSESSMENT","MIDWIFERY ASSESSMENT","WARD MANAGEMENT","MCH/FP CLINIC","PSYCHIATRY CASE STUDY","GENERAL NURSING CASE STUDY","MIDWIFERY CASE STUDY","COMMUNITY DIAGNOSIS"];
   const nckStatus=row=>String(row.approval_status||"draft").toLowerCase();
   const nckEsc=value=>String(value??"—").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  function nckComplete(row){const scores=typeof row.scores==="string"?(()=>{try{return JSON.parse(row.scores)||{}}catch(_){return {}}})():(row.scores||{});const cols=String(row.subject_name||"").toUpperCase().includes("XY")?NCK_XY_COLUMNS:NCK_ASSESSMENT_COLUMNS;return cols.every(k=>scores[k]!==undefined&&scores[k]!==null&&scores[k]!==""&&Number.isFinite(Number(scores[k]))&&Number(scores[k])>=0&&Number(scores[k])<=100);}
+  async function nckFetchAll(build,pageSize=500,maxRows=50000){const out=[];for(let from=0;from<maxRows;from+=pageSize){const {data,error}=await build().range(from,from+pageSize-1);if(error)throw error;const page=Array.isArray(data)?data:[];out.push(...page);if(page.length<pageSize)return out;}throw new Error("NCK review exceeded "+maxRows+" records. Narrow the filters.");}
   function filteredNckRecords(){
     const intake=$("iaNCKIntake")?.value||"all",sheet=$("iaNCKSheet")?.value||"all",status=$("iaNCKStatus")?.value||"pending",q=($("iaNCKSearch")?.value||"").trim().toLowerCase();
     return nckRecords.filter(r=>(intake==="all"||String(r.academic_year||"")===intake)&&(sheet==="all"||String(r.subject_name||"")===sheet)&&(status==="all"||nckStatus(r)===status)&&(!q||[r.student_name,r.admission_number,r.subject_name,r.block,r.academic_year].some(v=>String(v??"").toLowerCase().includes(q))));
@@ -582,9 +584,7 @@
   async function loadNckRecords(){
     const body=$("iaNCKRows");if(body){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=9;td.className="ia-approval-loading";td.textContent="Loading NCK clinical score sheets for this institution…";tr.append(td);body.replaceChildren(tr);}
     try{
-      const {data,error}=await db().from("nck_marks").select("id,institution_id,student_id,student_name,admission_number,subject_name,block,assessment_type,scores,final_score,grade,status,program,academic_year,approval_status,submitted_at,submitted_by,approved_at,approved_by,rejection_reason,published,published_at,created_at,updated_at").eq("institution_id",tenant()).eq("program","KRCHN").order("submitted_at",{ascending:false,nullsFirst:false}).limit(1000);
-      if(error)throw error;
-      nckRecords=Array.isArray(data)?data:[];
+      nckRecords=await nckFetchAll(()=>db().from("nck_marks").select("id,institution_id,student_id,student_name,admission_number,subject_name,block,assessment_type,scores,final_score,grade,status,program,academic_year,approval_status,submitted_at,submitted_by,approved_at,approved_by,rejection_reason,published,published_at,created_at,updated_at").eq("institution_id",tenant()).eq("program","KRCHN").order("submitted_at",{ascending:false,nullsFirst:false}));
       paintNck();
     }catch(error){
       console.error("[Institution NCK approval] Load failed:",error);
@@ -613,7 +613,7 @@
   async function updateNckMark(id,action){
     if(nckBusy)return;const row=nckRecords.find(r=>String(r.id)===String(id));if(!row||nckStatus(row)!=="pending"||row.published)return;
     let patch={};
-    if(action==="approve"){if(!confirm("Approve the NCK clinical score sheet for "+(row.student_name||row.admission_number)+" — "+row.subject_name+"?"))return;patch={approval_status:"approved",approved_by:api.user.id,approved_at:new Date().toISOString(),rejection_reason:null};}
+    if(action==="approve"){if(!nckComplete(row)){notify("Approval blocked: complete every required clinical area first.",true);return;}if(!confirm("Approve the NCK clinical score sheet for "+(row.student_name||row.admission_number)+" — "+row.subject_name+"?"))return;patch={approval_status:"approved",approved_by:api.user.id,approved_at:new Date().toISOString(),rejection_reason:null};}
     else if(action==="reject"){const reason=prompt("Enter the reason for rejecting this NCK score sheet:");if(!reason||!reason.trim())return;patch={approval_status:"rejected",approved_by:api.user.id,approved_at:new Date().toISOString(),rejection_reason:reason.trim()};}
     else return;
     nckBusy=true;
@@ -626,7 +626,7 @@
     finally{nckBusy=false;}
   }
   async function bulkApproveNck(){
-    if(nckBusy)return;const rows=filteredNckRecords().filter(r=>nckStatus(r)==="pending"&&!r.published);
+    if(nckBusy)return;const rows=filteredNckRecords().filter(r=>nckStatus(r)==="pending"&&!r.published&&nckComplete(r));
     if(!rows.length){notify("No pending NCK score sheets match the selected filters.",true);return;}
     if(!confirm("Approve "+rows.length+" pending NCK clinical score sheet(s) for this institution?"))return;
     nckBusy=true;

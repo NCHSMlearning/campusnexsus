@@ -11,7 +11,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 let api=null,tenantId=null,records=[],students=[],selected=new Set(),columns=[],busy=false;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const notify=(m,bad=false)=>{if(typeof window.showNotification==="function")window.showNotification(m,bad?"error":"success");else console[bad?"error":"log"]("[NCK Admin]",m);};
-const intake=()=>$("iaNckIntake")?.value||"",sheet=()=>$("iaNckSheetType")?.value||"XY_FORMS";
+const intake=()=>$("iaNckIntake")?.value||"",sheet=()=>{const v=$("iaNckSheetType")?.value||"XY_FORMS";return v==="ASSESSMENT"?"ASSESSMENT_CASE":v;};
 const block=()=>BLOCK_MAP[intake()]||"Block 1";
 const db=()=>{if(!api?.db||!tenantId||!api?.user?.id)throw new Error("Verified institution administrator session is not ready.");return api.db;};
 const key=()=>"campusnexus:nck-columns:"+tenantId+":"+intake()+":"+sheet();
@@ -45,10 +45,10 @@ function render(){
  body.querySelectorAll(".ia-nck-select").forEach(el=>el.addEventListener("change",()=>{if(el.checked)selected.add(el.value);else selected.delete(el.value);}));
  status(shown.length+" of "+records.length+" sheets · "+intake()+" · "+block()+" · "+sheet()+" · "+columns.length+" clinical columns");
 }
+async function fetchAllPages(buildQuery,pageSize=500,maxRows=50000){const out=[];for(let from=0;from<maxRows;from+=pageSize){const {data,error}=await buildQuery().range(from,from+pageSize-1);if(error)throw error;const page=Array.isArray(data)?data:[];out.push(...page);if(page.length<pageSize)return out;}throw new Error("The result set exceeded "+maxRows+" rows. Narrow the cohort filters before continuing.");}
 async function loadIntakes(){
- const {data,error}=await db().from("consolidated_user_profiles_table").select("intake_year").eq("institution_id",tenantId).eq("role","student").eq("program","KRCHN").eq("status","approved").not("intake_year","is",null).limit(2000);
- if(error)throw error;
- const years=[...new Set((data||[]).map(x=>String(x.intake_year||"").trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+ const data=await fetchAllPages(()=>db().from("consolidated_user_profiles_table").select("intake_year").eq("institution_id",tenantId).eq("role","student").eq("program","KRCHN").eq("status","approved").not("intake_year","is",null).order("intake_year",{ascending:false}));
+ const years=[...new Set(data.map(x=>String(x.intake_year||"").trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
  const el=$("iaNckIntake");if(!el)return;const old=el.value;el.innerHTML=years.map(y=>"<option value='"+esc(y)+"'>"+esc(y)+" Intake</option>").join("")||"<option value=''>No approved KRCHN intakes found</option>";if(years.includes(old))el.value=old;
 }
 async function load(){
@@ -57,8 +57,8 @@ async function load(){
   api=window.CampusInstitutionAdmin;tenantId=api?.institutionId;if(!tenantId)throw new Error("Institution context is not ready.");
   if(!intake()){records=[];render();status("No approved KRCHN intake is available.",true);return;}
   columns=getColumns();
-  const {data,error}=await db().from("nck_marks").select("*").eq("institution_id",tenantId).eq("program","KRCHN").eq("academic_year",intake()).eq("block",block()).eq("subject_name",sheet()).order("student_name",{ascending:true}).limit(2000);
-  if(error)throw error;records=Array.isArray(data)?data:[];selected.clear();render();
+  const data=await fetchAllPages(()=>db().from("nck_marks").select("*").eq("institution_id",tenantId).eq("program","KRCHN").eq("academic_year",intake()).eq("block",block()).eq("subject_name",sheet()).order("student_name",{ascending:true}));
+  records=data;selected.clear();render();
  }catch(e){console.error("[Institution NCK]",e);status("NCK load failed: "+e.message,true);notify("NCK load failed: "+e.message,true);}
  finally{setBusy(false);}
 }
@@ -73,8 +73,7 @@ async function resolveUserId(p){
 async function assign(){
  if(busy)return;setBusy(true);
  try{
-  const {data,error}=await db().from("consolidated_user_profiles_table").select("user_id,student_id,full_name,admission_number,program,intake_year,institution_id,status,role").eq("institution_id",tenantId).eq("role","student").eq("program","KRCHN").eq("intake_year",intake()).eq("status","approved").order("full_name",{ascending:true}).limit(2000);
-  if(error)throw error;students=data||[];
+  students=await fetchAllPages(()=>db().from("consolidated_user_profiles_table").select("user_id,student_id,full_name,admission_number,program,intake_year,institution_id,status,role").eq("institution_id",tenantId).eq("role","student").eq("program","KRCHN").eq("intake_year",intake()).eq("status","approved").order("full_name",{ascending:true}));
   if(!students.length){notify("No approved KRCHN students found for this intake.",true);return;}
   const existingByAdmission=new Set(records.map(r=>String(r.admission_number||"").trim().toUpperCase()).filter(Boolean));
   const existingByUser=new Set(records.map(r=>String(r.student_id||"").trim()).filter(Boolean));
@@ -115,7 +114,7 @@ async function save(){
     const vals=numeric;
     const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0,final=vals.length?Math.round(avg*10)/10:null,now=new Date().toISOString();
     const resolvedStudentId=await resolveUserId(row);if(!resolvedStudentId)throw new Error("Student profile user_id could not be verified; refresh the cohort before saving.");
-    const patch={student_id:resolvedStudentId,institution_id:tenantId,student_name:row.student_name||"Unknown",admission_number:row.admission_number||null,subject_name:sheet(),block:block(),assessment_type:row.assessment_type||sheet(),scores:next,cat1_score:row.cat1_score??null,cat2_score:row.cat2_score??null,exam_score:row.exam_score??null,final_score:final,grade:vals.length?grade(avg):null,status:vals.length?(avg>=60?"passed":"failed"):"pending",graded_by:api.user.full_name||api.user.name||api.user.email||"Institution Administrator",academic_year:intake(),program:"KRCHN",updated_at:now,approval_status:"approved",approved_by:api.user.id,approved_at:now,published:row.published===true,published_at:row.published_at||null,published_by:row.published_by||null,rejection_reason:null,submitted_at:row.submitted_at||null,submitted_by:row.submitted_by||null};
+    const patch={student_id:resolvedStudentId,institution_id:tenantId,student_name:row.student_name||"Unknown",admission_number:row.admission_number||null,subject_name:sheet(),block:block(),assessment_type:row.assessment_type||sheet(),scores:next,cat1_score:row.cat1_score??null,cat2_score:row.cat2_score??null,exam_score:row.exam_score??null,final_score:final,grade:vals.length?grade(avg):null,status:vals.length?(avg>=60?"passed":"failed"):"pending",graded_by:api.user.full_name||api.user.name||api.user.email||"Institution Administrator",academic_year:intake(),program:"KRCHN",updated_at:now,approval_status:"pending",approved_by:null,approved_at:null,published:false,published_at:null,published_by:null,rejection_reason:null,submitted_at:now,submitted_by:api.user.id};
     const {data,error}=await db().from("nck_marks").update(patch).eq("id",id).eq("institution_id",tenantId).eq("academic_year",intake()).eq("block",block()).eq("subject_name",sheet()).eq("published",false).select("id");
     if(error)throw error;if(!data?.length)throw new Error("Record was not updated; it may have been published or is outside this institution.");
     saved++;
@@ -132,8 +131,8 @@ async function publish(){
  const body=$("iaNckTableBody");
  const unsaved=[...body.querySelectorAll("tr[data-nck-id]")].some(tr=>{if(!ids.includes(tr.dataset.nckId))return false;const row=records.find(r=>String(r.id)===tr.dataset.nckId),saved=parseScores(row||{});return [...tr.querySelectorAll(".ia-nck-score")].some(input=>input.value!==(saved[input.dataset.column]===undefined||saved[input.dataset.column]===null?"":String(saved[input.dataset.column])));});
  if(unsaved){notify("Save score changes before publishing selected sheets.",true);return;}
- const eligible=records.filter(r=>ids.includes(String(r.id))&&!r.published&&mean(r)!==null);
- if(!eligible.length){notify("Selected sheets have no entered scores or are already published.",true);return;}
+ const eligible=records.filter(r=>ids.includes(String(r.id))&&!r.published&&String(r.approval_status||"draft").toLowerCase()==="approved"&&columns.every(c=>{const v=parseScores(r)[c];return v!==undefined&&v!==null&&v!==""&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=100;}));
+ if(!eligible.length){notify("Select approved, fully completed and unpublished sheets. Save changes and complete institutional review before publishing.",true);return;}
  if(!confirm("Publish "+eligible.length+" NCK result(s) for student portals?"))return;
  setBusy(true);
  try{
@@ -172,15 +171,13 @@ function exportConsolidated(){const data=consolidatedRows();if(!data.length){not
 function printConsolidated(){const data=consolidatedRows();if(!data.length){notify("No cohort data is available to print.",true);return;}const w=window.open("","_blank");if(!w){notify("Allow pop-ups to print the consolidated marksheet.",true);return;}const th=["#","Student","Admission no.",...columns,"Mean","Grade","Result"].map(x=>"<th>"+esc(x)+"</th>").join(""),body=data.map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(x.r.student_name)+"</td><td>"+esc(x.r.admission_number)+"</td>"+columns.map(c=>"<td>"+esc(x.scores[c]??"—")+"</td>").join("")+"<td>"+(x.avg===null?"—":x.avg.toFixed(1)+"%")+"</td><td>"+esc(x.grade||"—")+"</td><td>"+(x.avg===null?"Not assessed":x.avg>=60?"Pass":"Fail")+"</td></tr>").join(""),vals=data.map(x=>x.avg).filter(v=>v!==null),avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0,pass=vals.filter(v=>v>=60).length;w.document.write("<!doctype html><html><head><title>KRCHN Consolidated Marksheet</title><style>body{font:12px Arial;color:#172033;margin:24px}h1{font-size:21px}table{width:100%;border-collapse:collapse;font-size:9px}th,td{border:1px solid #cbd5e1;padding:5px;text-align:left}th{background:#eaf0f6}@page{size:landscape;margin:12mm}</style></head><body><h1>KRCHN · "+esc(sheet().replace("_"," "))+" — Consolidated Marksheet</h1><p>Intake "+esc(intake())+" · "+esc(block())+" · Generated "+new Date().toLocaleString()+"</p><p>"+data.length+" students · Mean "+(vals.length?avg.toFixed(1)+"%":"—")+" · Pass rate "+(vals.length?(pass/vals.length*100).toFixed(1)+"%":"—")+"</p><table><thead><tr>"+th+"</tr></thead><tbody>"+body+"</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>");w.document.close();}
 async function fullCohortRows(){
  if(!intake())throw new Error("Select an intake before generating the full cohort report.");
- const {data:roster,error:rosterError}=await db().from("consolidated_user_profiles_table").select("user_id,student_id,full_name,admission_number,program,intake_year,institution_id,status,role").eq("institution_id",tenantId).eq("role","student").eq("program","KRCHN").eq("intake_year",intake()).eq("status","approved").order("full_name",{ascending:true}).limit(2000);
- if(rosterError)throw rosterError;
- const {data:marks,error:marksError}=await db().from("nck_marks").select("student_id,admission_number,student_name,subject_name,scores,published").eq("institution_id",tenantId).eq("program","KRCHN").eq("academic_year",intake()).eq("block",block()).in("subject_name",["XY_FORMS","ASSESSMENT"]).limit(4000);
- if(marksError)throw marksError;
+ const roster=await fetchAllPages(()=>db().from("consolidated_user_profiles_table").select("user_id,student_id,full_name,admission_number,program,intake_year,institution_id,status,role").eq("institution_id",tenantId).eq("role","student").eq("program","KRCHN").eq("intake_year",intake()).eq("status","approved").order("full_name",{ascending:true}));
+ const marks=await fetchAllPages(()=>db().from("nck_marks").select("student_id,admission_number,student_name,subject_name,scores,published").eq("institution_id",tenantId).eq("program","KRCHN").eq("academic_year",intake()).eq("block",block()).in("subject_name",["XY_FORMS","ASSESSMENT_CASE"]));
  const norm=v=>String(v||"").trim().toUpperCase(),byStudent=new Map();
  (marks||[]).forEach(m=>{const k=norm(m.student_id);if(k){if(!byStudent.has(k))byStudent.set(k,{});byStudent.get(k)[m.subject_name]=m;}});
  return (roster||[]).map(p=>{
   const uid=norm(p.user_id),adm=norm(p.admission_number||p.student_id),matched=byStudent.get(uid)||[...(marks||[])].reduce((o,m)=>{if(norm(m.admission_number)===adm)o[m.subject_name]=m;return o;},{});
-  const xy=matched.XY_FORMS||{},ass=matched.ASSESSMENT||{},xs=parseScores(xy),as=parseScores(ass),xvals=scoreValues({scores:xs},XY),avals=scoreValues({scores:as},ASSESS),all=[...xvals,...avals];
+  const xy=matched.XY_FORMS||{},ass=matched.ASSESSMENT_CASE||{},xs=parseScores(xy),as=parseScores(ass),xvals=scoreValues({scores:xs},XY),avals=scoreValues({scores:as},ASSESS),all=[...xvals,...avals];
   const xmean=xvals.length?xvals.reduce((a,b)=>a+b,0)/xvals.length:null,amean=avals.length?avals.reduce((a,b)=>a+b,0)/avals.length:null,overall=all.length?all.reduce((a,b)=>a+b,0)/all.length:null;
   return {name:p.full_name||xy.student_name||ass.student_name||"Student",admission:p.admission_number||p.student_id||"",xy:xs,assessment:as,xyMean:xmean,assessmentMean:amean,overall,xyPublished:xy.published===true,assessmentPublished:ass.published===true};
  }).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
