@@ -24,7 +24,8 @@ var LecturerNCK = {
     allStudents: [],
     filteredStudents: [],
     email: null,
-    institutionId: null
+    institutionId: null,
+    dirtyStudents: new Set()
 };
 
 // Block mapping
@@ -613,6 +614,7 @@ async function lecturerNCKLoadData() {
 
         // Normalized marks map: supports admission_number and student_id.
         LecturerNCK.marks = {};
+        LecturerNCK.dirtyStudents = new Set();
         (marks || []).forEach(function(m) {
             var admissionKey = m.admission_number ? String(m.admission_number).trim().toUpperCase() : '';
             var studentKey = m.student_id ? String(m.student_id).trim() : '';
@@ -704,8 +706,8 @@ function lecturerNCKRenderTable() {
                 </p>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button onclick="window.lecturerNCKSaveAll()" style="background: #059669; padding: 6px 14px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 14.5px; font-weight: 600;">
-                    <i class="fas fa-save"></i> Save All
+                <button id="lecturerNCKSaveChangesBtn" onclick="window.lecturerNCKSaveAll()" style="background: #059669; padding: 6px 14px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 14.5px; font-weight: 600;">
+                    <i class="fas fa-save"></i> Save Changes (0)
                 </button>
                 ${!isAdmin ? `
                 <button onclick="window.lecturerNCKSubmitForApproval()" style="background: #4C1D95; padding: 6px 14px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 14.5px; font-weight: 600;">
@@ -842,6 +844,8 @@ function lecturerNCKRenderTable() {
     `;
     
     container.innerHTML = html;
+    lecturerNCKBindDirtyTracking(container);
+    lecturerNCKRefreshAllDirtyStates();
 }
 
 // ============================================================
@@ -885,6 +889,80 @@ function lecturerNCKUpdateAverage(studentId) {
 // ============================================================
 // DATABASE SAVE HELPERS
 // ============================================================
+function lecturerNCKNormalizeScores(scores, scorePresence) {
+    var source = scores || {};
+    if (typeof source === 'string') {
+        try { source = JSON.parse(source) || {}; } catch (e) { source = {}; }
+    }
+    var allowed = Array.isArray(scorePresence) ? new Set(scorePresence) : null;
+    var normalized = {};
+    Object.keys(source).sort().forEach(function(key) {
+        if (allowed && !allowed.has(key)) return;
+        var raw = source[key];
+        if (raw === null || raw === undefined || raw === '') return;
+        var value = Number(raw);
+        if (Number.isFinite(value) && value >= 0 && value <= 100) normalized[key] = value;
+    });
+    return normalized;
+}
+
+function lecturerNCKScoresEqual(left, right) {
+    var a = lecturerNCKNormalizeScores(left);
+    var b = lecturerNCKNormalizeScores(right);
+    var keysA = Object.keys(a), keysB = Object.keys(b);
+    if (keysA.length !== keysB.length) return false;
+    return keysA.every(function(key) { return Object.prototype.hasOwnProperty.call(b, key) && a[key] === b[key]; });
+}
+
+function lecturerNCKGetStudentLookup(student) {
+    return student.admission_number
+        ? 'adm:' + String(student.admission_number).trim().toUpperCase()
+        : 'id:' + String(student.student_id || '').trim();
+}
+
+function lecturerNCKUpdateDirtyStudent(student) {
+    if (!student) return;
+    var lookup = lecturerNCKGetStudentLookup(student);
+    var existing = LecturerNCK.marks[lookup] || null;
+    var current = lecturerNCKGetScoresForStudent(student);
+    var baseline = existing ? lecturerNCKNormalizeScores(existing.scores, existing.score_presence) : {};
+    var hasCurrent = Object.keys(lecturerNCKNormalizeScores(current)).length > 0;
+    var dirty = existing ? !lecturerNCKScoresEqual(current, baseline) : hasCurrent;
+    if (dirty) LecturerNCK.dirtyStudents.add(lookup);
+    else LecturerNCK.dirtyStudents.delete(lookup);
+    lecturerNCKUpdateSaveButton();
+}
+
+function lecturerNCKUpdateSaveButton() {
+    var button = document.getElementById('lecturerNCKSaveChangesBtn');
+    if (!button) return;
+    var count = LecturerNCK.dirtyStudents.size;
+    button.disabled = LecturerNCK.isSaving || count === 0;
+    button.style.opacity = button.disabled ? '0.65' : '1';
+    button.style.cursor = button.disabled ? 'not-allowed' : 'pointer';
+    button.innerHTML = '<i class="fas fa-save"></i> Save Changes (' + count + ')';
+}
+
+function lecturerNCKRefreshAllDirtyStates() {
+    (LecturerNCK.students || []).forEach(lecturerNCKUpdateDirtyStudent);
+}
+
+function lecturerNCKBindDirtyTracking(container) {
+    if (!container || container.dataset.nckDirtyTrackingBound === 'true') return;
+    container.dataset.nckDirtyTrackingBound = 'true';
+    function handleScoreChange(event) {
+        var input = event.target;
+        if (!input || !input.matches || !input.matches('.nck-score-input')) return;
+        var studentKey = String(input.dataset.student || '');
+        var student = (LecturerNCK.students || []).find(function(item) {
+            return String(item.admission_number || item.student_id || '') === studentKey;
+        });
+        if (student) lecturerNCKUpdateDirtyStudent(student);
+    }
+    container.addEventListener('input', handleScoreChange);
+    container.addEventListener('change', handleScoreChange);
+}
+
 function lecturerNCKGetScoresForStudent(student) {
     var scores = {};
     var studentId = String(student.admission_number || student.student_id || '');
@@ -1024,6 +1102,16 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
         ? existingRows[0]
         : null;
 
+    // Avoid a database write when the submitted score map is identical to the
+    // currently persisted score map (including explicit zero-score entries).
+    if (existing && lecturerNCKScoresEqual(scores, lecturerNCKNormalizeScores(existing.scores, existing.score_presence))) {
+        if (admissionNumber) LecturerNCK.marks['adm:' + admissionNumber.toUpperCase()] = existing;
+        if (studentId) LecturerNCK.marks['id:' + studentId] = existing;
+        LecturerNCK.dirtyStudents.delete(lecturerNCKGetStudentLookup(student));
+        lecturerNCKUpdateSaveButton();
+        return existing;
+    }
+
     // Submitted and approved records are authoritative. A lecturer's later
     // Save All must never demote them to draft or overwrite the approved scores.
     // Editing requires the explicit withdraw/reopen workflow first.
@@ -1135,6 +1223,9 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
         }
     }
 
+    LecturerNCK.dirtyStudents.delete(lecturerNCKGetStudentLookup(student));
+    lecturerNCKUpdateSaveButton();
+
     if (!options.silent) {
         showToast('✅ ' + (student.full_name || 'Student') + ' marks saved to database.', 'success');
     }
@@ -1159,13 +1250,25 @@ async function lecturerNCKSaveAll(silent) {
         return false;
     }
 
-    var students = LecturerNCK.students || [];
-    if (!students.length) {
+    var allStudents = LecturerNCK.students || [];
+    if (!allStudents.length) {
         showToast('No students loaded', 'warning');
         return false;
     }
 
+    // Reconcile against the persisted baseline at save time so only changed
+    // rows are sent to Supabase. Unedited students are never queried or written.
+    lecturerNCKRefreshAllDirtyStates();
+    var students = allStudents.filter(function(student) {
+        return LecturerNCK.dirtyStudents.has(lecturerNCKGetStudentLookup(student));
+    });
+    if (!students.length) {
+        showToast('No changes to save. All NCK scores are already up to date.', 'info');
+        return true;
+    }
+
     LecturerNCK.isSaving = true;
+    lecturerNCKUpdateSaveButton();
     var savedCount = 0;
     var errorCount = 0;
     var skippedCount = 0;
@@ -1228,6 +1331,7 @@ async function lecturerNCKSaveAll(silent) {
     } finally {
         hideLoading();
         LecturerNCK.isSaving = false;
+        lecturerNCKUpdateSaveButton();
     }
 
     lecturerNCKProgressUpdate(
@@ -1254,6 +1358,7 @@ async function lecturerNCKSaveAll(silent) {
         await lecturerNCKLoadData();
     } else {
         lecturerNCKHideSaveProgress(errorCount > 0 ? 2600 : 1500);
+        lecturerNCKUpdateSaveButton();
     }
 
     return errorCount === 0;
