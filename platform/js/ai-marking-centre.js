@@ -93,9 +93,10 @@
    const marked=answered.filter(x=>x.officially_marked||x.ai_status==='approved').length;
    const eligible=answered.filter(x=>!x.officially_marked&&!x.ai_item_id&&!x.ai_status).length;
    const pending=answered.length-marked;
+   const manualEligible=answered.filter(x=>!x.officially_marked).length;
    const list=g.items.slice().sort((x,y)=>Number(x.question_number)-Number(y.question_number)).map(q=>'<div class="ai-student-q"><span>Q'+esc(q.question_number||'—')+' · '+esc(q.type)+'</span><strong>'+(!q.has_answer?'Not answered':q.officially_marked?'Official mark saved':q.ai_status==='approved'?'Lecturer approved':q.ai_item_id?'AI suggestion saved · review pending':'Ready for AI')+'</strong></div>').join('');
    const actionLabel=eligible?'AI mark remaining '+eligible+' question'+(eligible===1?'':'s'):pending?'Open lecturer review queue':'All answered questions already marked';
-   return '<article class="ai-student-batch"><div class="ai-student-head"><div class="ai-student-avatar"><i class="fas fa-user-graduate"></i></div><div class="ai-student-identity"><h4>'+esc(f.student||'Student')+'</h4><p>'+esc(f.exam||'Examination')+' · '+esc(f.program||f.exam_program||'Programme')+' · '+esc(f.class_name||f.exam_class||'Class not set')+'</p><small>Intake '+esc(f.intake_year||'Not recorded')+' · '+esc(f.intake_month||'')+'</small></div><span class="ai-batch-state">'+(eligible?'Awaiting AI marking':pending?'Review saved marks':'Completed')+'</span></div><div class="ai-student-stats"><div><strong>'+g.items.length+'</strong><span>Assigned written</span></div><div><strong>'+answered.length+'</strong><span>Answered</span></div><div><strong>'+unanswered+'</strong><span>Unanswered</span></div><div><strong>'+marked+'</strong><span>Officially marked</span></div></div><div class="ai-batch-progress"><span style="width:'+(g.items.length?Math.round(answered.length/g.items.length*100):0)+'%"></span></div><div class="ai-batch-actions"><button type="button" class="ai-primary" data-ai-batch="'+esc(g.attempt_id)+'" '+(!eligible?'disabled':'')+'><i class="fas fa-wand-magic-sparkles"></i> '+esc(actionLabel)+'</button></div><details class="ai-student-details"><summary>View all '+g.items.length+' questions and marking status</summary><div class="ai-student-question-list">'+list+'</div></details></article>';
+   return '<article class="ai-student-batch"><div class="ai-student-head"><div class="ai-student-avatar"><i class="fas fa-user-graduate"></i></div><div class="ai-student-identity"><h4>'+esc(f.student||'Student')+'</h4><p>'+esc(f.exam||'Examination')+' · '+esc(f.program||f.exam_program||'Programme')+' · '+esc(f.class_name||f.exam_class||'Class not set')+'</p><small>Intake '+esc(f.intake_year||'Not recorded')+' · '+esc(f.intake_month||'')+'</small></div><span class="ai-batch-state">'+(eligible?'Awaiting AI marking':pending?'Review saved marks':'Completed')+'</span></div><div class="ai-student-stats"><div><strong>'+g.items.length+'</strong><span>Assigned written</span></div><div><strong>'+answered.length+'</strong><span>Answered</span></div><div><strong>'+unanswered+'</strong><span>Unanswered</span></div><div><strong>'+marked+'</strong><span>Officially marked</span></div></div><div class="ai-batch-progress"><span style="width:'+(g.items.length?Math.round(answered.length/g.items.length*100):0)+'%"></span></div><div class="ai-batch-actions"><button type="button" class="ai-primary" data-ai-batch="'+esc(g.attempt_id)+'" '+(!eligible?'disabled':'')+'><i class="fas fa-wand-magic-sparkles"></i> '+esc(actionLabel)+'</button><button type="button" class="ai-manual-open" data-ai-manual-attempt="'+esc(g.attempt_id)+'" '+(!manualEligible?'disabled':'')+'><i class="fas fa-pen-to-square"></i> Manual mark ('+manualEligible+')</button></div><details class="ai-student-details"><summary>View all '+g.items.length+' questions and marking status</summary><div class="ai-student-question-list">'+list+'</div></details></article>';
   }).join('');
  }
  async function readFunctionError(error){
@@ -168,6 +169,47 @@
    return '<section class="ai-review-student"><header><div><h3>'+esc(f.student_label||'Student')+'</h3><p>'+esc(f.exam_label||'Examination')+' · '+g.items.length+' AI-marked question(s)</p></div><span class="ai-batch-state">'+pending.length+' awaiting finalisation</span></header>'+cards+batchButton+'</section>';
   }).join('');
  }
+ function openManualMarking(attemptId){
+  const modal=$("aiManualMarkModal"),host=$("aiManualMarkBody");
+  if(!modal||!host)return;
+  const rows=candidates.filter(x=>String(x.attempt_id)===String(attemptId)&&x.has_answer!==false&&String(x.answer||"").trim()&&!x.officially_marked);
+  if(!rows.length){notify("There are no unmarked submitted written answers in this attempt.","info");return;}
+  const first=rows[0];modal.dataset.examId=String(first.exam_id);modal.dataset.attemptId=String(attemptId);
+  const rubricText=q=>q.marking_rubric?(typeof q.marking_rubric==="string"?q.marking_rubric:JSON.stringify(q.marking_rubric,null,2)):(q.marking_key||"No marking rubric has been configured. Apply the question's published marking guidance and record your rationale.");
+  host.innerHTML=rows.slice().sort((a,b)=>Number(a.question_number)-Number(b.question_number)).map(q=>{
+   const rubric=rubricText(q);
+   const suggestion=q.ai_suggested_marks!=null?'<span class="ai-manual-aihint">AI suggestion available: '+esc(q.ai_suggested_marks)+' / '+esc(q.marks)+' · optional reference only</span>':'';
+   return '<article class="ai-manual-question" data-manual-question="'+esc(q.question_id)+'"><header><div><span>QUESTION '+esc(q.question_number||"—")+' · '+esc(q.type||"Written")+'</span><h4>'+esc(q.question||"Written question")+'</h4></div><strong>Maximum '+esc(q.marks)+'</strong></header><div class="ai-manual-answer"><label>STUDENT RESPONSE</label><p>'+esc(q.answer||"No saved response")+'</p></div><details class="ai-manual-rubric" open><summary><i class="fas fa-list-check"></i> Lecturer marking rubric / answer key</summary><pre>'+esc(rubric)+'</pre></details>'+suggestion+'<div class="ai-manual-inputs"><label>Marks awarded<input type="number" min="0" max="'+esc(q.marks)+'" step="1" required inputmode="numeric" data-manual-marks placeholder="0 – '+esc(q.marks)+'"></label><label>Lecturer feedback / rationale<textarea rows="2" maxlength="4000" data-manual-feedback placeholder="Explain the marks awarded, accepted alternatives or areas to improve…"></textarea></label></div></article>';
+  }).join("");
+  const title=$("aiManualMarkTitle");if(title)title.textContent=(first.student||"Student")+" · "+(first.exam||"Examination");
+  const subtitle=$("aiManualMarkSubtitle");if(subtitle)subtitle.textContent=rows.length+" answered written question(s) · manual marking · AI is optional";
+  modal.hidden=false;modal.setAttribute("aria-hidden","false");document.body.classList.add("ai-manual-modal-open");
+  $("aiManualMarkBody")?.querySelector("[data-manual-marks]")?.focus();
+ }
+ function closeManualMarking(){
+  const modal=$("aiManualMarkModal");if(!modal)return;
+  modal.hidden=true;modal.setAttribute("aria-hidden","true");document.body.classList.remove("ai-manual-modal-open");
+ }
+ async function submitManualMarking(button){
+  if(busy)return;
+  const modal=$("aiManualMarkModal");if(!modal)return;
+  const rows=[...modal.querySelectorAll("[data-manual-question]")];
+  const items=rows.map(card=>({question_id:card.dataset.manualQuestion,marks:Number(card.querySelector("[data-manual-marks]")?.value),feedback:card.querySelector("[data-manual-feedback]")?.value||""}));
+  for(let i=0;i<items.length;i++){
+   const max=Number(rows[i].querySelector("[data-manual-marks]")?.max);
+   if(!Number.isInteger(items[i].marks)||items[i].marks<0||items[i].marks>max){notify("Enter a whole-number mark between 0 and the maximum for every question.","error");rows[i].querySelector("[data-manual-marks]")?.focus();return;}
+  }
+  if(!confirm("Save "+items.length+" manually awarded question marks? This will record official lecturer marks. Examination result approval and publication remain separate."))return;
+  busy=true;button.disabled=true;const original=button.innerHTML;button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Saving marks…';
+  try{
+   const {data,error}=await client.functions.invoke("ai-marking-review",{body:{action:"manual_batch",exam_id:Number(modal.dataset.examId),attempt_id:modal.dataset.attemptId,items}});
+   if(error)throw new Error(await readFunctionError(error));
+   if(!data?.success)throw new Error(data?.error||"Manual marks were not saved.");
+   closeManualMarking();notify(data.message||"Manual marks saved successfully.","success");
+   await Promise.all([loadCandidates(),loadReviews()]);
+  }catch(e){console.error("Manual marking failed",e);notify(e.message||"Could not save manual marks.","error");}
+  finally{busy=false;button.disabled=false;button.innerHTML=original;}
+ }
  async function decideBatch(attemptId,button){
   if(busy)return;
   const section=button.closest('.ai-review-student');if(!section)return;
@@ -224,6 +266,9 @@
  }
  document.addEventListener('click',e=>{
   const batch=e.target.closest('[data-ai-batch]');if(batch){generateBatch(batch.dataset.aiBatch,batch);return;}
+  const manual=e.target.closest('[data-ai-manual-attempt]');if(manual){openManualMarking(manual.dataset.aiManualAttempt);return;}
+  if(e.target.closest('[data-ai-manual-close]')){closeManualMarking();return;}
+  const manualSave=e.target.closest('#aiManualMarkSubmit');if(manualSave){submitManualMarking(manualSave);return;}
   const finalise=e.target.closest('[data-ai-batch-approve]');if(finalise){decideBatch(finalise.dataset.aiBatchApprove,finalise);return;}
   const approve=e.target.closest('[data-ai-approve]');if(approve){decide(approve.dataset.aiApprove,'approve',approve);return;}
   const reject=e.target.closest('[data-ai-reject]');if(reject){decide(reject.dataset.aiReject,'reject',reject);return;}
@@ -240,6 +285,7 @@
   const view=e.target.closest('[data-ai-view-results]');if(view){openApprovedResult(view.dataset.aiExam);return;}
   const openResults=e.target.closest('[data-ai-open-results]');if(openResults){openApprovedResult('');return;}
  });
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('aiManualMarkModal')?.hidden)closeManualMarking();});
  document.addEventListener('DOMContentLoaded',()=>{
   if(!$('aiMarkingCentre'))return;
   $('aiMarkingRefresh')?.addEventListener('click',()=>Promise.all([loadCandidates(),loadReviews()]));
