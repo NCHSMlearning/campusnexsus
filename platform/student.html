@@ -8479,6 +8479,13 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
     <div><span class="student-docs-eyebrow">ACADEMIC SERVICES</span><h2>Graduation &amp; Academic Documents</h2><p>Track your academic completion, school clearances and officially issued documents.</p></div>
     <button type="button" id="studentDocsRefresh" class="student-docs-refresh"><i class="fas fa-rotate"></i> Refresh status</button>
   </div>
+  <div class="student-docs-smart" style="background:#fff;border:1px solid #dce7f1;border-radius:16px;padding:18px;margin:0 0 16px;box-shadow:0 5px 18px rgba(15,40,70,.05)">
+   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><span class="student-docs-eyebrow" style="color:#0d7095">LIVE GRADUATION READINESS</span><h3 style="margin:5px 0;color:#173b5e">Your graduation journey</h3><p style="margin:0;color:#64748b">Based on your programme, intake, registered units, released results, NCK clinical records and finance account.</p></div><strong id="studentDocsSmartPercent" style="font-size:30px;color:#0c5d80">—</strong></div>
+   <div style="height:10px;background:#e8eef4;border-radius:12px;overflow:hidden;margin:14px 0"><div id="studentDocsSmartBar" style="height:100%;width:0;background:linear-gradient(90deg,#0c668b,#13a67a);border-radius:12px"></div></div>
+   <div id="studentDocsSmartStage" style="font-size:13px;color:#64748b;margin-bottom:12px">Calculating your academic and clearance progress…</div>
+   <div id="studentDocsSmartItems" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px"></div>
+   <p id="studentDocsSmartNote" style="font-size:12.5px;color:#64748b;margin:12px 0 0">Progress is an indicator only. Official graduation approval remains an institutional decision.</p>
+  </div>
   <div class="student-docs-status-grid">
     <article class="student-docs-status-card"><span>Academic completion</span><strong id="studentDocsAcademicStatus">Checking…</strong><small id="studentDocsAcademicNote">Based on the institution's academic review</small></article>
     <article class="student-docs-status-card"><span>Clearance progress</span><strong id="studentDocsClearanceProgress">—</strong><small id="studentDocsClearanceNote">Finance, Library, Clinical and Administration</small></article>
