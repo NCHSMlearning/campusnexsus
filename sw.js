@@ -127,7 +127,8 @@ self.addEventListener('fetch', event => {
     url.pathname === '/platform/js/institution-admin.js' ||
     url.pathname === '/platform/js/institution-admin-reports.js' ||
     url.pathname === '/platform/js/academic-structure.js' ||
-    url.pathname === '/platform/js/institution-admin-programs.js';
+    url.pathname === '/platform/js/institution-admin-programs.js' ||
+    url.pathname === '/platform/js/institution-admin-announcements.js';
   // Lecturer portal is an authenticated, tenant-sensitive workspace.
   // Always fetch the page and its core modules fresh after a deployment.
   const isLecturerPortalRequest =
