@@ -27,6 +27,18 @@
     if (!api?.db || !api?.institutionId || !api?.user?.id) throw new Error("Your institution administrator session is not ready.");
     return api.db;
   };
+  // Main dashboard navigation can request the results module before the
+  // authenticated institution context has finished booting. Wait briefly
+  // instead of issuing an avoidable failed tenant query during startup.
+  async function waitForInstitutionSession(timeoutMs=12000) {
+    const started=Date.now();
+    while(!api?.db||!api?.institutionId||!api?.user?.id) {
+      api=window.CampusInstitutionAdmin||api;
+      if(api?.db&&api?.institutionId&&api?.user?.id)return;
+      if(Date.now()-started>=timeoutMs)throw new Error("Institution administrator session did not become ready. Please retry after the dashboard finishes loading.");
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+  }
   const tenant = () => api.institutionId;
   const cell = (tr, value) => { const td=document.createElement("td"); td.textContent=escText(value); tr.append(td); return td; };
   const empty = (id, colspan, message) => {
@@ -56,6 +68,7 @@
     catch(e) { console.warn("[Institution marks audit]",e); }
   }
   async function loadRecords() {
+    await waitForInstitutionSession();
     const body=$("iaMarksApprovalRows");
     ["iaPMTotalMarks","iaPMStudents","iaPMPassed","iaPMFailed","iaPMCount","iaPMUnpublished","iaPMRetakes"].forEach(id=>{const el=$(id);if(el)el.textContent="Loading…";});
     if(body){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.className="ia-approval-loading";td.textContent="Loading marks for this institution…";tr.append(td);body.replaceChildren(tr);}
@@ -588,6 +601,7 @@
     }).join("");
   }
   async function loadNckRecords(){
+    await waitForInstitutionSession();
     const body=$("iaNCKRows");if(body){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=9;td.className="ia-approval-loading";td.textContent="Loading NCK clinical score sheets for this institution…";tr.append(td);body.replaceChildren(tr);}
     try{
       nckColumnConfigs=new Map();
