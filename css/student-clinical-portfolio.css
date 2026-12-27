@@ -1,0 +1,30 @@
+/* Rotation-based clinical portfolio */
+#clinical-portfolio .cportfolio-empty,#clinical-portfolio .cportfolio-config-note{padding:16px;border:1px dashed #cbd5e1;border-radius:13px;background:#f8fafc;color:#526174;line-height:1.55}
+#clinical-portfolio .cportfolio-rotation{margin:12px 0;border:1px solid #e1e8f0;border-radius:16px;background:#fff;overflow:hidden}
+#clinical-portfolio .cportfolio-rotation>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;cursor:pointer;list-style:none}
+#clinical-portfolio .cportfolio-rotation>summary::-webkit-details-marker{display:none}
+#clinical-portfolio .cportfolio-rotation>summary strong{display:block;color:#17324a;font-size:16px}
+#clinical-portfolio .cportfolio-rotation>summary small{display:block;color:#64748b;margin-top:5px}
+#clinical-portfolio .cportfolio-progress{font-size:12px;font-weight:800;color:#126b68;white-space:nowrap}
+#clinical-portfolio .cportfolio-rotation-body{padding:0 16px 18px;border-top:1px solid #edf1f5}
+#clinical-portfolio .cportfolio-rotation-body h3{font-size:15px;color:#17324a;margin:16px 0 10px}
+#clinical-portfolio .cportfolio-objective{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid #f0f3f6}
+#clinical-portfolio .cportfolio-objective>div{min-width:0}
+#clinical-portfolio .cportfolio-objective strong{display:block;font-size:13px;color:#26384b;line-height:1.45}
+#clinical-portfolio .cportfolio-objective small{display:block;color:#64748b;margin-top:4px}
+#clinical-portfolio .cportfolio-check{flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#edf2f7;color:#64748b;font-weight:800}
+#clinical-portfolio .cportfolio-check.done{background:#dcfce7;color:#15803d}
+#clinical-portfolio .cportfolio-entry-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px;padding:16px;background:#f8fafc;border:1px solid #e5ebf2;border-radius:14px}
+#clinical-portfolio .cportfolio-entry-form h3{grid-column:1/-1;margin:0}
+#clinical-portfolio .cportfolio-entry-form label{display:grid;gap:6px;color:#46576a;font-size:12px;font-weight:700}
+#clinical-portfolio .cportfolio-entry-form label:nth-of-type(5),#clinical-portfolio .cportfolio-entry-form label:nth-of-type(6){grid-column:1/-1}
+#clinical-portfolio .cportfolio-entry-form input,#clinical-portfolio .cportfolio-entry-form select,#clinical-portfolio .cportfolio-entry-form textarea{width:100%;min-width:0;box-sizing:border-box;padding:10px 12px;border:1px solid #d5dee8;border-radius:9px;background:#fff;color:#26384b;font:inherit}
+#clinical-portfolio .cportfolio-entry-form button{grid-column:1/-1;justify-self:start;border:0;border-radius:10px;padding:11px 17px;background:var(--cn-raspberry-primary,#861044);color:#fff;font-weight:800;cursor:pointer}
+#clinical-portfolio .cportfolio-logs>article{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #edf1f5}
+#clinical-portfolio .cportfolio-logs article strong,#clinical-portfolio .cportfolio-logs article small{display:block}
+#clinical-portfolio .cportfolio-logs article small{color:#64748b;margin-top:4px}
+#clinical-portfolio .cportfolio-logs article p{margin:8px 0;color:#526174;line-height:1.45}
+#clinical-portfolio .cportfolio-status{padding:5px 9px;border-radius:99px;background:#eef2f7;color:#526174;font-size:11px;font-weight:800;text-transform:capitalize;white-space:nowrap}
+#clinical-portfolio .cportfolio-status.verified{background:#dcfce7;color:#166534}
+#clinical-portfolio .cportfolio-status.returned{background:#fff1f2;color:#9f1239}
+@media(max-width:640px){#clinical-portfolio .cportfolio-rotation>summary{align-items:flex-start;flex-direction:column}#clinical-portfolio .cportfolio-entry-form{grid-template-columns:1fr}#clinical-portfolio .cportfolio-entry-form label{grid-column:1/-1}#clinical-portfolio .cportfolio-entry-form button{width:100%}}
