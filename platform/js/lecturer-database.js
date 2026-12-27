@@ -27,37 +27,68 @@ class LecturerDatabase {
         };
     }
     
+    // Load the Supabase UMD library with a fallback CDN when the primary
+    // jsDelivr request is blocked by a mobile browser, network filter or CDN edge.
+    async ensureSupabaseLibrary() {
+        if (window.supabase && typeof window.supabase.createClient === 'function') return window.supabase;
+
+        const sources = [
+            'https://unpkg.com/@supabase/supabase-js@2'
+        ];
+        for (const source of sources) {
+            try {
+                await new Promise((resolve, reject) => {
+                    const existing = document.querySelector('script[data-cn-supabase-fallback="true"]');
+                    if (existing) {
+                        if (window.supabase?.createClient) return resolve();
+                        existing.addEventListener('load', resolve, { once: true });
+                        existing.addEventListener('error', () => reject(new Error('Fallback Supabase CDN failed')), { once: true });
+                        return;
+                    }
+                    const script = document.createElement('script');
+                    script.src = source;
+                    script.async = true;
+                    script.crossOrigin = 'anonymous';
+                    script.dataset.cnSupabaseFallback = 'true';
+                    const timer = setTimeout(() => reject(new Error('Timed out loading Supabase client library')), 12000);
+                    script.onload = () => { clearTimeout(timer); resolve(); };
+                    script.onerror = () => { clearTimeout(timer); reject(new Error('Could not load Supabase client library from fallback CDN')); };
+                    document.head.appendChild(script);
+                });
+                if (window.supabase && typeof window.supabase.createClient === 'function') return window.supabase;
+            } catch (error) {
+                console.warn('[Lecturer Portal] Supabase fallback CDN attempt failed:', error?.message || error);
+            }
+        }
+        throw new Error('Supabase client library could not be loaded. Check network access to jsDelivr and unpkg, then reload.');
+    }
+
     // Initialize once. Concurrent callers share the same connection attempt.
     async initialize() {
-        if (this.isInitialized && this.supabase) {
-            return this.supabase;
-        }
-        if (this.initializationPromise) {
-            return this.initializationPromise;
-        }
+        if (this.isInitialized && this.supabase) return this.supabase;
+        if (this.initializationPromise) return this.initializationPromise;
 
         this.initializationPromise = (async () => {
             try {
                 console.log('🚀 Initializing Lecturer Database...');
+                if (!window.APP_CONFIG?.SUPABASE_URL) throw new Error('Configuration not loaded');
 
-                if (!window.APP_CONFIG || !window.APP_CONFIG.SUPABASE_URL) {
-                    throw new Error('Configuration not loaded');
-                }
-                if (typeof window.supabase === 'undefined' || typeof window.supabase.createClient !== 'function') {
-                    throw new Error('Supabase client library is not available');
-                }
+                // The config script may have installed a placeholder when its
+                // CDN dependency failed. Reuse only a real Supabase client.
+                const isRealClient = value =>
+                    !!value &&
+                    typeof value.from === 'function' &&
+                    typeof value.auth?.getSession === 'function' &&
+                    typeof value.auth?.onAuthStateChange === 'function';
 
-                // Reuse the app-wide Supabase client when available. Creating a
-                // second GoTrue client with the same storage key can race session
-                // refreshes and cause modules to behave inconsistently.
-                const sharedClient = window.sb || window.supabaseClient;
-                const client = sharedClient &&
-                    typeof sharedClient.from === 'function' &&
-                    sharedClient.auth
-                    ? sharedClient
-                    : window.supabase.createClient(
+                let client = [window.sb, window.supabaseClient, window.db?.supabase]
+                    .find(isRealClient) || null;
+
+                if (!client) {
+                    const library = await this.ensureSupabaseLibrary();
+                    client = library.createClient(
                         window.APP_CONFIG.SUPABASE_URL,
-                        window.APP_CONFIG.SUPABASE_ANON_KEY,
+                        window.APP_CONFIG.SUPABASE_PUBLISHABLE_KEY || window.APP_CONFIG.SUPABASE_ANON_KEY,
                         {
                             auth: {
                                 persistSession: true,
@@ -66,16 +97,19 @@ class LecturerDatabase {
                             },
                             global: {
                                 headers: {
-                                    'x-application-name': 'nchsm-lecturer-portal',
+                                    'x-application-name': 'campus-nexus-lecturer-portal',
                                     'x-role': 'lecturer'
                                 }
                             }
                         }
                     );
+                }
 
-                // Publish the single client before testing it so every caller
-                // sees the same instance while this initialization is in flight.
                 this.supabase = client;
+                // Replace the config.js placeholder globally so every lecturer
+                // module uses the same authenticated client and session.
+                window.sb = client;
+                window.supabaseClient = client;
                 await this.testConnection();
                 this.isInitialized = true;
                 console.log('✅ Lecturer Database initialized successfully');
