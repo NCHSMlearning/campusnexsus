@@ -1,6 +1,6 @@
 /* Campus Nexus Institution Admin — tenant-scoped results governance.
  * Reads and updates only student_marks for the verified active institution.
- * Approval is separate from publication; no automatic grade calculation.
+ * Approval is separate from publication; published grades are derived from effective scores.
  */
 (() => {
   "use strict";
@@ -300,8 +300,8 @@
   }
   function hasFinalScore(row){return Number.isFinite(effectiveScore(row));}
   function isCompleteForApproval(row){
-    return hasFinalScore(row)
-      && !!String(row.grade||row.final_grade||"").trim()
+    const score=effectiveScore(row);
+    return Number.isFinite(score)&&score>0
       && !!String(row.subject_name||"").trim()
       && !["select course / unit","select unit","select subject"].includes(String(row.subject_name||"").trim().toLowerCase());
   }
