@@ -171,7 +171,7 @@ async function loadSavedColumns(){
  const {data,error}=await db().from("institution_nck_column_configs").select("columns").eq("institution_id",tenantId).eq("program","KRCHN").eq("intake_year",intake()).eq("sheet_type",sheet()).maybeSingle();
  if(error)throw error;
  if(Array.isArray(data?.columns)&&data.columns.length){columns=data.columns.map(String);try{localStorage.setItem(key(),JSON.stringify(columns));}catch(_){}}
- else columns=getColumns();
+ else{columns=defaults().slice();try{localStorage.setItem(key(),JSON.stringify(columns));}catch(_){}}
 }
 function columnsDialog(){
  let draft=columns.slice();
@@ -185,7 +185,7 @@ function columnsDialog(){
  overlay.querySelector("[data-close]").addEventListener("click",close);overlay.querySelector("[data-cancel]").addEventListener("click",close);
  overlay.querySelector("[data-add]").addEventListener("click",()=>{const value=input.value.trim();if(!value)return;if(draft.some(x=>x.toLowerCase()===value.toLowerCase())){notify("That column already exists.",true);return;}if(draft.length>=60){notify("Maximum 60 columns.",true);return;}draft.push(value);input.value="";draw();});
  input.addEventListener("keydown",e=>{if(e.key==="Enter")overlay.querySelector("[data-add]").click();});
- overlay.querySelector("[data-save]").addEventListener("click",async()=>{const names=draft.map(x=>String(x).trim());if(names.some(x=>!x)){notify("Column names cannot be blank.",true);return;}if(new Set(names.map(x=>x.toLowerCase())).size!==names.length){notify("Column names must be unique.",true);return;}const b=overlay.querySelector("[data-save]");b.disabled=true;b.textContent="Saving…";try{await persistColumns(names);notify("NCK clinical columns saved for this institution and sheet.");close();}catch(e){b.disabled=false;b.textContent="Save changes";notify("Could not save columns: "+e.message,true);}});
+ overlay.querySelector("[data-save]").addEventListener("click",async()=>{const fields=[...list.querySelectorAll("input")];fields.forEach((field,index)=>{if(draft[index]!==undefined)draft[index]=field.value.trim();});const names=draft.map(x=>String(x).trim());if(names.some(x=>!x)){notify("Column names cannot be blank.",true);return;}if(new Set(names.map(x=>x.toLowerCase())).size!==names.length){notify("Column names must be unique.",true);return;}const b=overlay.querySelector("[data-save]");b.disabled=true;b.textContent="Saving…";try{await persistColumns(names);notify("NCK clinical columns saved for this institution and sheet.");close();}catch(e){b.disabled=false;b.textContent="Save changes";notify("Could not save columns: "+e.message,true);}});
  draw();
 }
 
