@@ -163,6 +163,20 @@
   (function initNchsmPwa() {
     if (!('serviceWorker' in navigator)) return;
 
+    // Reuse the platform-wide singleton used by the public/login PWA bootstrap.
+    window.CNServiceWorker = window.CNServiceWorker || {};
+    window.CNServiceWorker.register = window.CNServiceWorker.register || function () {
+      if (!window.isSecureContext) return Promise.resolve(null);
+      if (window.__cnServiceWorkerRegistrationPromise) return window.__cnServiceWorkerRegistrationPromise;
+      window.__cnServiceWorkerRegistrationPromise = navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
+        .then(registration => { window.__cnServiceWorkerRegistration = registration; return registration; })
+        .catch(error => { window.__cnServiceWorkerRegistrationPromise = null; console.warn('[Campus Nexus] PWA registration failed:', error); return null; });
+      return window.__cnServiceWorkerRegistrationPromise;
+    };
+    const registerWorker = () => window.CNServiceWorker.register();
+    if (document.readyState === 'complete') registerWorker();
+    else window.addEventListener('load', registerWorker, { once: true });
+
     if (!document.querySelector('link[rel="manifest"]')) {
       const manifest = document.createElement('link');
       manifest.rel = 'manifest';
