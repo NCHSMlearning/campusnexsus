@@ -57,7 +57,7 @@ async function load(){
  try{
   api=window.CampusInstitutionAdmin;tenantId=api?.institutionId;if(!tenantId)throw new Error("Institution context is not ready.");
   if(!intake()){records=[];render();status("No approved KRCHN intake is available.",true);return;}
-  columns=getColumns();
+  await loadSavedColumns();
   const data=await fetchAllPages(()=>db().from("nck_marks").select("*").eq("institution_id",tenantId).eq("program","KRCHN").eq("academic_year",intake()).eq("block",block()).eq("subject_name",sheet()).order("student_name",{ascending:true}));
   records=data;selected.clear();render();
  }catch(e){console.error("[Institution NCK]",e);status("NCK load failed: "+e.message,true);notify("NCK load failed: "+e.message,true);}
@@ -156,10 +156,37 @@ function exportCsv(){
  const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
  const url=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="NCK-"+sheet()+"-"+intake()+"-"+block().replace(/\s+/g,"-")+".csv";a.click();URL.revokeObjectURL(url);
 }
+async function persistColumns(next){
+ const clean=[...new Set(next.map(v=>String(v||"").trim()).filter(Boolean))];
+ if(!clean.length)throw new Error("At least one clinical column is required.");
+ if(clean.length>60)throw new Error("A sheet can contain at most 60 clinical columns.");
+ if(clean.some(v=>v.length>80))throw new Error("Column names must be 80 characters or fewer.");
+ const payload={institution_id:tenantId,program:"KRCHN",intake_year:intake(),sheet_type:sheet(),columns:clean,updated_by:api.user.id,updated_at:new Date().toISOString()};
+ const {error}=await db().from("institution_nck_column_configs").upsert(payload,{onConflict:"institution_id,program,intake_year,sheet_type"});
+ if(error)throw error;
+ try{localStorage.setItem(key(),JSON.stringify(clean));}catch(_){}
+ columns=clean;render();
+}
+async function loadSavedColumns(){
+ const {data,error}=await db().from("institution_nck_column_configs").select("columns").eq("institution_id",tenantId).eq("program","KRCHN").eq("intake_year",intake()).eq("sheet_type",sheet()).maybeSingle();
+ if(error)throw error;
+ if(Array.isArray(data?.columns)&&data.columns.length){columns=data.columns.map(String);try{localStorage.setItem(key(),JSON.stringify(columns));}catch(_){}}
+ else columns=getColumns();
+}
 function columnsDialog(){
- const answer=prompt("Edit clinical columns, separated by commas. Existing marks are retained for matching names.",columns.join(", "));if(answer===null)return;
- const next=[...new Set(answer.split(",").map(v=>v.trim()).filter(Boolean))];if(!next.length){notify("At least one column is required.",true);return;}
- localStorage.setItem(key(),JSON.stringify(next));columns=next;render();notify("Column layout saved on this device for this institution, intake and sheet.");
+ let draft=columns.slice();
+ const overlay=document.createElement("div");overlay.className="ia-nck-column-overlay";
+ overlay.innerHTML="<section class='ia-nck-column-dialog' role='dialog' aria-modal='true' aria-labelledby='iaNckColumnTitle'><header><div><h2 id='iaNckColumnTitle'>Manage clinical columns</h2><p>Changes apply to this institution, intake and NCK sheet.</p></div><button type='button' data-close aria-label='Close'>×</button></header><div class='ia-nck-column-list' data-list></div><div class='ia-nck-column-add'><input data-new maxlength='80' placeholder='New clinical area name' aria-label='New clinical area name'><button type='button' data-add>Add column</button></div><footer><span data-count></span><button type='button' data-cancel>Cancel</button><button type='button' data-save>Save changes</button></footer><p class='ia-nck-column-note'>Removing or renaming a column changes the active sheet layout only. Previously saved scores remain in the database and are not automatically erased.</p></section>";
+ const style=document.createElement("style");style.textContent=".ia-nck-column-overlay{position:fixed;inset:0;z-index:10050;background:rgba(8,20,37,.58);display:grid;place-items:center;padding:16px}.ia-nck-column-dialog{width:min(620px,100%);max-height:min(86vh,760px);overflow:auto;background:#fff;color:#172b43;border-radius:18px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.28)}.ia-nck-column-dialog header,.ia-nck-column-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:12px}.ia-nck-column-dialog h2{margin:0;font-size:20px}.ia-nck-column-dialog p{margin:5px 0 0;color:#64748b;font-size:13px}.ia-nck-column-dialog header button{border:0;background:#eef2f7;border-radius:9px;font-size:23px;width:36px;height:36px}.ia-nck-column-list{display:grid;gap:8px;margin:18px 0}.ia-nck-column-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:6px;align-items:center}.ia-nck-column-row input{min-width:0;width:100%;padding:10px;border:1px solid #d8e1ea;border-radius:9px}.ia-nck-column-row button,.ia-nck-column-add button,.ia-nck-column-dialog footer button{border:1px solid #d8e1ea;background:#f8fafc;color:#1e293b;border-radius:9px;padding:9px 11px;font-weight:700}.ia-nck-column-add{display:flex;gap:8px}.ia-nck-column-add input{flex:1;min-width:0;padding:10px;border:1px solid #d8e1ea;border-radius:9px}.ia-nck-column-dialog footer{margin-top:16px;justify-content:flex-end;flex-wrap:wrap}.ia-nck-column-dialog footer [data-count]{margin-right:auto;color:#64748b;font-size:12px}.ia-nck-column-dialog [data-save]{background:var(--cn-institution-primary,#0c1445);border-color:var(--cn-institution-primary,#0c1445);color:#fff}.ia-nck-column-note{padding:10px;background:#f8fafc;border-radius:9px}@media(max-width:480px){.ia-nck-column-dialog{padding:14px}.ia-nck-column-row{grid-template-columns:minmax(0,1fr) repeat(4,auto)}.ia-nck-column-row button{padding:8px 9px;font-size:12px}}";
+ document.head.append(style);document.body.append(overlay);
+ const list=overlay.querySelector("[data-list]"),count=overlay.querySelector("[data-count]"),input=overlay.querySelector("[data-new]");
+ const close=()=>{overlay.remove();style.remove();};
+ const draw=()=>{list.replaceChildren();draft.forEach((name,index)=>{const row=document.createElement("div");row.className="ia-nck-column-row";const field=document.createElement("input");field.value=name;field.maxLength=80;field.setAttribute("aria-label","Column "+(index+1)+" name");field.addEventListener("change",()=>{const value=field.value.trim();if(value)draft[index]=value;else field.value=draft[index];});const button=(label,title,fn,disabled=false)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.title=title;b.disabled=disabled;b.addEventListener("click",fn);return b;};row.append(field,button("↑","Move up",()=>{if(index){[draft[index-1],draft[index]]=[draft[index],draft[index-1]];draw();}},index===0),button("↓","Move down",()=>{if(index<draft.length-1){[draft[index+1],draft[index]]=[draft[index],draft[index+1]];draw();}},index===draft.length-1),button("✎","Rename",()=>{field.focus();field.select();}),button("×","Remove column",()=>{if(!confirm("Remove '"+draft[index]+"' from this sheet layout? Existing saved scores will remain stored."))return;draft.splice(index,1);draw();}));list.append(row);});count.textContent=draft.length+" columns · "+intake()+" · "+sheet();};
+ overlay.querySelector("[data-close]").addEventListener("click",close);overlay.querySelector("[data-cancel]").addEventListener("click",close);
+ overlay.querySelector("[data-add]").addEventListener("click",()=>{const value=input.value.trim();if(!value)return;if(draft.some(x=>x.toLowerCase()===value.toLowerCase())){notify("That column already exists.",true);return;}if(draft.length>=60){notify("Maximum 60 columns.",true);return;}draft.push(value);input.value="";draw();});
+ input.addEventListener("keydown",e=>{if(e.key==="Enter")overlay.querySelector("[data-add]").click();});
+ overlay.querySelector("[data-save]").addEventListener("click",async()=>{const names=draft.map(x=>String(x).trim());if(names.some(x=>!x)){notify("Column names cannot be blank.",true);return;}if(new Set(names.map(x=>x.toLowerCase())).size!==names.length){notify("Column names must be unique.",true);return;}const b=overlay.querySelector("[data-save]");b.disabled=true;b.textContent="Saving…";try{await persistColumns(names);notify("NCK clinical columns saved for this institution and sheet.");close();}catch(e){b.disabled=false;b.textContent="Save changes";notify("Could not save columns: "+e.message,true);}});
+ draw();
 }
 
 function analytics(){
