@@ -90,7 +90,7 @@
       const reg=regs.find(x=>(u.unit_code&&norm(x.unit_code)===norm(u.unit_code))||norm(x.unit_name)===norm(u.unit_name));
       const m=marks.find(x=>x.published===true&&(!x.approval_status||['approved','published'].includes(norm(x.approval_status)))&&norm(x.subject_name)===norm(u.unit_name));
       const score=m?.final_score;
-      const passed=!!m&&((['pass','passed','competent','complete','completed'].includes(norm(m.final_status)))||(score!==null&&score!==undefined&&Number(score)>=threshold));
+      const passed=!!reg&&['approved','registered','active','completed','passed'].includes(norm(reg.status))&&!!m&&((['pass','passed','competent','complete','completed'].includes(norm(m.final_status)))||(score!==null&&score!==undefined&&Number(score)>=threshold));
       put('Academic',u.unit_code?u.unit_code+' · '+u.unit_name:u.unit_name,passed,!reg?'Unit not registered':!m?'Result not released':passed?'Passed':'Published result below pass mark');
     });
     const clinical=curriculum.filter(u=>/clinical|practic|placement|nck|assessment/i.test([u.unit_type,u.unit_name,u.unit_code].join(' ')));
