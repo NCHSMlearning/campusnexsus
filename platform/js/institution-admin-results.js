@@ -6,7 +6,7 @@
   "use strict";
   const aliases = {"iaMASearch":"marksApprovalSearch","iaMASubjectFilter":"marksApprovalSubjectFilter","iaMABlockFilter":"marksApprovalBlockFilter"};
   const $ = id => document.getElementById(id) || document.getElementById(aliases[id] || "");
-  let api = null, records = [], nckRecords = [], nckColumnConfigs = new Map(), control = null, busy = false, nckBusy = false, retakeMap = new Map(), academicStructure = {programmes:[], intakes:[], blocks:[]};
+  let api = null, records = [], nckRecords = [], nckColumnConfigs = new Map(), control = null, busy = false, nckBusy = false, retakeMap = new Map(), academicStructure = {programmes:[], intakes:[], blocks:[]}, publishStatusFilter = "all";
   const selectedPublishStudents = new Set();
   const selectedPublishMarks = new Set();
   const escText = value => String(value ?? "—");
@@ -366,7 +366,12 @@
     if(!grouped.size){empty("iaReadyToPublishRows",10,"No approved student results match these filters.");return;}
     body.replaceChildren();
     const ordered=[...grouped.entries()].sort((a,b)=>String(a[1][0].student_name||a[0]).localeCompare(String(b[1][0].student_name||b[0])));
-    ordered.forEach(([key,items],index)=>{
+    const visible=ordered.filter(([key,items])=>{
+      const allPublished=items.every(r=>r.published===true),allDraft=items.every(r=>r.published!==true);
+      const state=allPublished?"published":allDraft?"draft":"mixed";
+      return publishStatusFilter==="all"||publishStatusFilter===state;
+    });
+    visible.forEach(([key,items],index)=>{
       const first=items[0],tr=document.createElement("tr");
       const checkCell=document.createElement("td"),check=document.createElement("input");
       check.type="checkbox";check.checked=selectedPublishStudents.has(key);check.dataset.selectPublishStudent=key;checkCell.append(check);tr.append(checkCell);
@@ -380,7 +385,8 @@
       const allPublished=items.every(r=>r.published===true),allDraft=items.every(r=>r.published!==true);
       const status=allPublished?"Published":allDraft?"Draft":"Mixed";
       const unitCell=document.createElement("td");unitCell.style.textAlign="center";
-      const unitCount=document.createElement("strong");unitCount.textContent=String(items.length);unitCell.append(unitCount);tr.append(unitCell);
+      const unitCount=document.createElement("strong");unitCount.textContent=pass+" / "+fail+" / "+pending;unitCell.append(unitCount);
+      const unitHint=document.createElement("small");unitHint.textContent="P / F / P";unitHint.style.cssText="display:block;font-size:9px;color:#94a3b8;margin-top:3px";unitCell.append(unitHint);tr.append(unitCell);
       const avgCell=cell(tr,scored.length?avg.toFixed(1)+"%":"—");avgCell.style.textAlign="center";
       const gpaCell=cell(tr,gpa.toFixed(2));gpaCell.style.textAlign="center";
       const statusCell=document.createElement("td");statusCell.style.textAlign="center";
@@ -393,7 +399,10 @@
       const view=document.createElement("button");view.type="button";view.className="ia-secondary-btn";view.textContent="View";view.dataset.viewStudent=key;action.append(view);
       tr.append(action);body.append(tr);
     });
-    const stats=$("iaPMGroupSummary");if(stats)stats.textContent=grouped.size+" students · "+rows.length+" marks · Showing "+grouped.size+" students";
+    const stats=$("iaPMGroupSummary");if(stats)stats.textContent=grouped.size+" students · "+rows.length+" marks · Showing "+visible.length+" students";
+    const selected=$("iaPMSelectedCount");if(selected)selected.textContent=selectedPublishStudents.size+" selected";
+    [["iaPMStudentCount",grouped.size],["iaPMMarkCount",rows.length],["iaPMShowingCount",visible.length]].forEach(([id,value])=>{const el=$(id);if(el)el.textContent=String(value);});
+    const stamp=$("iaPMRefreshTime");if(stamp)stamp.textContent=new Date().toLocaleString("en-KE",{timeZone:"Africa/Nairobi"});
   }
   function showStudentPublishDetails(key){
     const items=approvedGroupRows().filter(r=>studentPublishKey(r)===String(key));
@@ -805,6 +814,10 @@
     $("iaPMGroupSelectAll")?.addEventListener("change",e=>{approvedGroupRows().forEach(r=>{const key=studentPublishKey(r);if(key){if(e.target.checked)selectedPublishStudents.add(key);else selectedPublishStudents.delete(key);}});paint();});
     $("iaPMPublishSelectAll")?.addEventListener("click",()=>{approvedGroupRows().forEach(r=>{const key=studentPublishKey(r);if(key)selectedPublishStudents.add(key);});paint();});
     $("iaPMDeselectAll")?.addEventListener("click",()=>{selectedPublishStudents.clear();paint();});
+    $("iaPMHeaderSelectAll")?.addEventListener("click",()=>{approvedGroupRows().forEach(r=>{const key=studentPublishKey(r);if(key)selectedPublishStudents.add(key);});paint();});
+    $("iaPMHeaderDeselectAll")?.addEventListener("click",()=>{selectedPublishStudents.clear();paint();});
+    $("iaPMHeaderPublishAll")?.addEventListener("click",()=>publishQuick("all"));
+    $("iaPMHeaderUnpublishAll")?.addEventListener("click",unpublishFiltered);
     $("iaPMPublishSelectedMarks")?.addEventListener("click",publishSelectedStudents);
     $("iaPMPublishSelectedStudents")?.addEventListener("click",publishSelectedStudents);
     $("iaPMQuickAll")?.addEventListener("click",()=>publishQuick("all"));
@@ -829,6 +842,8 @@
       if(review)showMarkReview(review.dataset.markReview);
       const action=e.target.closest("[data-mark-action]");
       if(action)updateMark(action.dataset.id,action.dataset.markAction);
+      const statusFilter=e.target.closest("[data-publish-status-filter]");
+      if(statusFilter){publishStatusFilter=statusFilter.dataset.publishStatusFilter||"all";document.querySelectorAll("[data-publish-status-filter]").forEach(b=>b.classList.toggle("is-active",b===statusFilter));paint();}
       const publishStudentButton=e.target.closest("[data-publish-student]");
       if(publishStudentButton)publishStudent(publishStudentButton.dataset.publishStudent);
       const unpublishStudentButton=e.target.closest("[data-unpublish-student]");
