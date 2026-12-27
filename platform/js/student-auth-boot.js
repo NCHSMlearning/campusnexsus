@@ -202,17 +202,96 @@ async function initializeApp() {
         // Match the working Student Examinations portal startup:
         // reuse config.js's persistent Supabase client directly. Do not run
         // Database.initialize()/testConnection() before checking the session.
-        const studentSupabase = [
+        // config.js can expose a deliberately non-functional fallback client
+        // when the Supabase CDN fails on a mobile network. Do not mistake that
+        // stub for a real client: require the real SupabaseClient URL/key fields.
+        const isRealStudentSupabaseClient = client =>
+            !!client &&
+            typeof client.from === 'function' &&
+            typeof client.auth?.getSession === 'function' &&
+            typeof client.supabaseUrl === 'string' &&
+            /^https:\/\//i.test(client.supabaseUrl);
+
+        let studentSupabase = [
             window.examSupabase,
             window.sb,
             window.supabaseClient,
             window.NCHSMLogin?.supabase,
             window.db?.supabase
-        ].find(client =>
-            client &&
-            typeof client.from === 'function' &&
-            typeof client.auth?.getSession === 'function'
-        ) || null;
+        ].find(isRealStudentSupabaseClient) || null;
+
+        // Recover the SDK if the first CDN request was blocked or unavailable.
+        // Then create exactly one persistent client and publish it to the legacy
+        // aliases used throughout the student portal.
+        if (!studentSupabase) {
+            window.nchsmLoadingProgress?.(22, 'Restoring secure database connection…');
+
+            const getSupabaseFactory = () => {
+                const candidates = [window.supabase, window.Supabase];
+                try { if (typeof supabase !== 'undefined') candidates.push(supabase); } catch (_) {}
+                return candidates.find(value => typeof value?.createClient === 'function') || null;
+            };
+
+            let sdk = getSupabaseFactory();
+            if (!sdk) {
+                const sdkSources = [
+                    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+                    'https://unpkg.com/@supabase/supabase-js@2'
+                ];
+                const failures = [];
+                for (const source of sdkSources) {
+                    try {
+                        await new Promise((resolve, reject) => {
+                            const script = document.createElement('script');
+                            const timer = setTimeout(() => {
+                                script.remove();
+                                reject(new Error('Timed out loading Supabase SDK from ' + source));
+                            }, 12000);
+                            script.src = source;
+                            script.async = true;
+                            script.onload = () => {
+                                clearTimeout(timer);
+                                resolve();
+                            };
+                            script.onerror = () => {
+                                clearTimeout(timer);
+                                script.remove();
+                                reject(new Error('Could not load Supabase SDK from ' + source));
+                            };
+                            document.head.appendChild(script);
+                        });
+                        sdk = getSupabaseFactory();
+                        if (sdk) break;
+                        throw new Error('SDK loaded but createClient was not exposed.');
+                    } catch (error) {
+                        failures.push(error?.message || String(error));
+                    }
+                }
+                if (!sdk) throw new Error('Supabase SDK is unavailable. ' + failures.join(' | '));
+            }
+
+            const config = window.APP_CONFIG || {};
+            const projectUrl = String(config.SUPABASE_URL || '').trim();
+            const publishableKey = String(config.SUPABASE_PUBLISHABLE_KEY || config.SUPABASE_ANON_KEY || '').trim();
+            if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(projectUrl) || !publishableKey) {
+                throw new Error('Supabase configuration is missing or invalid. Check the published config.js.');
+            }
+
+            studentSupabase = sdk.createClient(projectUrl, publishableKey, {
+                auth: {
+                    persistSession: true,
+                    autoRefreshToken: true,
+                    detectSessionInUrl: true
+                }
+            });
+            if (!isRealStudentSupabaseClient(studentSupabase)) {
+                throw new Error('Supabase SDK did not create a valid student database client.');
+            }
+            window.sb = studentSupabase;
+            window.supabaseClient = studentSupabase;
+            window.supabase = studentSupabase;
+            console.info('[Student Portal] Recovered the Supabase client after SDK initialization failed.');
+        }
 
         if (!studentSupabase) {
             throw new Error(window.__EXAM_CONFIG_ERROR__ || 'Student database connection is unavailable. Please refresh this page.');
