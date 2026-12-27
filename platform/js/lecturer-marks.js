@@ -1642,6 +1642,7 @@ function renderMarksEntryTable(marks, unit, assessmentType) {
     });
     
     const pendingCount = marks.filter(m => m.approval_status === 'pending').length;
+    const pendingMissingMetadataCount = marks.filter(m => m.approval_status === 'pending' && (!m.submitted_at || !m.submitted_by)).length;
     const approvedCount = marks.filter(m => m.approval_status === 'approved').length;
     const withRetakes = marks.filter(m => m.hasRetake).length;
     
@@ -2093,7 +2094,12 @@ function checkMarksApprovalStatus(marks) {
             statusBadge.className = 'badge badge-warning';
             statusBadge.style.cssText = 'background: #fef3c7; color: #92400e; padding: 4px 12px; border-radius: 12px; font-size: 14.5px;';
         }
-        if (submitBtn) submitBtn.style.display = 'none';
+        if (submitBtn) {
+            submitBtn.style.display = pendingMissingMetadataCount > 0 ? 'inline-block' : 'none';
+            submitBtn.innerHTML = pendingMissingMetadataCount > 0
+                ? '<i class="fas fa-clipboard-check"></i> Complete Submission Record'
+                : '<i class="fas fa-paper-plane"></i> Submit for Approval';
+        }
         if (withdrawBtn) withdrawBtn.style.display = 'inline-block';
         if (details) details.style.display = 'block';
         if (rejectionReason) rejectionReason.style.display = 'none';
