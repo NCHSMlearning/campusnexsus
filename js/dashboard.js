@@ -2678,6 +2678,11 @@ class DashboardModule {
                 const pct=live?Math.max(0,Math.min(100,Math.round((current-next.startAt)/(next.endAt-next.startAt)*100))):0;
                 const chip=live?'<span class="nc-chip live"><span class="dot"></span>In progress</span>':clinical?'<span class="nc-chip soon">◷ Clinical · '+esc(day)+' · '+esc(duration(until))+'</span>':'<span class="nc-chip '+(soon?'soon':'later')+'">◷ '+esc(day)+' · '+esc(duration(until))+'</span>';
                 const action=clinical?'<button class="nc-btn primary" type="button" data-tab="attendance">✓ Check in</button>':'<button class="nc-btn primary" type="button" data-tab="resources">▤ Materials</button>';
+                const calendarDate=next.startAt.getFullYear()+'-'+String(next.startAt.getMonth()+1).padStart(2,'0')+'-'+String(next.startAt.getDate()).padStart(2,'0');
+                const calendarStart=String(next.startAt.getHours()).padStart(2,'0')+':'+String(next.startAt.getMinutes()).padStart(2,'0');
+                const calendarEnd=String(next.endAt.getHours()).padStart(2,'0')+':'+String(next.endAt.getMinutes()).padStart(2,'0');
+                const calendarEvent=JSON.stringify({date:calendarDate,startTime:calendarStart,endTime:calendarEnd,title:(next.unit_code?next.unit_code+' · ':'')+next.session_name,details:(next.type||'Class')+' · '+(next.lecturer||'Lecturer not assigned'),venue:next.room||'',organizer:'Campus Nexus'});
+                const calendarButton='<button class="nc-btn ghost" type="button" data-add-class-calendar="'+esc(encodeURIComponent(calendarEvent))+'">▦ Add to Calendar</button>';
                 const progress=live?'<div class="nc-progress"><div class="nc-bar" role="progressbar" aria-label="Class progress" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div><div><span>'+pct+'% done</span><span>'+esc(duration(next.endAt-current))+' left</span></div></div>':'';
                 const then=after?'<div class="nc-then">◷ <span>Then <b>'+esc(after.unit_code)+'</b> at '+esc(hm(after.startAt))+'</span><button type="button" data-tab="calendar">Timetable →</button></div>':'';
                 card.innerHTML='<div class="nc-top"><span class="nc-eyebrow">'+(live?'Now':'Next class')+'</span>'+chip+'</div>'+
@@ -2685,7 +2690,7 @@ class DashboardModule {
                     '<div class="nc-what"><div class="nc-code"><span class="nc-tag gold">'+esc(next.unit_code)+'</span><span class="nc-tag '+(clinical?'teal':'')+'">'+esc(next.type)+'</span></div><h3 class="nc-name">'+esc(next.session_name)+'</h3></div></div>'+
                     '<div class="nc-meta"><div><i class="fas fa-map-marker-alt" aria-hidden="true"></i><span><small>'+(clinical?'Ward / site':'Room')+'</small><b title="'+esc(next.room)+'">'+esc(next.room)+'</b></span></div>'+
                     '<div><span class="av">'+esc(initials(next.lecturer))+'</span><span><small>'+(clinical?'Supervisor':'Lecturer')+'</small><b title="'+esc(next.lecturer)+'">'+esc(next.lecturer)+'</b></span></div></div>'+
-                    progress+'<div class="nc-actions">'+action+'<button class="nc-btn ghost" type="button" data-tab="messages">▢ Message</button></div>'+then;
+                    progress+'<div class="nc-actions">'+action+calendarButton+'</div>'+then;
                 card.style.display='flex';
             };
             render();
@@ -2699,6 +2704,22 @@ class DashboardModule {
         }
     }
     
+    // Add the currently displayed next class to the student's calendar.
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-add-class-calendar]');
+        if (!button) return;
+        try {
+            const calendarEvent = JSON.parse(decodeURIComponent(button.dataset.addClassCalendar || ''));
+            if (typeof window.addStudentCalendarEvent !== 'function') {
+                throw new Error('Calendar service is not ready. Please refresh the portal.');
+            }
+            window.addStudentCalendarEvent(calendarEvent);
+        } catch (error) {
+            console.error('[Next class] Calendar action failed:', error);
+            if (typeof window.showToast === 'function') window.showToast(error.message || 'Could not add this class to your calendar.', 'error');
+        }
+    });
+
     // ============================================================
     // 📊 XP METRICS
     // ============================================================
