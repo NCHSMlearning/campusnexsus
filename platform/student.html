@@ -19221,3 +19221,59 @@ html body #dashboard .snapshot-gpa>i{background:#fff4dc!important;color:#c47a08!
   html body #dashboard .nchsm-snapshot-item>i{width:25px!important;height:25px!important;font-size:13px!important}
 }
 </style>
+
+<style id="cn-student-mobile-footer-gap-recovery-v1">
+/* Remove desktop viewport/min-height leftovers that create a blank panel
+   between the last student module and the global footer on touch phones. */
+@media (pointer:coarse) and (max-width:1400px){
+  html.cn-touch-device-layout-v2,
+  html.cn-touch-device-layout-v2 body,
+  html.cn-touch-device-layout-v2 #app-content{
+    height:auto!important;min-height:0!important;max-height:none!important;
+  }
+  html.cn-touch-device-layout-v2 body #app-content>.container{
+    height:auto!important;min-height:0!important;max-height:none!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    justify-content:flex-start!important;gap:0!important;padding-bottom:0!important;
+  }
+  html.cn-touch-device-layout-v2 body #main-content.main{
+    height:auto!important;min-height:0!important;max-height:none!important;
+    flex:0 0 auto!important;align-self:stretch!important;
+    padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;
+    margin-bottom:0!important;
+  }
+  html.cn-touch-device-layout-v2 body #main-content.main>.tab-content,
+  html.cn-touch-device-layout-v2 body #main-content.main>.tab-content.active,
+  html.cn-touch-device-layout-v2 body #main-content.main>#dashboard,
+  html.cn-touch-device-layout-v2 body #main-content.main>#dashboard.active{
+    height:auto!important;min-height:0!important;max-height:none!important;
+    flex:0 0 auto!important;align-self:stretch!important;
+    margin-bottom:0!important;padding-bottom:0!important;
+  }
+  html.cn-touch-device-layout-v2 body #dashboard .nchsm-dashboard{
+    height:auto!important;min-height:0!important;max-height:none!important;
+    align-content:start!important;justify-content:flex-start!important;
+    padding-bottom:0!important;margin-bottom:0!important;
+  }
+  html.cn-touch-device-layout-v2 body .cn-student-footer-v2{
+    flex:0 0 auto!important;height:auto!important;min-height:0!important;
+    margin:0!important;padding:0 0 calc(10px + env(safe-area-inset-bottom))!important;
+  }
+  html.cn-touch-device-layout-v2 body .cn-student-footer-v2 .cn-footer-inner{
+    height:auto!important;min-height:0!important;padding:14px 12px!important;
+    gap:7px!important;
+  }
+  html.cn-touch-device-layout-v2 body .cn-student-footer-v2 .cn-footer-copyright{
+    font-size:11px!important;line-height:1.4!important;
+  }
+  html.cn-touch-device-layout-v2 body .cn-student-footer-v2 .cn-footer-links a{
+    padding:5px 7px!important;font-size:12px!important;
+  }
+  html.cn-touch-device-layout-v2 body .cn-student-footer-v2 .cn-footer-powered{
+    font-size:12px!important;
+  }
+  html.cn-touch-device-layout-v2 body .cn-student-footer-v2 .cn-footer-status{
+    min-height:0!important;margin:0!important;
+  }
+}
+</style>
