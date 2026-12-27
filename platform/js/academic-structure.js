@@ -36,16 +36,9 @@
     if((activePrograms||[]).length===1)program=activePrograms[0];
    }
    if(!program)return {type:null,singular:null,plural:null,lower:null,pluralLower:null,program:null,periods:[],institutionId:institution,programCode:code};
-   const configuredType=clean(program.structure_type);
-   const meta=/semester/i.test(configuredType)?labels('Semester'):/term/i.test(configuredType)?labels('Term'):/block/i.test(configuredType)?labels('Block'):{type:null,singular:null,plural:null,lower:null,pluralLower:null};
-   const {data:rows,error:periodError}=await client.from('program_blocks')
-    .select('id,block_name,block_sequence,status')
-    .eq('institution_id',institution).eq('program_id',program.id)
-    .eq('status','active').order('block_sequence',{ascending:true});
-   if(periodError)throw periodError;
-
-   // The institutional programme configuration defines the complete academic
-   // cycle. program_blocks may contain only the periods already created.
+   // Resolve the academic-period type from the institution's active
+   // programme configuration first; older programme rows may not have
+   // structure_type populated even though program_config is authoritative.
    const {data:configs,error:configError}=await client.from('program_config')
     .select('program_type,program_level,period_label,total_periods,total_years,periods_per_year,academic_year_start_month,period_start_months,is_active')
     .eq('institution_id',institution);
@@ -54,6 +47,14 @@
    const configRows=(configs||[]).filter(x=>x.is_active!==false);
    const config=configRows.find(x=>clean(x.program_type||x.program_level).toLowerCase()===programType)
     || (configRows.length===1?configRows[0]:null);
+   const configuredType=clean(program.structure_type||config?.period_label);
+   const meta=/semester/i.test(configuredType)?labels('Semester'):/term/i.test(configuredType)?labels('Term'):/block/i.test(configuredType)?labels('Block'):{type:null,singular:null,plural:null,lower:null,pluralLower:null};
+   if(!meta.type)throw Error('The institution has not configured an academic-period type for '+program.program_name+'. Set the programme structure in Academic Structure settings.');
+   const {data:rows,error:periodError}=await client.from('program_blocks')
+    .select('id,block_name,block_sequence,status')
+    .eq('institution_id',institution).eq('program_id',program.id)
+    .eq('status','active').order('block_sequence',{ascending:true});
+   if(periodError)throw periodError;
    const configuredPeriods=(rows||[])
     .map(x=>({id:x.id,name:clean(x.block_name),sequence:Number(x.block_sequence)}))
     .filter(x=>x.name);
