@@ -2440,7 +2440,70 @@ let iaClinicalPlacements=[],iaClinicalStudents=[],iaClinicalHours=[];
 function iaClinicalOptions(select,placeholder,items){if(!select)return;select.replaceChildren();const first=document.createElement("option");first.value="";first.textContent=placeholder;select.append(first);items.forEach(item=>{const o=document.createElement("option");o.value=String(item.value);o.textContent=item.label;select.append(o);});}
 async function loadClinicalPlacementStudents(){const select=$("iaClinicalPlacementStudent");if(!select)return;const {data,error}=await state.db.from("students").select("id,full_name,admission_number,course,intake_year,current_block,current_semester,current_year,status").eq("institution_id",state.institutionId).order("full_name").limit(3000);if(error)throw error;iaClinicalStudents=(data||[]).filter(s=>!["withdrawn","deleted","rejected"].includes(String(s.status||"").toLowerCase()));iaClinicalOptions(select,iaClinicalStudents.length?"Select student":"No institution students found",iaClinicalStudents.map(s=>({value:s.id,label:(s.full_name||"Unnamed student")+" · "+(s.admission_number||"No admission no.")+" · "+(s.course||"Programme not set")})));const cohort=$("iaClinicalBulkCohort");if(cohort){const keys=[...new Set(iaClinicalStudents.map(s=>[String(s.course||"Unspecified programme"),String(s.intake_year||"Unspecified intake"),String(s.current_block||"Unspecified block")].join("||")))];iaClinicalOptions(cohort,"Select programme / intake / block",keys.map(k=>({value:k,label:k.split("||").join(" · ")})));}renderClinicalBulkStudents();await loadClinicalPlacementRotations();}
 function renderClinicalBulkStudents(){const cohort=$("iaClinicalBulkCohort"),multi=$("iaClinicalBulkStudents");if(!multi)return;const key=cohort?.value||"";const filtered=key?iaClinicalStudents.filter(s=>[String(s.course||"Unspecified programme"),String(s.intake_year||"Unspecified intake"),String(s.current_block||"Unspecified block")].join("||")===key):[];multi.replaceChildren();filtered.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=(s.full_name||"Unnamed student")+" · "+(s.admission_number||"No admission no.");multi.append(o);});}
-async function loadClinicalPlacementRotations(){const select=$("iaClinicalPlacementRotation");if(!select)return;select.disabled=true;iaClinicalOptions(select,"Loading rotations…",[]);let students=[];const bulk=[...($("iaClinicalBulkStudents")?.selectedOptions||[])].map(o=>String(o.value));if(bulk.length)students=bulk.map(id=>iaClinicalStudents.find(s=>String(s.id)===id)).filter(Boolean);else{const sid=$("iaClinicalPlacementStudent")?.value;const one=iaClinicalStudents.find(s=>String(s.id)===String(sid));if(one)students=[one];else{const key=$("iaClinicalBulkCohort")?.value||"";if(key){const [course,intake,block]=key.split("||");students=[{course,intake_year:intake==="Unspecified intake"?"":intake,current_block:block==="Unspecified block"?"":block}];}}}if(!students.length){iaClinicalOptions(select,"Select a student or cohort first",[]);return;}const cohort=students[0];if(students.some(s=>String(s.course||"").trim().toLowerCase()!==String(cohort.course||"").trim().toLowerCase()||String(s.intake_year||"").trim()!==String(cohort.intake_year||"").trim()))){iaClinicalOptions(select,"Select students from one programme and intake",[]);return;}try{const {data,error}=await state.db.from("clinical_rotation_objectives").select("program,intake_year,block,rotation_name").eq("institution_id",state.institutionId).eq("is_active",true).limit(2000);if(error)throw error;const norm=v=>String(v||"").trim().toLowerCase();const program=norm(cohort.course),intake=String(cohort.intake_year||"").trim(),block=norm(cohort.current_block||cohort.current_semester);const names=[...new Set((data||[]).filter(o=>norm(o.program)===program&&(!o.intake_year||String(o.intake_year).trim()===intake)&&(!o.block||!block||block.includes(norm(o.block))||norm(o.block).includes(block))).map(o=>String(o.rotation_name||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));iaClinicalOptions(select,names.length?"Select published rotation":"No objectives for this programme / intake / block",names.map(name=>({value:name,label:name})));select.disabled=!names.length;if(!names.length)message("No active clinical objectives match this student's programme, intake and academic period. Publish the objectives first.",true);}catch(error){iaClinicalOptions(select,"Could not load rotations",[]);message("Could not load published rotations: "+error.message,true);}}
+async function loadClinicalPlacementRotations(){
+ const select=$("iaClinicalPlacementRotation");
+ if(!select)return;
+ select.disabled=true;
+ iaClinicalOptions(select,"Loading rotations…",[]);
+ let students=[];
+ const bulkSelect=$("iaClinicalBulkStudents");
+ const bulkIds=bulkSelect?[...bulkSelect.selectedOptions].map(o=>String(o.value)):[];
+ if(bulkIds.length){
+  students=bulkIds.map(id=>iaClinicalStudents.find(s=>String(s.id)===id)).filter(Boolean);
+ }else{
+  const sid=$("iaClinicalPlacementStudent")?.value||"";
+  const selected=iaClinicalStudents.find(s=>String(s.id)===String(sid));
+  if(selected)students=[selected];
+  else{
+   const key=$("iaClinicalBulkCohort")?.value||"";
+   if(key){
+    const parts=key.split("||");
+    const intake=parts[1]==="Unspecified intake"?"":(parts[1]||"");
+    const block=parts[2]==="Unspecified block"?"":(parts[2]||"");
+    students=[{course:parts[0]||"",intake_year:intake,current_block:block}];
+   }
+  }
+ }
+ if(!students.length){
+  iaClinicalOptions(select,"Select a student or cohort first",[]);
+  return;
+ }
+ const cohort=students[0];
+ const sameCohort=students.every(s=>
+  String(s.course||"").trim().toLowerCase()===String(cohort.course||"").trim().toLowerCase()&&
+  String(s.intake_year||"").trim()===String(cohort.intake_year||"").trim()
+ );
+ if(!sameCohort){
+  iaClinicalOptions(select,"Select students from one programme and intake",[]);
+  return;
+ }
+ try{
+  const result=await state.db.from("clinical_rotation_objectives")
+   .select("program,intake_year,block,rotation_name")
+   .eq("institution_id",state.institutionId)
+   .eq("is_active",true)
+   .limit(2000);
+  if(result.error)throw result.error;
+  const norm=value=>String(value||"").trim().toLowerCase();
+  const program=norm(cohort.course);
+  const intake=String(cohort.intake_year||"").trim();
+  const block=norm(cohort.current_block||cohort.current_semester);
+  const candidates=(result.data||[]).filter(objective=>{
+   const programMatches=norm(objective.program)===program;
+   const intakeMatches=!objective.intake_year||String(objective.intake_year).trim()===intake;
+   const objectiveBlock=norm(objective.block);
+   const blockMatches=!objectiveBlock||!block||block.includes(objectiveBlock)||objectiveBlock.includes(block);
+   return programMatches&&intakeMatches&&blockMatches;
+  }).map(objective=>String(objective.rotation_name||"").trim()).filter(Boolean);
+  const names=Array.from(new Set(candidates)).sort((a,b)=>a.localeCompare(b));
+  iaClinicalOptions(select,names.length?"Select published rotation":"No objectives for this programme / intake / block",names.map(name=>({value:name,label:name})));
+  select.disabled=!names.length;
+  if(!names.length)message("No active clinical objectives match this student's programme, intake and academic period. Publish the objectives first.",true);
+ }catch(error){
+  iaClinicalOptions(select,"Could not load rotations",[]);
+  message("Could not load published rotations: "+error.message,true);
+ }
+}
 async function loadClinicalDepartments(){const select=$("iaClinicalPlacementDepartment");if(!select)return;const {data,error}=await state.db.from("clinical_departments").select("id,name").order("name");if(error)throw error;const names=[...new Set((data||[]).map(x=>String(x.name||"").trim()).filter(Boolean))];iaClinicalOptions(select,"Select ward / department",names.map(name=>({value:name,label:name})).concat([{value:"__other__",label:"Other — enter manually"}]));}
 async function ensureClinicalMap(){const host=$("iaClinicalMapPicker");if(!host||host.dataset.ready==="1")return;const css=()=>new Promise(resolve=>{if(document.querySelector('link[data-clinical-leaflet]'))return resolve();const link=document.createElement("link");link.rel="stylesheet";link.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";link.dataset.clinicalLeaflet="1";link.onload=resolve;link.onerror=resolve;document.head.append(link);});const script=()=>new Promise((resolve,reject)=>{if(window.L)return resolve();const el=document.createElement("script");el.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";el.onload=resolve;el.onerror=()=>reject(new Error("Map library could not load"));document.head.append(el);});try{await css();await script();host.replaceChildren();host.style.height="300px";const node=document.createElement("div");node.style.cssText="height:100%;width:100%";host.append(node);const a=Number($("iaClinicalSiteLat").value),b=Number($("iaClinicalSiteLon").value),valid=$("iaClinicalSiteLat").value!==""&&$("iaClinicalSiteLon").value!==""&&Number.isFinite(a)&&Math.abs(a)<=90&&Number.isFinite(b)&&Math.abs(b)<=180,center=valid?[a,b]:[-1.286389,36.817223];const map=window.L.map(node).setView(center,valid?15:6);window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);let marker=null;const setPoint=(lat,lon)=>{$("iaClinicalSiteLat").value=Number(lat).toFixed(7);$("iaClinicalSiteLon").value=Number(lon).toFixed(7);if(marker)marker.setLatLng([lat,lon]);else marker=window.L.marker([lat,lon]).addTo(map);$("iaClinicalSiteStatus").textContent="Map location selected: "+Number(lat).toFixed(6)+", "+Number(lon).toFixed(6);};if(valid)setPoint(a,b);map.on("click",e=>setPoint(e.latlng.lat,e.latlng.lng));host.dataset.ready="1";host._clinicalMap=map;host._clinicalMapSetPoint=setPoint;setTimeout(()=>map.invalidateSize(),150);}catch(error){host.textContent="Map picker unavailable. Enter coordinates or use current GPS. "+error.message;}}
 
