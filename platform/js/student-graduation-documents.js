@@ -20,7 +20,7 @@
   }
   function renderDocuments(rows) {
     const host=byId('studentDocsIssuedList'); if(!host)return;
-    setText('studentDocsCount',rows.length+' '+(rows.length===1?'document':'documents'));
+    setText('studentDocsCount',rows.length+' issued '+(rows.length===1?'record':'records'));
     host.innerHTML=rows.length?rows.map(doc=>'<div class="student-docs-doc"><div><strong>'+esc(String(doc.document_type||'Academic document').replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()))+'</strong><small>Document No. '+esc(doc.document_number||'Not assigned')+' · Issued '+esc(doc.issued_at?new Date(doc.issued_at).toLocaleDateString():'Date not recorded')+'</small></div><span class="student-docs-state cleared">Issued</span></div>').join(''):'<div class="student-docs-loading">No academic documents have been issued to your account yet. Official documents will appear here after institutional approval.</div>';
   }
   const passDecision = (row, passMark) => { const state=norm(row?.final_status||row?.status); if(['pass','passed','competent','complete','completed'].includes(state))return true; if(['fail','failed','not competent','not passed'].includes(state))return false; const grade=norm(row?.final_grade||row?.grade); if(['pass','passed','competent'].includes(grade))return true; if(['fail','failed','not competent'].includes(grade))return false; const score=Number(row?.final_score); if(row?.final_score!==null&&row?.final_score!==undefined&&Number.isFinite(score)&&Number.isFinite(Number(passMark)))return score>=Number(passMark); return null; };
@@ -31,12 +31,14 @@
   function renderJourney(items, context) {
     const host=byId('studentDocsSmartItems'); if(!host)return;
     const units=items.filter(x=>x.kind==='unit'), checks=items.filter(x=>x.kind!=='unit');
-    const doneUnits=units.filter(x=>x.done).length, academicPct=units.length?Math.round(doneUnits/units.length*100):null;
+    const doneUnits=units.filter(x=>x.done).length, registeredUnits=units.filter(x=>x.detail!=='Unit not registered for this student').length, publishedUnits=units.filter(x=>/Approved result|Published score|Published result is below/.test(x.detail)).length;
+    const unknownUnits=units.filter(x=>x.unknown).length, academicPct=units.length?Math.round(doneUnits/units.length*100):null;
     const knownChecks=checks.filter(x=>!x.unknown), doneChecks=knownChecks.filter(x=>x.done).length;
-    const next=items.filter(x=>!x.done&&!x.unknown).slice(0,3);
-    setText('studentDocsSmartPercent',academicPct===null?'—':academicPct+'%');
-    const bar=byId('studentDocsSmartBar'); if(bar)bar.style.width=(academicPct||0)+'%';
-    setText('studentDocsSmartStage',academicPct===null?'Your curriculum mapping needs institutional verification.':doneUnits+' of '+units.length+' required units passed · '+doneChecks+' of '+knownChecks.length+' known clearance checks complete.');
+    const next=items.filter(x=>!x.done).slice(0,3);
+    const measurable=academicPct!==null&&unknownUnits===0;
+    setText('studentDocsSmartPercent',!measurable?'Review':academicPct+'%');
+    const bar=byId('studentDocsSmartBar'); if(bar)bar.style.width=(measurable?academicPct:0)+'%';
+    setText('studentDocsSmartStage',academicPct===null?'Your curriculum mapping needs institutional verification.':unknownUnits?doneUnits+' of '+units.length+' units confirmed passed · '+unknownUnits+' published result(s) need the institution to verify the pass rule.':doneUnits+' of '+units.length+' required units passed · '+doneChecks+' of '+knownChecks.length+' known clearance checks complete.');
     const program=context.program||'Programme not confirmed', intake=context.intake||'Intake not confirmed';
     const grouped=new Map(); units.forEach(u=>{const k=u.group;if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(u);});
     const unitSections=Array.from(grouped.entries()).map(([name,rows],i)=>{
@@ -48,7 +50,7 @@
       return '<details class="sdj-section"><summary><span>'+esc(name)+'</span><b>'+rows.filter(x=>x.done).length+'/'+rows.length+' complete</b></summary><div class="sdj-list">'+rows.map(x=>'<article class="sdj-item"><span class="sdj-dot '+(x.done?'is-done':'')+'">'+(x.done?'✓':'•')+'</span><div><strong>'+esc(x.label)+'</strong><small>'+esc(x.detail)+'</small></div><em class="'+(x.done?'is-done':'')+'">'+(x.done?'DONE':x.unknown?'VERIFY':'PENDING')+'</em></article>').join('')+'</div></details>';
     }).join('');
     host.innerHTML='<section class="sdj-overview"><div><span class="sdj-kicker">YOUR ACADEMIC SNAPSHOT</span><h3>'+esc(program)+'</h3><p>'+esc(intake)+' · '+esc(context.institutionName||'Your institution')+'</p></div><div class="sdj-metrics"><div><strong>'+(academicPct===null?'—':academicPct+'%')+'</strong><small>Curriculum passed</small></div><div><strong>'+doneUnits+'/'+units.length+'</strong><small>Units completed</small></div><div><strong>'+checks.filter(x=>x.done).length+'/'+checks.length+'</strong><small>Other checks</small></div></div></section>'+
-      '<section class="sdj-next"><div><span class="sdj-kicker">YOUR NEXT BEST STEPS</span><h3>'+(next.length?'Keep your graduation journey moving':'You are up to date on all mapped requirements')+'</h3></div>'+(next.length?'<ol>'+next.map(x=>'<li><strong>'+esc(x.label)+'</strong><small>'+esc(x.detail)+'</small></li>').join('')+'</ol>':'<p>There are no outstanding mapped actions. Your institution still controls the official graduation decision.</p>')+'</section>'+
+      '<section class="sdj-next"><div><span class="sdj-kicker">YOUR NEXT BEST STEPS</span><h3>'+(next.length?'What to do next':'You are up to date on all mapped requirements')+'</h3></div>'+(next.length?'<ol>'+next.map(x=>'<li><strong>'+esc(x.label)+'</strong><small>'+esc(x.detail)+'</small></li>').join('')+'</ol>':'<p>There are no outstanding mapped actions. Your institution still controls the official graduation decision.</p>')+'</section>'+
       '<section class="sdj-group"><div class="sdj-group-head"><h3>Academic units</h3><span>'+doneUnits+' of '+units.length+' passed</span></div>'+(unitSections||'<p class="student-docs-loading">No verified curriculum units were found for this programme. Contact your academic office to confirm the programme mapping.</p>')+'</section>'+
       '<section class="sdj-group"><div class="sdj-group-head"><h3>Graduation requirements</h3><span>'+checks.filter(x=>x.done).length+' of '+checks.length+' complete</span></div>'+checkSections+'</section>';
   }
