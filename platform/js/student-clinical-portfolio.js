@@ -21,21 +21,33 @@
   function placementsForForm() {
     return state.placements.map(p => ({id:p.id,name:p.rotation_name||p.department||'Clinical rotation',facility:p.facility_name||'Facility pending'}));
   }
+  function cohortObjectives() {
+    const student=state.student||{};
+    const norm=value=>String(value||'').trim().toLowerCase().replace(/\s+/g,' ');
+    const program=norm(student.course),intake=String(student.intake_year||'').trim();
+    const block=norm(student.current_block||student.current_semester||student.block||student.semester);
+    if(!program)return [];
+    return state.objectives.filter(o=>{
+      const programMatches=norm(o.program)===program;
+      const intakeMatches=!o.intake_year||(intake&&String(o.intake_year).trim()===intake);
+      const objectiveBlock=norm(o.block);
+      const blockMatches=!objectiveBlock||!block||block.includes(objectiveBlock)||objectiveBlock.includes(block);
+      return programMatches&&intakeMatches&&blockMatches;
+    });
+  }
   function objectivesFor(placementId) {
     const p=state.placements.find(x=>String(x.id)===String(placementId));
     if(!p)return [];
-    const student=state.student||{};
-    const norm=value=>String(value||'').trim().toLowerCase().replace(/\\s+/g,' ');
-    const name=p.rotation_name||p.department||'Clinical rotation';
-    const program=p.programme||student.course||'';
-    const intake=String(p.intake_year||student.intake_year||'').trim();
-    const block=p.academic_period||student.current_block||student.current_semester||'';
-    return state.objectives.filter(o=>{
-      const programMatches=norm(o.program)===norm(program);
-      const intakeMatches=!o.intake_year||String(o.intake_year).trim()===intake;
-      const objectiveBlock=norm(o.block),studentBlock=norm(block);
-      const blockMatches=!objectiveBlock||!studentBlock||studentBlock.includes(objectiveBlock)||objectiveBlock.includes(studentBlock);
-      return programMatches&&intakeMatches&&blockMatches&&norm(o.rotation_name)===norm(name);
+    const norm=value=>String(value||'').trim().toLowerCase().replace(/\s+/g,' ');
+    const program=norm(p.programme||state.student?.course);
+    const intake=String(p.intake_year||state.student?.intake_year||'').trim();
+    const block=norm(p.academic_period||state.student?.current_block||state.student?.current_semester||state.student?.block||state.student?.semester);
+    const name=norm(p.rotation_name||p.department||'Clinical rotation');
+    return cohortObjectives().filter(o=>{
+      const rotationMatches=norm(o.rotation_name)===name;
+      const objectiveBlock=norm(o.block);
+      const blockMatches=!objectiveBlock||!block||block.includes(objectiveBlock)||objectiveBlock.includes(block);
+      return norm(o.program)===program&&(!o.intake_year||(intake&&String(o.intake_year).trim()===intake))&&blockMatches&&rotationMatches;
     });
   }
   function ensureDialog() {
@@ -83,28 +95,42 @@
   function render() {
     const host=$('clinical-list');if(!host)return;
     const rotations=state.placements.length,verified=state.entries.filter(e=>e.status==='verified').length;
-    const assignedObjectiveIds=new Set(state.placements.flatMap(p=>objectivesFor(p.id).map(o=>o.id)));
-    const objectives=assignedObjectiveIds.size,achieved=new Set(state.entries.filter(e=>e.status==='verified'&&e.objective_id&&assignedObjectiveIds.has(e.objective_id)).map(e=>e.objective_id)).size;
+    const published=cohortObjectives();
+    const objectiveIds=new Set(published.map(o=>o.id));
+    const achieved=new Set(state.entries.filter(e=>e.status==='verified'&&e.objective_id&&objectiveIds.has(e.objective_id)).map(e=>e.objective_id)).size;
     $('clinical-rotation-count').textContent=rotations;
     $('clinical-procedure-count').textContent=state.entries.length;
     $('clinical-verified-count').textContent=verified;
-    $('clinical-progress').textContent=rotations?(objectives?Math.round(achieved/objectives*100)+'%':'Not started'):'Awaiting placement';
+    $('clinical-progress').textContent=published.length?(Math.round(achieved/published.length*100)+'%'):'No objectives';
     const addButton=$('clinical-add-entry');
     if(addButton){
       addButton.disabled=!rotations;
       addButton.setAttribute('aria-disabled',String(!rotations));
-      addButton.title=rotations?'Record a clinical activity in an assigned rotation':'No clinical rotation has been assigned yet';
+      addButton.title=rotations?'Record a clinical activity in an assigned rotation':'A published clinical placement is required before recording entries';
       addButton.innerHTML=rotations?'<i class="fas fa-plus"></i> Add Clinical Entry':'<i class="fas fa-lock"></i> Awaiting Rotation';
       addButton.style.opacity=rotations?'1':'.65';
       addButton.style.cursor=rotations?'pointer':'not-allowed';
     }
-    if(!rotations){host.innerHTML='<div class="cportfolio-empty"><strong>No clinical rotations assigned yet.</strong><br>Your clinical coordinator must assign and publish a rotation before you can record procedures or view rotation objectives. Contact your institution\'s clinical coordinator if you believe an assignment is missing.</div>';return;}
-    host.innerHTML=state.placements.map((p,i)=>{
+    const student=state.student||{};
+    const cohortLabel=[student.course,student.intake_year?'Intake '+student.intake_year:'',student.current_block||student.current_semester||student.block||student.semester].filter(Boolean).map(esc).join(' · ');
+    const grouped=new Map();
+    published.forEach(o=>{const key=o.rotation_name||'Clinical objectives';if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(o);});
+    const objectiveSection=published.length
+      ?'<section class="cportfolio-objectives" style="margin-bottom:18px"><h3>Published clinical objectives</h3><p class="cportfolio-config-note">These objectives are published for your programme and intake. You can review them before a clinical placement is assigned.</p>'+
+       [...grouped.entries()].map(([rotation,rows])=>'<div style="margin:14px 0"><strong>'+esc(rotation)+'</strong><small style="display:block;color:#64748b;margin:3px 0 8px">'+rows.length+' objectives · '+esc(rows[0].nck_form||'XY_FORMS')+'</small>'+
+       rows.map(o=>{const matched=state.entries.some(e=>e.objective_id===o.id&&e.status==='verified');return '<div class="cportfolio-objective"><span class="cportfolio-check '+(matched?'done':'')+'">'+(matched?'✓':'○')+'</span><div><strong>'+esc(o.objective_text)+'</strong><small>'+esc(o.nck_form||'XY_FORMS')+' · '+esc(o.nck_area||'NCK area not mapped')+'</small></div></div>';}).join('')+'</div>').join('')+'</section>'
+      :'<div class="cportfolio-empty"><strong>No clinical objectives have been published for your cohort yet.</strong><br>Objectives will appear here when your coordinator publishes them for '+(cohortLabel||'your programme and intake')+'. You do not need a clinical placement assignment to view published objectives.</div>';
+    if(!rotations){
+      host.innerHTML=objectiveSection+'<div class="cportfolio-empty" style="margin-top:16px"><strong>Awaiting clinical placement.</strong><br>Your published objectives remain available above. Your coordinator will separately assign your clinical facility, rotation and dates. Once a placement is published, you can record clinical experiences in your logbook.</div>';
+      ensureDialog();
+      return;
+    }
+    host.innerHTML=objectiveSection+state.placements.map((p,i)=>{
       const name=p.rotation_name||p.department||'Clinical rotation',facility=p.facility_name||'Facility pending';
       const relevant=objectivesFor(p.id),logs=state.entries.filter(e=>e.institution_placement_id===p.id||(e.rotation_name===name&&!e.institution_placement_id));
       const done=new Set(logs.filter(e=>e.status==='verified'&&e.objective_id).map(e=>e.objective_id)).size;
       return '<details class="cportfolio-rotation" '+(i===0?'open':'')+'><summary><span><strong>'+esc(name)+'</strong><small>'+esc(facility)+' · '+date(p.start_date)+' – '+date(p.end_date)+'</small></span><span class="cportfolio-progress">'+done+'/'+relevant.length+' objectives <i class="fas fa-chevron-down"></i></span></summary><div class="cportfolio-rotation-body">'+
-        (relevant.length?'<div class="cportfolio-objectives"><h3>Rotation objectives</h3>'+relevant.map(o=>{const matched=logs.some(e=>e.objective_id===o.id&&e.status==='verified');return '<div class="cportfolio-objective"><span class="cportfolio-check '+(matched?'done':'')+'">'+(matched?'✓':'○')+'</span><div><strong>'+esc(o.objective_text)+'</strong><small>'+esc(o.nck_form||'XY_FORMS')+' · '+esc(o.nck_area||'NCK area not mapped')+'</small></div></div>';}).join('')+'</div>':'<p class="cportfolio-config-note">Rotation objectives have not yet been configured by your institution for this rotation. Ask the clinical coordinator to publish the approved objective list.</p>')+
+        (relevant.length?'<div class="cportfolio-objectives"><h3>Objectives for this placement</h3>'+relevant.map(o=>{const matched=logs.some(e=>e.objective_id===o.id&&e.status==='verified');return '<div class="cportfolio-objective"><span class="cportfolio-check '+(matched?'done':'')+'">'+(matched?'✓':'○')+'</span><div><strong>'+esc(o.objective_text)+'</strong><small>'+esc(o.nck_form||'XY_FORMS')+' · '+esc(o.nck_area||'NCK area not mapped')+'</small></div></div>';}).join('')+'</div>':'<p class="cportfolio-config-note">No objectives have been published for this rotation and cohort.</p>')+
         '<button type="button" class="cportfolio-open-entry" data-cportfolio-placement="'+esc(p.id)+'"><i class="fas fa-plus"></i> Add clinical entry for this rotation</button>'+
         '<div class="cportfolio-logs"><h3>My records ('+logs.length+')</h3>'+(logs.length?logs.map(e=>'<article><div><strong>'+esc(e.procedure_name)+'</strong><small>'+date(e.entry_date)+' · '+esc(e.clinical_area||'Clinical area not specified')+'</small>'+(e.reflection?'<p>'+esc(e.reflection)+'</p>':'')+'<small>NCK mapping: '+esc(e.nck_form||'XY_FORMS')+' / '+esc(e.nck_area||'Not mapped')+'</small>'+(e.supervisor_comment?'<p>Supervisor: '+esc(e.supervisor_comment)+'</p>':'')+'</div><span class="cportfolio-status '+esc(e.status)+'">'+esc(e.status)+'</span></article>').join(''):'<p class="cportfolio-config-note">No entries recorded for this rotation yet.</p>')+'</div></div></details>';
     }).join('');
