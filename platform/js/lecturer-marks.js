@@ -2059,7 +2059,7 @@ function checkMarksApprovalStatus(marks) {
     const submittedAt = latestSubmission?.submitted_at;
     const submitterId = latestSubmission?.submitted_by;
     const currentLecturerProfile = me_currentLecturer?.profile || {};
-    const submitterName = submitterId && String(submitterId) === String(currentLecturerProfile.id || '')
+    const submitterName = submitterId && String(submitterId) === String(me_currentLecturer?.authId || '')
         ? (currentLecturerProfile.full_name || currentLecturerProfile.name || currentLecturerProfile.email || 'Current lecturer')
         : (submitterId ? 'Lecturer (account recorded)' : 'Not recorded');
 
