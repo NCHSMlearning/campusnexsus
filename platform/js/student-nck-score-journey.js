@@ -21,7 +21,7 @@
  function render(){
   renderGroup('XY_FORMS','nckj-xy','nckj-xy-count');renderGroup('ASSESSMENT','nckj-assessment','nckj-assessment-count');
   const finals=rows.map(r=>Number(r.final_score)).filter(n=>Number.isFinite(n)&&n>=0);
-  const items=rows.reduce((sum,r)=>sum+Object.values(scoresOf(r)).filter(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>0).length,0);
+  const items=rows.reduce((sum,r)=>sum+Object.values(scoresOf(r)).filter(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0).length,0);
   const mean=finals.length?finals.reduce((a,b)=>a+b,0)/finals.length:null;
   const coverage=Math.min(100,items/34*100);
   set('nckj-completion-percent',coverage.toFixed(0)+'%');
