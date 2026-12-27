@@ -66,23 +66,51 @@
  let activeAssessmentConfig=null;
  const legacyAssessmentConfig=(program,type="full")=>{const tvet=isTVET(program);let weights=tvet?[18.75,18.75,62.5]:[15,15,70];if(type==="exam_only")weights=[0,0,100];else if(type==="cats_only")weights=[50,50,0];else if(type==="cat_only")weights=[100,0,0];else if(type==="single_cat")weights=tvet?[0,23.076923,76.923077]:[0,30,70];return {components:[{key:"cat1_score",label:"CAT 1",max:30,weight:weights[0]},{key:"cat2_score",label:"CAT 2",max:30,weight:weights[1]},{key:"exam_score",label:"Exam",max:type==="full"?(tvet?100:70):100,weight:weights[2]}],pass_mark:tvet?50:60,grades:tvet?[{grade:"A",min:80},{grade:"B",min:65},{grade:"C",min:50},{grade:"E",min:0}]:[{grade:"A",min:75},{grade:"B",min:65},{grade:"C",min:60},{grade:"D",min:0}]};};
  async function loadAssessmentConfig(){
-  const program=$("iaMEProgramSelect")?.value||"",unit=$("iaMEUnitSelect")?.value||"",type=currentAssessmentType();
+  const program=$("iaMEProgramSelect")?.value||"",unit=$("iaMEUnitSelect")?.value||"";
   if(!program){activeAssessmentConfig=null;return;}
-  const fallback=legacyAssessmentConfig(program,type);
+  loadColumnPrefsFromStorage();
+  const type=currentAssessmentType(),fallback=legacyAssessmentConfig(program,"full");
   try{
-   const {data,error}=await db().from("institution_assessment_configs").select("config,version").eq("institution_id",tenant()).eq("program_code",program).eq("unit_name",unit||"*").eq("assessment_type",type).maybeSingle();
-   if(error)throw error;
-   activeAssessmentConfig=data?.config?{...fallback,...data.config,version:data.version}:fallback;
+   const base={institution_id:tenant(),program_code:program,unit_name:unit||"*"};
+   let result=await db().from("institution_assessment_configs").select("config,version,assessment_type").match(base).eq("assessment_type","full").maybeSingle();
+   if(result.error)throw result.error;
+   if(!result.data&&type!=="full"){result=await db().from("institution_assessment_configs").select("config,version,assessment_type").match(base).eq("assessment_type",type).maybeSingle();if(result.error)throw result.error;}
+   activeAssessmentConfig=result.data?.config?{...fallback,...result.data.config,version:result.data.version}:fallback;
+   const configured=(activeAssessmentConfig.components||[]).filter(x=>typeof x.enabled==="boolean");
+   if(configured.length){configured.forEach(x=>{const id=x.key==="cat1_score"?"cat1":x.key==="cat2_score"?"cat2":x.key==="exam_score"?"exam":null;if(id)meColumnPrefs[id]=x.enabled;});saveColumnPrefsToStorage();renderUnitColumns();}
   }catch(e){console.warn("[Institution assessment config] Using legacy defaults:",e.message);activeAssessmentConfig=fallback;}
  }
+ function componentIsEnabled(key){
+  const id=key==="cat1_score"?"cat1":key==="cat2_score"?"cat2":key==="exam_score"?"exam":null;
+  if(!id)return true;
+  if(Object.prototype.hasOwnProperty.call(meColumnPrefs,id))return meColumnPrefs[id]!==false;
+  const component=(activeAssessmentConfig?.components||[]).find(x=>x.key===key);
+  return component?.enabled!==false;
+ }
  function assessmentTotal(c1,c2,exam,type,program){
-  const cfg=activeAssessmentConfig||legacyAssessmentConfig(program);
+  const cfg=activeAssessmentConfig||legacyAssessmentConfig(program,type);
   const vals={cat1_score:Number(c1)||0,cat2_score:Number(c2)||0,exam_score:Number(exam)||0};
-  const components=cfg.components||[];
-  if(components.some(x=>!Number.isFinite(vals[x.key])||vals[x.key]<0||vals[x.key]>Number(x.max)))throw new Error("A score exceeds its configured maximum. Check the assessment limits.");
-  const weight=components.reduce((s,x)=>s+Number(x.weight||0),0);
-  if(Math.abs(weight-100)>0.001)throw new Error("Assessment component weightings must add up to 100%.");
-  return Math.min(100,Math.round(components.reduce((s,x)=>s+(vals[x.key]/Number(x.max))*Number(x.weight),0)*10)/10);
+  const components=(cfg.components||[]).map(x=>({...x,active:componentIsEnabled(x.key)}));
+  const cats=components.filter(x=>["cat1_score","cat2_score"].includes(x.key));
+  const enabledCats=cats.filter(x=>x.active);
+  const examComponent=components.find(x=>x.key==="exam_score");
+  const active=components.filter(x=>x.active);
+  if(!active.length)throw new Error("Enable at least one assessment component before calculating marks.");
+  for(const x of active){if(!Number.isFinite(vals[x.key])||vals[x.key]<0||vals[x.key]>Number(x.max))throw new Error("A score exceeds the configured maximum for "+x.label+". Check the assessment limits.");}
+  const weights=new Map(active.map(x=>[x.key,Number(x.weight)||0]));
+  if(enabledCats.length===1&&cats.length===2){const survivor=enabledCats[0];weights.set(survivor.key,cats.reduce((sum,x)=>sum+(Number(x.weight)||0),0));}
+  if(!examComponent||!examComponent.active){
+   const catWeight=enabledCats.reduce((sum,x)=>sum+(weights.get(x.key)||0),0);
+   if(catWeight<=0)throw new Error("The enabled assessment components need a positive weighting.");
+   enabledCats.forEach(x=>weights.set(x.key,(weights.get(x.key)||0)/catWeight*100));
+  }else if(enabledCats.length===0){weights.set("exam_score",100);}
+  const totalWeight=active.reduce((sum,x)=>sum+(weights.get(x.key)||0),0);
+  if(Math.abs(totalWeight-100)>0.001)throw new Error("The enabled assessment component weights must total 100%. Current total: "+totalWeight.toFixed(1)+"%.");
+  return Math.min(100,Math.round(active.reduce((sum,x)=>sum+(vals[x.key]/Number(x.max))*(weights.get(x.key)||0),0)*10)/10);
+ }
+ function snapshotForCurrentColumns(config){
+  const source=config||activeAssessmentConfig||legacyAssessmentConfig($("iaMEProgramSelect")?.value||"","full");
+  return {...source,components:(source.components||[]).map(x=>({...x,enabled:componentIsEnabled(x.key)}))};
  }
  function openAssessmentConfig(){
   const cfg=activeAssessmentConfig||legacyAssessmentConfig($("iaMEProgramSelect")?.value||"",currentAssessmentType());
@@ -105,7 +133,7 @@
    const defaults=legacyAssessmentConfig(program,currentAssessmentType()).grades,gradeNames=defaults.map(x=>x.grade),gradeA=Number(modal.querySelector("#iaGradeA").value),gradeB=Number(modal.querySelector("#iaGradeB").value),gradeC=Number(modal.querySelector("#iaGradeC").value);if([gradeA,gradeB,gradeC].some(x=>!Number.isFinite(x)||x<0||x>100)||!(gradeA>gradeB&&gradeB>gradeC)){status.textContent="Grade thresholds must descend: A above B above C, all between 0 and 100.";status.style.color="#b91c1c";return;}const config={components,pass_mark:pass,grades:[{grade:gradeNames[0],min:gradeA},{grade:gradeNames[1],min:gradeB},{grade:gradeNames[2],min:gradeC},{grade:gradeNames[3],min:0}]};
    const button=modal.querySelector("#iaAssessmentConfigSave");button.disabled=true;button.textContent="Saving…";
    try{
-    const payload={institution_id:tenant(),program_code:program,unit_name:unit,assessment_type:currentAssessmentType(),config,version:Number(cfg.version||0)+1,updated_by:api.user.id,updated_at:new Date().toISOString()};
+    const payload={institution_id:tenant(),program_code:program,unit_name:unit,assessment_type:"full",config:{...config,components:components.map(x=>({...x,enabled:componentIsEnabled(x.key)}))},version:Number(cfg.version||0)+1,updated_by:api.user.id,updated_at:new Date().toISOString()};
     const {error}=await db().from("institution_assessment_configs").upsert(payload,{onConflict:"institution_id,program_code,unit_name,assessment_type"});if(error)throw error;
     activeAssessmentConfig={...config,version:payload.version};say("Assessment configuration saved for "+program+" · "+unit+". Existing published results were not changed.");close();renderRows();
    }catch(e){status.textContent="Could not save configuration: "+e.message;status.style.color="#b91c1c";button.disabled=false;button.textContent="Save configuration";}
@@ -401,7 +429,7 @@
      const rowType=r.assessment_type||type;const previousConfig=activeAssessmentConfig;if(r.assessment_config_snapshot)activeAssessmentConfig=r.assessment_config_snapshot;
      let total,grade;try{total=assessmentTotal(r.cat1_score,r.cat2_score,r.exam_score,rowType,r.program);grade=gradeFor(total,r.program);}catch(e){activeAssessmentConfig=previousConfig;errors.push(r.admission_number+": "+e.message);return false;}activeAssessmentConfig=previousConfig;
      const retakeStatus=String(r.retake_status||"").trim().toLowerCase(),retakeScore=r.retake_score===null||r.retake_score===undefined||r.retake_score===""?null:Number(r.retake_score),passedRetake=["pass","passed","competent","competent/pass"].includes(retakeStatus);
-     const patch={student_name:r.student_name,program:r.program,block:r.block,subject_name:r.subject_name,academic_year:r.academic_year,assessment_type:rowType,assessment_config_snapshot:r.assessment_config_snapshot||legacyAssessmentConfig(r.program,rowType),cat1_score:Number(r.cat1_score)||0,cat2_score:Number(r.cat2_score)||0,exam_score:Number(r.exam_score)||0,final_score:total,grade,retake_status:retakeStatus||null,retake_score:retakeScore,final_grade:passedRetake&&retakeScore!==null?gradeFor(retakeScore,r.program):(r.final_grade||grade),approval_status:"pending",approved_by:null,approved_at:null,rejection_reason:null,published:false,published_at:null,published_by:null,updated_at:now};
+     const patch={student_name:r.student_name,program:r.program,block:r.block,subject_name:r.subject_name,academic_year:r.academic_year,assessment_type:rowType,assessment_config_snapshot:snapshotForCurrentColumns(r.assessment_config_snapshot||legacyAssessmentConfig(r.program,rowType)),cat1_score:Number(r.cat1_score)||0,cat2_score:Number(r.cat2_score)||0,exam_score:Number(r.exam_score)||0,final_score:total,grade,retake_status:retakeStatus||null,retake_score:retakeScore,final_grade:passedRetake&&retakeScore!==null?gradeFor(retakeScore,r.program):(r.final_grade||grade),approval_status:"pending",approved_by:null,approved_at:null,rejection_reason:null,published:false,published_at:null,published_by:null,updated_at:now};
      try{
       let result;
       if(r.id)result=await db().from("student_marks").update(patch).eq("id",r.id).eq("institution_id",tenant()).select("id").maybeSingle();
@@ -433,13 +461,23 @@
  ];
  let meColumnPrefs={};
  const meColumnKey=()=> "cn:ia-marks-columns:"+tenant()+":"+[$("iaMEProgramSelect")?.value,$("iaMEBlockSelect")?.value,$("iaMEUnitSelect")?.value,$("iaMEYearSelect")?.value].join("|");
- function loadUnitColumnSettings(){try{meColumnPrefs=JSON.parse(localStorage.getItem(meColumnKey())||"{}");}catch(e){meColumnPrefs={};}renderUnitColumns();applyColumnVisibility();}
+ function loadColumnPrefsFromStorage(){try{meColumnPrefs=JSON.parse(localStorage.getItem(meColumnKey())||"{}");}catch(e){meColumnPrefs={};}}
+ function saveColumnPrefsToStorage(){try{localStorage.setItem(meColumnKey(),JSON.stringify(meColumnPrefs));}catch(e){}}
+ async function persistAssessmentColumnSettings(){
+  const program=$("iaMEProgramSelect")?.value||"",unit=$("iaMEUnitSelect")?.value||"*";if(!program)return;
+  const base=activeAssessmentConfig||legacyAssessmentConfig(program,"full");
+  const config={...base,components:(base.components||[]).map(x=>({...x,enabled:componentIsEnabled(x.key)}))};
+  const payload={institution_id:tenant(),program_code:program,unit_name:unit,assessment_type:"full",config,version:Number(base.version||0)+1,updated_by:api.user.id,updated_at:new Date().toISOString()};
+  const {error}=await db().from("institution_assessment_configs").upsert(payload,{onConflict:"institution_id,program_code,unit_name,assessment_type"});
+  if(error)throw error;activeAssessmentConfig={...config,version:payload.version};
+ }
+ function loadUnitColumnSettings(){loadColumnPrefsFromStorage();const configured=(activeAssessmentConfig?.components||[]).filter(x=>typeof x.enabled==="boolean");configured.forEach(x=>{const id=x.key==="cat1_score"?"cat1":x.key==="cat2_score"?"cat2":x.key==="exam_score"?"exam":null;if(id)meColumnPrefs[id]=x.enabled;});saveColumnPrefsToStorage();renderUnitColumns();applyColumnVisibility();}
  function currentAssessmentType(){const p=meColumnPrefs||{},a=p.cat1!==false,b=p.cat2!==false,c=p.exam!==false;if(c)return a&&b?"full":(a||b)?"single_cat":"exam_only";return a&&b?"cats_only":"cat_only";}
- function renderUnitColumns(){const host=$("me_column_settings");if(!host)return;host.innerHTML=ME_COLUMNS.map(c=>'<label style="display:flex;align-items:center;gap:7px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;font-size:12px"><input type="checkbox" data-me-column="'+c.id+'" '+(c.required||meColumnPrefs[c.id]!==false?"checked":"")+(c.required?" disabled":"")+'><span>'+esc(c.label)+(c.required?' (required)':"")+'</span></label>').join("");host.querySelectorAll("[data-me-column]").forEach(el=>el.addEventListener("change",()=>{meColumnPrefs[el.dataset.meColumn]=el.checked;try{localStorage.setItem(meColumnKey(),JSON.stringify(meColumnPrefs));}catch(e){}if(["cat1","cat2","exam"].includes(el.dataset.meColumn)){renderRows();}else applyColumnVisibility();}));}
+ function renderUnitColumns(){const host=$("me_column_settings");if(!host)return;host.innerHTML=ME_COLUMNS.map(c=>'<label style="display:flex;align-items:center;gap:7px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;font-size:12px"><input type="checkbox" data-me-column="'+c.id+'" '+(c.required||meColumnPrefs[c.id]!==false?"checked":"")+(c.required?" disabled":"")+'><span>'+esc(c.label)+(c.required?' (required)':"")+'</span></label>').join("");host.querySelectorAll("[data-me-column]").forEach(el=>el.addEventListener("change",async()=>{const id=el.dataset.meColumn,previous=meColumnPrefs[id];meColumnPrefs[id]=el.checked;saveColumnPrefsToStorage();if(["cat1","cat2","exam"].includes(id)){renderRows();try{await persistAssessmentColumnSettings();say(id.toUpperCase()+" "+(el.checked?"enabled":"disabled")+". Assessment weighting has been recalculated and saved for this institution and unit.");}catch(e){if(previous===undefined)delete meColumnPrefs[id];else meColumnPrefs[id]=previous;saveColumnPrefsToStorage();renderRows();say("Could not save the assessment component setting: "+e.message,true);}}else applyColumnVisibility();}));}
  function applyColumnVisibility(){const table=$("me_marks_table")||$("me_marks_container")?.querySelector("table");if(!table)return;[...table.querySelectorAll("thead th")].forEach((th,i)=>{const col=ME_COLUMNS.find(c=>c.match(th.textContent||""));if(!col)return;const visible=col.required||meColumnPrefs[col.id]!==false;[th,...table.querySelectorAll("tbody tr")].forEach(tr=>{if(tr.children[i])tr.children[i].style.display=visible?"":"none";});});}
- function resetUnitColumns(){if(!await confirmInPage("Reset columns to the default layout for this unit?","Reset columns","Reset columns"))return;meColumnPrefs={};try{localStorage.removeItem(meColumnKey());}catch(e){}renderUnitColumns();applyColumnVisibility();say("Column settings reset for this unit.");}
+ async function resetUnitColumns(){if(!await confirmInPage("Reset columns to the default layout for this unit? Assessment components will all be enabled again.","Reset columns","Reset columns"))return;meColumnPrefs={};saveColumnPrefsToStorage();try{await persistAssessmentColumnSettings();renderUnitColumns();renderRows();say("Columns reset. CAT 1, CAT 2 and Exam are enabled and the assessment weights have been restored.");}catch(e){say("Could not reset assessment columns: "+e.message,true);}}
  let activeMarksColumnKey="";
- const originalRenderRows=renderRows;renderRows=function(){const key=meColumnKey();if(key!==activeMarksColumnKey){activeMarksColumnKey=key;try{meColumnPrefs=JSON.parse(localStorage.getItem(key)||"{}");}catch(e){meColumnPrefs={};}renderUnitColumns();}originalRenderRows();applyColumnVisibility();};
+ const originalRenderRows=renderRows;renderRows=function(){const key=meColumnKey();if(key!==activeMarksColumnKey){activeMarksColumnKey=key;loadColumnPrefsFromStorage();const configured=(activeAssessmentConfig?.components||[]).filter(x=>typeof x.enabled==="boolean");configured.forEach(x=>{const id=x.key==="cat1_score"?"cat1":x.key==="cat2_score"?"cat2":x.key==="exam_score"?"exam":null;if(id)meColumnPrefs[id]=x.enabled;});saveColumnPrefsToStorage();renderUnitColumns();}originalRenderRows();applyColumnVisibility();};
  function ensureMarksStudentModal(){let modal=$("iaMarksStudentManager");if(modal)return modal;modal=document.createElement("div");modal.id="iaMarksStudentManager";modal.style.cssText="position:fixed;inset:0;z-index:100500;background:rgba(15,23,42,.58);display:none;align-items:center;justify-content:center;padding:18px";modal.innerHTML='<section style="width:min(1000px,98vw);max-height:90vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 25px 70px #0f172a55"><header style="position:sticky;top:0;background:#fff;padding:18px 20px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;z-index:1"><div><h3 style="margin:0;color:#0f172a">Manage Unit Students</h3><p id="iaMarksManagerContext" style="margin:5px 0 0;color:#64748b;font-size:12px"></p></div><button type="button" onclick="closeMarksStudentManager()" style="border:0;background:#f1f5f9;border-radius:8px;padding:8px 12px;cursor:pointer">Close ✕</button></header><div style="padding:18px 20px"><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><input id="iaMarksManagerSearch" type="search" placeholder="Search learner name or admission number…" style="flex:1;min-width:220px;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><button type="button" onclick="addSelectedStudentsToUnit()" style="background:#0f766e;color:white;border:0;border-radius:8px;padding:10px 15px;font-weight:700;cursor:pointer">Add selected learners</button><button type="button" onclick="clearAllStudentsFromMarksUnit()" style="background:#fff1f2;color:#be123c;border:1px solid #fecdd3;border-radius:8px;padding:10px 15px;cursor:pointer">Clear unit learners</button></div><div id="iaMarksManagerStatus" role="status" style="font-size:12px;color:#475569;margin-bottom:10px"></div><div id="iaMarksManagerRows" style="overflow:auto"><p>Loading learners…</p></div></div></section>';modal.addEventListener("click",e=>{if(e.target===modal)closeMarksStudentManager();});document.body.append(modal);return modal;}
  let marksManagerProfiles=[],marksManagerEnrolled=[];
  async function openMarksStudentManager(){const program=$("iaMEProgramSelect")?.value||"",block=$("iaMEBlockSelect")?.value||"",unit=$("iaMEUnitSelect")?.value||"",year=$("iaMEYearSelect")?.value||"";if(!program||!block||!unit||!year){say("Select programme, academic year, block and unit first.",true);return;}const modal=ensureMarksStudentModal();modal.style.display="flex";$("iaMarksManagerContext").textContent=program+" · "+block+" · "+unit+" · "+year;$("iaMarksManagerRows").innerHTML='<p style="padding:25px;text-align:center">Loading institution learners…</p>';$("iaMarksManagerStatus").textContent="";try{const [pr,mr]=await Promise.all([db().from("consolidated_user_profiles_table").select("user_id,student_id,admission_number,full_name,program,block,institution_id,role").eq("institution_id",tenant()).eq("role","student").eq("program",program).order("full_name",{ascending:true}).limit(5000),db().from("student_marks").select("id,student_id,admission_number,student_name,published,approval_status").eq("institution_id",tenant()).eq("program",program).eq("block",block).eq("subject_name",unit).eq("academic_year",Number(year)).limit(5000)]);if(pr.error)throw pr.error;if(mr.error)throw mr.error;marksManagerProfiles=pr.data||[];marksManagerEnrolled=mr.data||[];renderMarksStudentManager();}catch(e){$("iaMarksManagerRows").innerHTML='<p style="padding:20px;color:#b91c1c">Unable to load learners: '+esc(e.message)+'</p>';console.error("[Institution marks manager]",e);}}
