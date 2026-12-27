@@ -129,7 +129,7 @@
         sb.from('student_clinical_portfolio_entries').select('id,student_id,placement_id,institution_placement_id,objective_id,rotation_name,entry_date,procedure_name,clinical_area,reflection,evidence_url,nck_form,nck_area,status,supervisor_comment').eq('student_id',state.student.id).eq('institution_id',institution).order('entry_date',{ascending:false}).limit(250)
       ]);
       for(const result of [placements,objectives,entries])if(result.error)throw result.error;
-      state.placements=placements.data||[];state.objectives=objectives.data||[];state.entries=entries.data||[];
+      state.placements=(placements.data||[]).filter(p=>!['cancelled','rejected'].includes(String(p.status||'').toLowerCase()));state.objectives=objectives.data||[];state.entries=entries.data||[];
       render();
     } catch(e) {
       console.error('[Clinical portfolio]',e);
