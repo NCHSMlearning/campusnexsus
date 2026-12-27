@@ -23,7 +23,7 @@
     setText('studentDocsCount',rows.length+' '+(rows.length===1?'document':'documents'));
     host.innerHTML=rows.length?rows.map(doc=>'<div class="student-docs-doc"><div><strong>'+esc(String(doc.document_type||'Academic document').replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()))+'</strong><small>Document No. '+esc(doc.document_number||'Not assigned')+' · Issued '+esc(doc.issued_at?new Date(doc.issued_at).toLocaleDateString():'Date not recorded')+'</small></div><span class="student-docs-state cleared">Issued</span></div>').join(''):'<div class="student-docs-loading">No academic documents have been issued to your account yet. Official documents will appear here after institutional approval.</div>';
   }
-  const passed = row => ['pass','passed','competent','complete','completed'].includes(norm(row?.final_status)) || ['pass','passed','competent','complete','completed'].includes(norm(row?.status));
+  const passDecision = (row, passMark) => { const state=norm(row?.final_status||row?.status); if(['pass','passed','competent','complete','completed'].includes(state))return true; if(['fail','failed','not competent','not passed'].includes(state))return false; const grade=norm(row?.final_grade||row?.grade); if(['pass','passed','competent'].includes(grade))return true; if(['fail','failed','not competent'].includes(grade))return false; const score=Number(row?.final_score); if(row?.final_score!==null&&row?.final_score!==undefined&&Number.isFinite(score)&&Number.isFinite(Number(passMark)))return score>=Number(passMark); return null; };
   const approvedPublished = row => row?.published===true && (!norm(row?.approval_status) || ['approved','published'].includes(norm(row?.approval_status)));
   const unitKey = row => norm(row?.unit_code || row?.unit_name);
   const groupName = unit => [unit.block,unit.term,unit.year?('Year '+unit.year):''].filter(Boolean).join(' · ') || 'Programme units';
@@ -41,7 +41,7 @@
     const grouped=new Map(); units.forEach(u=>{const k=u.group;if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(u);});
     const unitSections=Array.from(grouped.entries()).map(([name,rows],i)=>{
       const count=rows.filter(x=>x.done).length;
-      return '<details '+(i===0?'open':'')+' class="sdj-section"><summary><span>'+esc(name)+'</span><b>'+count+'/'+rows.length+' passed</b></summary><div class="sdj-list">'+rows.map(u=>'<article class="sdj-item"><span class="sdj-dot '+(u.done?'is-done':'')+'">'+(u.done?'✓':'•')+'</span><div><strong>'+esc(u.label)+'</strong><small>'+esc(u.detail)+'</small></div><em class="'+(u.done?'is-done':'')+'">'+(u.done?'PASSED':'PENDING')+'</em></article>').join('')+'</div></details>';
+      return '<details '+(i===0?'open':'')+' class="sdj-section"><summary><span>'+esc(name)+'</span><b>'+count+'/'+rows.length+' passed</b></summary><div class="sdj-list">'+rows.map(u=>'<article class="sdj-item"><span class="sdj-dot '+(u.done?'is-done':'')+'">'+(u.done?'✓':'•')+'</span><div><strong>'+esc(u.label)+'</strong><small>'+esc(u.detail)+'</small></div><em class="'+(u.done?'is-done':'')+'">'+(u.done?'PASSED':u.unknown?'VERIFY':'PENDING')+'</em></article>').join('')+'</div></details>';
     }).join('');
     const checkSections=Array.from(new Map(checks.map(x=>[x.group,x])).keys()).map(name=>{
       const rows=checks.filter(x=>x.group===name);
@@ -90,8 +90,11 @@
       const registration=studentRegs.find(r=>unitKey(r)===key);
       const result=studentMarks.filter(m=>norm(m.subject_name)===norm(unit.unit_name)).sort((a,b)=>Number(approvedPublished(b))-Number(approvedPublished(a)))[0];
       const released=!!result&&approvedPublished(result);
-      const done=!!registration&&['approved','registered','active','completed','passed'].includes(norm(registration.status))&&released&&passed(result);
-      items.push({kind:'unit',group:groupName(unit),label:(unit.unit_code?unit.unit_code+' · ':'')+unit.unit_name,done,detail:!registration?'Unit not registered for this student':!released?'Official result has not been approved and published':done?'Approved result recorded':'Published result does not show a pass'});
+      const decision=released?passDecision(result,null):false;
+      const registered=!!registration&&['approved','registered','active','completed','passed'].includes(norm(registration.status));
+      const done=registered&&released&&decision===true;
+      const unknown=registered&&released&&decision===null;
+      items.push({kind:'unit',group:groupName(unit),label:(unit.unit_code?unit.unit_code+' · ':'')+unit.unit_name,done,unknown,detail:!registration?'Unit not registered for this student':!registered?'Registration is not yet approved':!released?'Official result has not been approved and published':unknown?'Published score needs the institution’s configured pass mark':done?'Approved result recorded':'Published result is below the configured pass requirement'});
     });
     const checks=[];
     const add=(group,label,done,detail,unknown)=>checks.push({kind:'check',group,label,done:!!done,detail,unknown:!!unknown});
@@ -100,8 +103,8 @@
       const clinical=nck.filter(x=>(!x.program||norm(x.program)===norm(program))&&(!admission||!x.admission_number||norm(x.admission_number)===norm(admission)));
       const xy=clinical.find(x=>norm(x.subject_name)==='xy_forms');
       const assessment=clinical.find(x=>['assessment_case','assessment'].includes(norm(x.subject_name)));
-      add('NCK clinical','XY clinical evaluation',!!xy&&approvedPublished(xy)&&passed(xy),!xy?'XY clinical form not yet recorded':!approvedPublished(xy)?'Awaiting institutional approval and publication':passed(xy)?'Approved and published':'Published result is not marked as passed');
-      add('NCK clinical','Assessment & case requirements',!!assessment&&approvedPublished(assessment)&&passed(assessment),!assessment?'Assessment/case form not yet recorded':!approvedPublished(assessment)?'Awaiting institutional approval and publication':passed(assessment)?'Approved and published':'Published result is not marked as passed');
+      add('NCK clinical','XY clinical evaluation',!!xy&&approvedPublished(xy)&&passDecision(xy,null)===true,!xy?'XY clinical form not yet recorded':!approvedPublished(xy)?'Awaiting institutional approval and publication':passDecision(xy,null)===true?'Approved and published':passDecision(xy,null)===null?'Pass decision needs institutional configuration':'Published result is not marked as passed');
+      add('NCK clinical','Assessment & case requirements',!!assessment&&approvedPublished(assessment)&&passDecision(assessment,null)===true,!assessment?'Assessment/case form not yet recorded':!approvedPublished(assessment)?'Awaiting institutional approval and publication':passDecision(assessment,null)===true?'Approved and published':passDecision(assessment,null)===null?'Pass decision needs institutional configuration':'Published result is not marked as passed');
     }
     [['finance_status','Finance clearance'],['library_status','Library clearance'],['clinical_status','Clinical clearance'],['administration_status','Administration clearance']].forEach(([key,name])=>add('Institutional clearance',name,['cleared','waived'].includes(norm(clearance?.[key])),clearance?'Institutional status: '+label(clearance[key]):'Your institution has not opened this clearance yet.',!clearance));
     const feeRows=fees.filter(f=>f.is_active!==false&&(!f.approval_status||['approved','published'].includes(norm(f.approval_status))));
