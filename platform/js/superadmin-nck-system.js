@@ -1574,10 +1574,11 @@ function loadFastEntryFields(studentIdx) {
             scores = typeof mark.scores === 'string' ? JSON.parse(mark.scores) : mark.scores;
         }
     } catch (e) {}
+    const scorePresence = Array.isArray(mark.score_presence) ? new Set(mark.score_presence) : new Set(currentNCKColumns.filter(col=>scores[col]!==undefined&&scores[col]!==null&&scores[col]!==''&&Number.isFinite(Number(scores[col]))&&Number(scores[col])!==0));
 
     let totalScore = 0, scoredCount = 0;
     currentNCKColumns.forEach(col => {
-        const raw = scores[col], hasValue = raw !== undefined && raw !== null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0;
+        const raw = scores[col], hasValue = scorePresence.has(col) && raw !== undefined && raw !== null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0;
         const val = hasValue ? Number(raw) : 0;
         if (hasValue) { totalScore += val; scoredCount++; }
     });
@@ -1602,7 +1603,7 @@ function loadFastEntryFields(studentIdx) {
         for (let i = 0; i < group.cols.length; i++) {
             const colIdx = group.cols[i];
             const colName = group.names[i];
-            const val = scores[colName] !== undefined && scores[colName] !== null ? scores[colName] : '';
+            const val = scorePresence.has(colName) && scores[colName] !== undefined && scores[colName] !== null ? scores[colName] : '';
             html += `
                 <div class="field">
                     <label>${colName}:</label>
@@ -1687,7 +1688,8 @@ async function applyFastEntry() {
     currentNCKColumns.forEach((col, idx) => {
         const input = document.getElementById(`fast_${idx}`);
         if (input) {
-            scores[col] = parseFloat(input.value) || 0;
+            if (input.value.trim() === '') delete scores[col];
+            else { const value = Number(input.value); if (!Number.isFinite(value) || value < 0 || value > 100) throw new Error('Scores must be between 0 and 100.'); scores[col] = value; }
         }
     });
 
