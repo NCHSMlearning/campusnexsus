@@ -88,9 +88,20 @@
     students = (studentResult.data || []).filter(s => !['withdrawn','deleted','rejected','inactive','suspended'].includes(String(s.status || '').toLowerCase()));
     objectives = objectiveResult.data || [];
     renderRotationOptions([]);
-    $('iaClinicalPlacementStudent')?.addEventListener('change', () => renderRotationOptions(selectedStudentIds()));
-    $('iaClinicalBulkStudents')?.addEventListener('change', () => renderRotationOptions(selectedStudentIds()));
-    $('iaClinicalBulkCohort')?.addEventListener('change', () => setTimeout(() => renderRotationOptions(selectedStudentIds()), 0));
+    $('iaClinicalPlacementStudent')?.addEventListener('change', () => {
+      if ($('iaClinicalPlacementStudent').value && $('iaClinicalBulkStudents')) $('iaClinicalBulkStudents').selectedIndex = -1;
+      if ($('iaClinicalPlacementStudent').value && $('iaClinicalBulkCohort')) $('iaClinicalBulkCohort').value = '';
+      renderRotationOptions(selectedStudentIds());
+    });
+    $('iaClinicalBulkStudents')?.addEventListener('change', () => {
+      if ([...$('iaClinicalBulkStudents').selectedOptions].length && $('iaClinicalPlacementStudent')) $('iaClinicalPlacementStudent').value = '';
+      renderRotationOptions(selectedStudentIds());
+    });
+    $('iaClinicalBulkCohort')?.addEventListener('change', () => {
+      if ($('iaClinicalPlacementStudent')) $('iaClinicalPlacementStudent').value = '';
+      if ($('iaClinicalBulkStudents')) $('iaClinicalBulkStudents').selectedIndex = -1;
+      setTimeout(() => renderRotationOptions(selectedStudentIds()), 0);
+    });
     const form = $('iaClinicalPlacementForm');
     form?.addEventListener('submit', handleSubmit, true);
     $('iaPlacements')?.addEventListener('click', event => {
