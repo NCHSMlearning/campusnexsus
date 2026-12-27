@@ -31,11 +31,23 @@
   }
   function relevantObjectives(studentIds) {
     const selected = students.filter(s => studentIds.includes(String(s.id)));
-    const programs = new Set(selected.map(s => String(s.course || '').trim().toLowerCase()).filter(Boolean));
-    const blocks = new Set(selected.map(s => String(s.current_block || s.current_semester || '').trim().toLowerCase()).filter(Boolean));
-    let rows = objectives.filter(o => !programs.size || programs.has(String(o.program || '').trim().toLowerCase()));
-    const blockRows = rows.filter(o => !o.block || !blocks.size || blocks.has(String(o.block).trim().toLowerCase()));
-    return blockRows.length ? blockRows : rows;
+    if (!selected.length || selected.length !== studentIds.length) return [];
+    const norm = value => String(value || '').trim().toLowerCase().replace(/\\s+/g, ' ');
+    const same = values => new Set(values).size === 1;
+    const programs = selected.map(s => norm(s.course));
+    const intakes = selected.map(s => String(s.intake_year || '').trim());
+    const blocks = selected.map(s => norm(s.current_block || s.current_semester));
+    if (!same(programs) || !same(intakes) || !same(blocks) || !programs[0]) return [];
+    const program = programs[0], intake = intakes[0], block = blocks[0];
+    const periodMatches = stored => {
+      const objectiveBlock = norm(stored);
+      return !objectiveBlock || !block || block.includes(objectiveBlock) || objectiveBlock.includes(block);
+    };
+    return objectives.filter(o =>
+      norm(o.program) === program &&
+      (!o.intake_year || (intake && String(o.intake_year).trim() === intake)) &&
+      periodMatches(o.block)
+    );
   }
   function renderRotationOptions(studentIds, selectedValue) {
     const select = $('iaClinicalPlacementRotation');
@@ -45,7 +57,7 @@
     select.replaceChildren();
     const first = document.createElement('option');
     first.value = '';
-    first.textContent = names.length ? 'Select clinical rotation' : 'No published rotations — select general rotation';
+    first.textContent = !studentIds.length ? 'Select student or cohort first' : names.length ? 'Select published clinical rotation' : 'No objectives for this programme / intake / period';
     select.append(first);
     names.forEach(name => {
       const option = document.createElement('option');
@@ -53,11 +65,8 @@
       option.textContent = name;
       select.append(option);
     });
-    const general = document.createElement('option');
-    general.value = 'General clinical rotation';
-    general.textContent = 'General clinical rotation';
-    select.append(general);
-    if (selectedValue && [...select.options].some(o => o.value === selectedValue)) select.value = selectedValue;
+    select.disabled = !names.length;
+    if (selectedValue && names.includes(selectedValue)) select.value = selectedValue;
     else if (names.length === 1) select.value = names[0];
   }
   async function initialise() {
@@ -69,14 +78,14 @@
         .eq('institution_id', admin.institutionId)
         .order('full_name').limit(3000),
       admin.db.from('clinical_rotation_objectives')
-        .select('program,block,rotation_name,is_active')
+        .select('program,intake_year,block,rotation_name,is_active')
         .eq('institution_id', admin.institutionId)
         .eq('is_active', true)
         .order('rotation_name').limit(1000)
     ]);
     if (studentResult.error) throw studentResult.error;
     if (objectiveResult.error) throw objectiveResult.error;
-    students = (studentResult.data || []).filter(s => !['withdrawn','deleted','rejected'].includes(String(s.status || '').toLowerCase()));
+    students = (studentResult.data || []).filter(s => !['withdrawn','deleted','rejected','inactive','suspended'].includes(String(s.status || '').toLowerCase()));
     objectives = objectiveResult.data || [];
     renderRotationOptions([]);
     $('iaClinicalPlacementStudent')?.addEventListener('change', () => renderRotationOptions(selectedStudentIds()));
@@ -132,8 +141,14 @@
       if (new Set(selectedRows.map(s => String(s.course || '').trim().toLowerCase())).size > 1) {
         throw new Error('Bulk assignments must use students from the same programme.');
       }
+      if (new Set(selectedRows.map(s => String(s.intake_year || '').trim())).size > 1) {
+        throw new Error('Bulk assignments must use students from the same intake year.');
+      }
       if (new Set(selectedRows.map(s => String(s.current_block || s.current_semester || '').trim().toLowerCase())).size > 1) {
         throw new Error('Bulk assignments must use students in the same academic period.');
+      }
+      if (!relevantObjectives(ids).some(o => String(o.rotation_name || '').trim().toLowerCase() === rotation.toLowerCase())) {
+        throw new Error('The selected rotation is not published for this programme, intake and academic period. Publish the correct objectives first.');
       }
       button.disabled = true;
       button.textContent = editId ? 'Updating placement…' : 'Checking allocations…';
@@ -147,7 +162,7 @@
         .gte('end_date', start)
         .limit(500);
       if (overlapResult.error) throw overlapResult.error;
-      const conflicts = (overlapResult.data || []).filter(row => row.id !== editId);
+      const conflicts = (overlapResult.data || []).filter(row => row.id !== editId && !['cancelled','rejected'].includes(String(row.status || '').toLowerCase()));
       if (conflicts.length) {
         const names = [...new Set(conflicts.map(row => row.student_name || 'A selected student'))].slice(0, 5);
         throw new Error('Overlapping placement already exists for ' + names.join(', ') + '. Change the dates or review the existing allocation first.');
