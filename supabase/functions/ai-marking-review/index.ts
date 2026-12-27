@@ -135,7 +135,7 @@ Deno.serve(async(req:Request)=>{
    }
    const questionIds=questions.map((q:any)=>String(q.id));
    const [{data:answers,error:answerError},{data:drafts,error:draftError},{data:existing,error:gradeError}]=await Promise.all([
-    admin.from("exam_answers").select("question_id,selected_answer").eq("exam_id",examId).eq("student_id",String(attempt.student_id)).in("question_id",questionIds),
+    admin.from("exam_answers").select("question_id,selected_answer").eq("exam_id",examId).eq("student_id",String(attempt.student_id)).eq("institution_id",profile.institution_id).in("question_id",questionIds),
     admin.from("exam_attempt_answer_drafts").select("question_id,answer").eq("attempt_id",attemptId).eq("exam_id",examId).eq("student_id",attempt.student_id).eq("institution_id",profile.institution_id).in("question_id",questionIds),
     admin.from("exam_grades").select("question_id,marks,score,is_subjective_graded").eq("attempt_id",attemptId).eq("exam_id",examId).in("question_id",questionIds)
    ]);
@@ -149,7 +149,7 @@ Deno.serve(async(req:Request)=>{
    const userClient=createClient(url,anon,{global:{headers:{Authorization:auth}},auth:{persistSession:false}});
    const {data:gradeResult,error:gradeError}=await userClient.rpc("grade_subjective_exam_attempt",{p_student_id:attempt.student_id,p_exam_id:examId,p_attempt_id:attemptId,p_marks:marksMap,p_feedback:feedbackMap});
    if(gradeError)return reply({error:"The official grading workflow rejected the manual marks.",details:gradeError.message},403);
-   const auditRows=questions.map((q:any)=>({institution_id:profile.institution_id,exam_id:examId,attempt_id:attemptId,student_id:attempt.student_id,question_id:q.id,actor_id:uid,action:"lecturer_manual_mark",previous_marks:null,awarded_marks:marksMap[String(q.id)],evidence:{marking_mode:"manual",feedback:feedbackMap[String(q.id)],rubric_snapshot:q.marking_rubric||q.marking_key||null,grade_result:gradeResult}}));
+   const auditRows=questions.map((q:any)=>({institution_id:profile.institution_id,exam_id:examId,attempt_id:attemptId,student_id:attempt.student_id,question_id:q.id,actor_id:uid,action:"mark_saved",previous_marks:null,awarded_marks:marksMap[String(q.id)],evidence:{marking_mode:"manual",feedback:feedbackMap[String(q.id)],rubric_snapshot:q.marking_rubric||q.marking_key||null,grade_result:gradeResult}}));
    const {data:relatedAiItems,error:relatedAiError}=await admin.from("ai_marking_items")
     .select("id,job_id,question_id,suggested_marks").eq("institution_id",profile.institution_id).eq("attempt_id",attemptId).in("question_id",questionIds);
    if(relatedAiError)return reply({error:"Manual marks were saved, but existing AI review records could not be reconciled. Contact support before further changes.",details:relatedAiError.message,marks_saved:true},500);
