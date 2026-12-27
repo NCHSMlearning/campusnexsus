@@ -2365,5 +2365,6 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 <script>
 window.toggleAdminExamLink=function(){var field=document.getElementById("examLinkField");var button=document.getElementById("toggleExamLinkButton");if(!field||!button)return;var opening=field.hidden;field.hidden=!opening;button.setAttribute("aria-expanded",String(opening));button.innerHTML=opening?'<i class="fas fa-eye-slash"></i> Hide online exam link':'<i class="fas fa-link"></i> Enable online exam link';if(opening){var input=document.getElementById("examLink");if(input)input.focus();}};
 </script>
+<script src="/js/campus-nexus-pwa-install.js?v=20261228-pwa-single-installer" defer></script>
 </body>
 </html>
