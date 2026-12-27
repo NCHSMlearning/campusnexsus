@@ -2399,6 +2399,40 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
   }
 }
 </style>
+
+<style id="cn-student-dashboard-class-exam-equal-height-final-v4">
+@media screen and (min-width:1024px){
+  html body #dashboard section.nchsm-class-exam-grid{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    grid-auto-rows:640px!important;
+    align-items:stretch!important;
+    height:auto!important;
+    min-height:640px!important;
+  }
+  html body #dashboard section.nchsm-class-exam-grid>#quick-next-class,
+  html body #dashboard section.nchsm-class-exam-grid>#next-exam-widget{
+    display:flex!important;
+    flex-direction:column!important;
+    align-self:stretch!important;
+    width:100%!important;
+    height:640px!important;
+    min-height:640px!important;
+    max-height:640px!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+    margin:0!important;
+  }
+  html body #dashboard section.nchsm-class-exam-grid>#quick-next-class .nc-actions{
+    margin-top:auto!important;
+  }
+  html body #dashboard section.nchsm-class-exam-grid>#next-exam-widget>.next-exam-body{
+    flex:1 1 auto!important;
+    min-height:0!important;
+    overflow:auto!important;
+  }
+}
+</style>
 </head>
 <body>
 <!-- LOADING SCREEN -->
