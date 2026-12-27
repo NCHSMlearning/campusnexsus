@@ -30,6 +30,7 @@
     return state.objectives.filter(o =>
       (!o.block || !block || String(block).trim().toLowerCase().includes(String(o.block).trim().toLowerCase()) || String(o.block).trim().toLowerCase().includes(String(block).trim().toLowerCase())) &&
       (!o.program || !program || String(o.program).trim().toLowerCase()===String(program).trim().toLowerCase()) &&
+      (!o.intake_year || !student.intake_year || String(o.intake_year).trim()===String(student.intake_year).trim()) &&
       String(o.rotation_name).trim().toLowerCase()===String(name).trim().toLowerCase()
     );
   }
@@ -113,13 +114,13 @@
     try {
       // The institution's clinical assignment workflow stores placements against students.id,
       // not auth.users.id. Resolve the authenticated student's canonical row first.
-      const studentResult=await sb.from('students').select('id,admission_number,course,block,current_block,semester,current_semester,academic_year').eq('user_id',id).eq('institution_id',institution).maybeSingle();
+      const studentResult=await sb.from('students').select('id,admission_number,course,block,current_block,semester,current_semester,academic_year,intake_year').eq('user_id',id).eq('institution_id',institution).maybeSingle();
       if(studentResult.error)throw studentResult.error;
       state.student=studentResult.data||null;
       if(!state.student)throw new Error('Your student record could not be matched to your signed-in account. Please contact the institutional administrator.');
       const [placements,objectives,entries]=await Promise.all([
         sb.from('institution_clinical_placements').select('id,student_id,admission_number,programme,academic_period,rotation_name,facility_name,department,start_date,end_date,status,institution_id').eq('student_id',state.student.id).eq('institution_id',institution).order('start_date',{ascending:false}),
-        sb.from('clinical_rotation_objectives').select('id,institution_id,program,block,rotation_name,objective_code,objective_text,nck_form,nck_area,display_order').eq('institution_id',institution).eq('is_active',true).order('display_order'),
+        sb.from('clinical_rotation_objectives').select('id,institution_id,program,intake_year,block,rotation_name,objective_code,objective_text,nck_form,nck_area,display_order').eq('institution_id',institution).eq('is_active',true).order('display_order'),
         sb.from('student_clinical_portfolio_entries').select('id,student_id,placement_id,institution_placement_id,objective_id,rotation_name,entry_date,procedure_name,clinical_area,reflection,evidence_url,nck_form,nck_area,status,supervisor_comment').eq('student_id',id).eq('institution_id',institution).order('entry_date',{ascending:false}).limit(250)
       ]);
       for(const result of [placements,objectives,entries])if(result.error)throw result.error;
