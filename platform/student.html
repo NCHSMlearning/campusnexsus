@@ -8533,6 +8533,20 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 #graduation-documents .student-docs-loading{padding:22px;text-align:center;color:#8493a5;font-size:14.5px}
 #graduation-documents .student-docs-footnote{font-size:13px;color:#8391a2;padding:4px 2px}
 @media(max-width:700px){#graduation-documents{padding:14px!important}#graduation-documents .student-docs-status-grid{grid-template-columns:1fr 1fr;gap:8px}#graduation-documents .student-docs-status-card{padding:12px}#graduation-documents .student-docs-status-card:last-child{grid-column:1/-1}#graduation-documents .student-docs-hero{padding:19px;align-items:flex-start}#graduation-documents .student-docs-panel{padding:13px}#graduation-documents .student-docs-panel-head h3{font-size:16px}}
+
+/* Graduation journey: compact, readable student-first metrics on phones. */
+#graduation-documents .sdj-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+#graduation-documents .sdj-metrics>div{min-width:0;padding:10px;border:1px solid #e4edf4;border-radius:11px;background:#f8fbfd}
+#graduation-documents .sdj-metrics strong{display:block;font-size:18px;line-height:1.2;color:#123b5e;overflow-wrap:anywhere}
+#graduation-documents .sdj-metrics small{display:block;margin-top:4px;color:#64748b;font-size:11px;line-height:1.3}
+#graduation-documents .sdj-next li{margin:8px 0;padding:10px 12px;border-radius:10px;background:#f5f9fc}
+#graduation-documents .sdj-next li small{display:block;margin-top:4px;color:#64748b;line-height:1.4}
+#graduation-documents .sdj-section summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}
+#graduation-documents .sdj-section summary span{min-width:0;overflow-wrap:anywhere}
+#graduation-documents .sdj-section summary b{white-space:nowrap;font-size:11px;color:#547087}
+#graduation-documents .student-docs-doc{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #edf1f5}
+#graduation-documents .student-docs-doc>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){#graduation-documents .sdj-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#graduation-documents .student-docs-hero{padding:18px}#graduation-documents .student-docs-status-grid{grid-template-columns:1fr}#graduation-documents .sdj-item{align-items:flex-start}}
 </style>
 <!-- ==================== END STUDENT GRADUATION & DOCUMENTS ==================== -->
 <!-- ==================== RESOURCES TAB ==================== -->
@@ -14029,7 +14043,7 @@ html,body{max-width:100%!important}
 <script src="/platform/js/institution-portal-branding.js?v=20261223-4" defer></script>
 <script src="/js/campus-nexus-code-guard.js?v=20261124-global-guard-v1" defer></script>
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
-<script src="/platform/js/student-graduation-documents.js?v=20261227-smart-journey-v8" defer></script><style id="student-graduation-journey-polish">
+<script src="/platform/js/student-graduation-documents.js?v=20261227-smart-journey-v9" defer></script><style id="student-graduation-journey-polish">
 #graduation-documents #studentDocsSmartItems{display:block!important;min-width:0}
 #graduation-documents .sdj-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,1.1fr);gap:16px;padding:18px;border:1px solid #dbe7f1;border-radius:16px;background:linear-gradient(135deg,#f5faff,#fff);margin-bottom:12px}
 #graduation-documents .sdj-kicker{display:block;color:#0b789c;font-size:10px;font-weight:850;letter-spacing:1.1px}
