@@ -14029,7 +14029,47 @@ html,body{max-width:100%!important}
 <script src="/platform/js/institution-portal-branding.js?v=20261223-4" defer></script>
 <script src="/js/campus-nexus-code-guard.js?v=20261124-global-guard-v1" defer></script>
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
-<script src="/platform/js/student-graduation-documents.js?v=20261227-smart-journey-v6" defer></script><style id="cn-feature-cards-equal-size">
+<script src="/platform/js/student-graduation-documents.js?v=20261227-smart-journey-v6" defer></script><style id="student-graduation-journey-polish">
+#graduation-documents #studentDocsSmartItems{display:block!important;min-width:0}
+#graduation-documents .sdj-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,1.1fr);gap:16px;padding:18px;border:1px solid #dbe7f1;border-radius:16px;background:linear-gradient(135deg,#f5faff,#fff);margin-bottom:12px}
+#graduation-documents .sdj-kicker{display:block;color:#0b789c;font-size:10px;font-weight:850;letter-spacing:1.1px}
+#graduation-documents .sdj-overview h3,#graduation-documents .sdj-next h3{margin:5px 0;color:#123b5e;font-size:17px}
+#graduation-documents .sdj-overview p{margin:4px 0;color:#64748b;font-size:12px}
+#graduation-documents .sdj-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#graduation-documents .sdj-metrics>div{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:12px;border:1px solid #e1eaf2;border-radius:12px;background:#fff}
+#graduation-documents .sdj-metrics strong{font-size:21px;color:#0b6688;font-weight:850}
+#graduation-documents .sdj-metrics small{font-size:10px;line-height:1.3;color:#64748b}
+#graduation-documents .sdj-next{padding:16px 18px;border-radius:15px;background:#f0f8fc;border:1px solid #d5eaf3;margin-bottom:14px}
+#graduation-documents .sdj-next ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:12px 0 0;padding:0;list-style:none;counter-reset:next}
+#graduation-documents .sdj-next li{counter-increment:next;position:relative;padding:11px 11px 11px 38px;background:#fff;border:1px solid #dce9f0;border-radius:11px}
+#graduation-documents .sdj-next li:before{content:counter(next);position:absolute;left:10px;top:11px;width:21px;height:21px;display:grid;place-items:center;border-radius:50%;background:#dff2f8;color:#075477;font-size:11px;font-weight:800}
+#graduation-documents .sdj-next li strong,#graduation-documents .sdj-next li small{display:block}
+#graduation-documents .sdj-next li strong{font-size:12px;color:#173b5e}
+#graduation-documents .sdj-next li small{margin-top:4px;font-size:11px;line-height:1.4;color:#64748b}
+#graduation-documents .sdj-next>p{font-size:12px;color:#64748b}
+#graduation-documents .sdj-group{margin:0 0 14px}
+#graduation-documents .sdj-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 8px}
+#graduation-documents .sdj-group-head h3{margin:0;color:#173b5e;font-size:15px}
+#graduation-documents .sdj-group-head span{font-size:11px;color:#64748b;font-weight:700}
+#graduation-documents .sdj-section{margin:7px 0;border:1px solid #dce7f1;border-radius:12px;background:#fff;overflow:hidden}
+#graduation-documents .sdj-section summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;cursor:pointer;color:#173b5e;font-size:12px;font-weight:750;list-style:none}
+#graduation-documents .sdj-section summary::-webkit-details-marker{display:none}
+#graduation-documents .sdj-section summary:after{content:'+';color:#0b789c;font-size:17px}
+#graduation-documents .sdj-section[open] summary:after{content:'−'}
+#graduation-documents .sdj-section summary b{margin-left:auto;color:#0b789c;font-size:10px;white-space:nowrap}
+#graduation-documents .sdj-list{display:grid;gap:6px;padding:0 9px 9px}
+#graduation-documents .sdj-item{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid #e4ebf1;border-radius:10px;background:#fff;min-width:0}
+#graduation-documents .sdj-dot{flex:0 0 22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#eef2f6;color:#64748b;font-weight:800;font-size:12px}
+#graduation-documents .sdj-dot.is-done{background:#dcf5e7;color:#087443}
+#graduation-documents .sdj-item>div{flex:1;min-width:0}
+#graduation-documents .sdj-item strong,#graduation-documents .sdj-item small{display:block}
+#graduation-documents .sdj-item strong{font-size:12px;line-height:1.35;color:#173b5e}
+#graduation-documents .sdj-item small{margin-top:4px;color:#64748b;font-size:10.5px;line-height:1.4}
+#graduation-documents .sdj-item em{font-style:normal;font-size:9px;font-weight:800;color:#9a6500;white-space:nowrap}
+#graduation-documents .sdj-item em.is-done{color:#087443}
+@media(max-width:700px){#graduation-documents .sdj-overview{grid-template-columns:1fr;padding:14px}#graduation-documents .sdj-metrics{gap:6px}#graduation-documents .sdj-metrics>div{padding:9px}#graduation-documents .sdj-metrics strong{font-size:18px}#graduation-documents .sdj-section summary{padding:11px}#graduation-documents .sdj-item{flex-wrap:wrap}#graduation-documents .sdj-item em{margin-left:31px}}
+</style>
+<style id="cn-feature-cards-equal-size">
 /* Equal-height feature cards and strictly contained decoration. */
 #dashboard .nchsm-class-exam-grid{
   display:grid!important;
