@@ -342,7 +342,7 @@
     const body=$("iaReadyToPublishRows");if(!body)return;
     const grouped=new Map();
     rows.forEach(r=>{const key=studentPublishKey(r);if(key){if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(r);}});
-    if(!grouped.size){empty("iaReadyToPublishRows",11,"No approved student results match these filters.");return;}
+    if(!grouped.size){empty("iaReadyToPublishRows",10,"No approved student results match these filters.");return;}
     body.replaceChildren();
     const ordered=[...grouped.entries()].sort((a,b)=>String(a[1][0].student_name||a[0]).localeCompare(String(b[1][0].student_name||b[0])));
     ordered.forEach(([key,items],index)=>{
@@ -616,6 +616,16 @@
     await publishRows(approvedGroupRows().filter(r=>keys.has(studentPublishKey(r))&&!r.published&&isCompleteForApproval(r)),keys.size+" selected student groups");
     selectedPublishStudents.clear();paint();
   }
+  async function publishQuick(scope){
+    const rows=approvedGroupRows().filter(r=>!r.published&&isCompleteForApproval(r)).filter(r=>{
+      if(scope==="KRCHN")return String(r.program||"").trim().toUpperCase()==="KRCHN";
+      if(scope==="TVET")return String(r.program||"").trim().toUpperCase()!=="KRCHN";
+      if(scope==="BLOCK"){const block=$("iaPMBlock")?.value||"all";return block!=="all"&&String(r.block||"")===block;}
+      return true;
+    });
+    if(scope==="BLOCK"&&($("iaPMBlock")?.value||"all")==="all"){notify("Select a block / term filter before using Block Quick Publish.",true);return;}
+    await publishRows(rows,scope==="all"?"all currently filtered student groups":scope+" results in the current filters");
+  }
   async function unpublishRows(rows,label) {
     if(busy)return;rows=rows.filter(r=>r.published===true&&statusOf(r)==="approved");
     if(!rows.length){notify("No published approved marks match "+label+".",true);return;}
@@ -771,9 +781,15 @@
     $("iaPMExport")?.addEventListener("click",exportPublishedCsv);
     $("iaPMPrint")?.addEventListener("click",()=>window.print());
     $("iaPMPublishFiltered")?.addEventListener("click",bulkPublishFiltered);
-    $("iaPMPublishSelectAll")?.addEventListener("change",e=>{currentPublishRows().forEach(r=>{const key=studentPublishKey(r);if(key){if(e.target.checked)selectedPublishStudents.add(key);else selectedPublishStudents.delete(key);}});paint();});
+    $("iaPMGroupSelectAll")?.addEventListener("change",e=>{approvedGroupRows().forEach(r=>{const key=studentPublishKey(r);if(key){if(e.target.checked)selectedPublishStudents.add(key);else selectedPublishStudents.delete(key);}});paint();});
+    $("iaPMPublishSelectAll")?.addEventListener("click",()=>{approvedGroupRows().forEach(r=>{const key=studentPublishKey(r);if(key)selectedPublishStudents.add(key);});paint();});
+    $("iaPMDeselectAll")?.addEventListener("click",()=>{selectedPublishStudents.clear();paint();});
     $("iaPMPublishSelectedMarks")?.addEventListener("click",publishSelectedStudents);
     $("iaPMPublishSelectedStudents")?.addEventListener("click",publishSelectedStudents);
+    $("iaPMQuickAll")?.addEventListener("click",()=>publishQuick("all"));
+    $("iaPMQuickKRCHN")?.addEventListener("click",()=>publishQuick("KRCHN"));
+    $("iaPMQuickTVET")?.addEventListener("click",()=>publishQuick("TVET"));
+    $("iaPMQuickBlock")?.addEventListener("click",()=>publishQuick("BLOCK"));
     $("iaPMUnpublishFiltered")?.addEventListener("click",unpublishFiltered);
     $("iaMAClearFilters")?.addEventListener("click",()=>{["iaMASearch","iaMASubjectFilter","iaMABlockFilter","iaMAYearFilter","iaMAProgramFilter","iaMAIntakeFilter"].forEach(id=>{const el=$(id);if(el)el.value=id==="iaMASearch"?"":"all";});paint();});
     $("iaNCKApproveFiltered")?.addEventListener("click",bulkApproveNck);
