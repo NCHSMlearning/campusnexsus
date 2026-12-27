@@ -72,3 +72,6 @@ html body #main-content.main #dashboard #next-exam-widget > .next-exam-illustrat
     overflow:visible!important;
   }
 }
+
+/* Hidden readiness panel must override legacy display:flex!important rules. */
+html body #main-content.main #dashboard #next-exam-widget .ne-ready[hidden]{display:none!important;}
