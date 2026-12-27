@@ -201,17 +201,17 @@
       button.dataset.bound = 'true';
       button.addEventListener('click', load);
     }
-    const nav = document.querySelector('[data-tab="graduation-documents"]');
-    if (nav && nav.dataset.docsBound !== 'true') {
-      nav.dataset.docsBound = 'true';
-      nav.addEventListener('click', () => {
-        if (!window.__studentGraduationDocsLoaded) {
-          window.__studentGraduationDocsLoaded = true;
-          load();
-        }
-      });
-    }
-    if (window.location.hash === '#graduation-documents') load();
+    // Re-fetch on every visit so a failed/early initialization can recover
+    // after the authenticated institution context becomes available.
+    document.querySelectorAll('[data-tab="graduation-documents"]').forEach(nav => {
+      if (nav.dataset.docsBound !== 'true') {
+        nav.dataset.docsBound = 'true';
+        nav.addEventListener('click', () => load());
+      }
+    });
+    const section = byId('graduation-documents');
+    const sectionVisible = !!section && getComputedStyle(section).display !== 'none';
+    if (window.location.hash === '#graduation-documents' || sectionVisible) load();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });
