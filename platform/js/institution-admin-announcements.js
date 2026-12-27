@@ -53,7 +53,7 @@
   }
   function targetMatch(student, scope, target) {
     if (scope === 'all_students') return true;
-    if (norm(student.program) !== norm(target.program)) return false;
+    if (norm(student.program || student.department) !== norm(target.program)) return false;
     if (target.intake && norm(student.intake_year) !== norm(target.intake)) return false;
     if (scope === 'programme') return true;
     const year = student.academic_year || student.current_academic_year || student.year_of_study;
