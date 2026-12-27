@@ -4,17 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Opening Lecturer Portal | Campus Nexus</title>
-  <meta http-equiv="refresh" content="0; url=/platform/lecturer.html">
+  <title>Lecturer Sign In | Campus Nexus</title>
   <script>
     (function () {
-      var destination = new URL('/platform/lecturer.html', window.location.origin);
+      // This is the lecturer sign-in entry point, not the protected dashboard.
+      // Preserve the selected institution code so the shared login can enforce
+      // the lecturer's tenant membership before opening the workspace.
+      var params = new URLSearchParams(window.location.search);
+      var destination = new URL('/platform/login.html', window.location.origin);
+      var schoolCode = (params.get('school_code') || '').trim();
+      if (schoolCode) destination.searchParams.set('school_code', schoolCode);
+      destination.searchParams.set('portal', 'lecturer');
       window.location.replace(destination.href);
     })();
   </script>
 </head>
 <body>
-  <p>Opening the Lecturer Portal…</p>
-  <p>If you are not redirected, <a href="/platform/lecturer.html">continue to the Lecturer Portal</a>.</p>
+  <main>
+    <p>Opening secure Lecturer Sign In…</p>
+    <p>If you are not redirected, <a href="/platform/login.html?portal=lecturer">continue to Lecturer Sign In</a>.</p>
+  </main>
 </body>
 </html>
