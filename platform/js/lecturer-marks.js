@@ -2662,154 +2662,181 @@ async function submitMarksForApproval() {
     const block = me_currentBlock;
     const unit = me_currentUnit;
     const year = me_currentYear;
-    
+
     if (!block || !unit) {
         showNotification('Please load marks first', 'warning');
         return;
     }
-    
-    const isAdmin = isUserAdmin();
-    if (isAdmin) {
+    if (isUserAdmin()) {
         showNotification('👑 Admin: Marks are auto-approved. Use the Save button.', 'info');
         return;
     }
-    
+
     const supabase = getSupabase();
     if (!supabase) {
         showNotification('❌ Database not available', 'error');
         return;
     }
-    
-    showLoadingScreen('Checking marks...', '📤 Submit for Approval');
-    updateLoadingProgress(10, 1, 'Checking marks status...');
-    
+
+    showLoadingScreen('Verifying lecturer and marks...', '📤 Submit for Approval');
+    updateLoadingProgress(10, 1, 'Verifying authenticated lecturer...');
     try {
+        // submitted_by/action_by must store the authenticated Supabase user UUID,
+        // not the separate profile-row primary key.
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        const authUser = authData?.user;
+        if (!authUser?.id) throw new Error('Your lecturer session has expired. Sign in again.');
+
+        const profile = me_currentLecturer?.profile || {};
+        if (me_currentLecturer?.authId && String(me_currentLecturer.authId) !== String(authUser.id)) {
+            throw new Error('The active lecturer identity changed. Refresh the portal and try again.');
+        }
+        const submitterName = String(profile.full_name || profile.name || profile.email || authUser.email || 'Lecturer');
+
+        updateLoadingProgress(25, 2, 'Checking saved marks and existing submissions...');
         const { data: marks, error } = await supabase
             .from('student_marks')
-            .select('id, approval_status, final_score, admission_number, student_name')
+            .select('id, approval_status, final_score, admission_number, student_name, submitted_at, submitted_by')
             .eq('block', block)
             .eq('subject_name', unit)
             .eq('academic_year', year);
-        
         if (error) throw error;
-        
-        if (!marks || marks.length === 0) {
+        if (!marks?.length) {
             hideLoadingScreen();
             showNotification('No marks to submit for approval', 'warning');
             return;
         }
-        
-        const hasScores = marks.some(m => m.final_score !== null && m.final_score > 0);
-        if (!hasScores) {
+
+        const scoredMarks = marks.filter(m => m.final_score !== null && Number(m.final_score) > 0);
+        if (!scoredMarks.length) {
             hideLoadingScreen();
             showNotification('⚠️ Please enter marks before submitting for approval', 'warning');
             return;
         }
-        
+
         const draftMarks = marks.filter(m => m.approval_status === 'draft' || m.approval_status === 'rejected');
-        const pendingMarks = marks.filter(m => m.approval_status === 'pending');
-        const approvedMarks = marks.filter(m => m.approval_status === 'approved');
-        
-        updateLoadingProgress(30, 2, `Found ${draftMarks.length} marks ready for submission...`);
-        
-        if (draftMarks.length === 0) {
+        const pendingMissingMetadata = marks.filter(m =>
+            m.approval_status === 'pending' && (!m.submitted_at || !m.submitted_by)
+        );
+        const approvedCount = marks.filter(m => m.approval_status === 'approved').length;
+        const pendingCount = marks.filter(m => m.approval_status === 'pending').length;
+
+        if (!draftMarks.length && !pendingMissingMetadata.length) {
             hideLoadingScreen();
-            if (approvedMarks.length === marks.length) {
-                showNotification('✅ All marks are already approved!', 'success');
-            } else if (pendingMarks.length > 0) {
-                showNotification(`⏳ ${pendingMarks.length} marks are already pending approval`, 'warning');
-            } else {
-                showNotification('No draft or rejected marks to submit', 'warning');
-            }
+            showNotification(pendingCount
+                ? '⏳ Marks are already pending approval and submission details are recorded.'
+                : (approvedCount === marks.length ? '✅ All marks are already approved!' : 'No draft or rejected marks to submit.'), pendingCount ? 'info' : 'success');
             return;
         }
-        
+
+        const totalToSubmit = draftMarks.length;
+        const totalToRepair = pendingMissingMetadata.length;
         const summary = [
-            `📊 ${draftMarks.length} marks ready for submission`,
-            approvedMarks.length > 0 ? `✅ ${approvedMarks.length} already approved (will not be resubmitted)` : null,
-            pendingMarks.length > 0 ? `⏳ ${pendingMarks.length} already pending` : null
+            totalToSubmit ? `📊 ${totalToSubmit} draft/rejected marks will be submitted` : null,
+            totalToRepair ? `🛠️ ${totalToRepair} already-pending marks have missing submission details; their audit metadata will be repaired` : null,
+            approvedCount ? `✅ ${approvedCount} approved marks will not be changed` : null
         ].filter(Boolean).join('\n');
-        
         hideLoadingScreen();
-        
-        if (!confirm(`📤 Submit for approval?\n\n${summary}\n\nContinue?`)) {
-            return;
-        }
-        
-        showLoadingScreen(`Submitting ${draftMarks.length} marks...`, '📤 Submitting for Approval');
-        updateLoadingProgress(40, 2, 'Preparing submission...');
-        
-        const markIds = draftMarks.map(m => m.id);
-        const batchSize = 50;
+        if (!confirm(`📤 Continue with marks approval submission?\n\n${summary}\n\nContinue?`)) return;
+
+        showLoadingScreen('Submitting marks and recording audit details...', '📤 Submitting for Approval');
+        const submittedAt = new Date().toISOString();
         let submitted = 0;
+        let repaired = 0;
         let errors = 0;
-        
-        for (let i = 0; i < markIds.length; i += batchSize) {
-            const batch = markIds.slice(i, i + batchSize);
-            
-            const progress = 40 + (i / markIds.length) * 50;
-            updateLoadingProgress(progress, 3, `Submitting ${Math.min(i + batch.length, markIds.length)}/${markIds.length} marks...`);
-            
-            const { error: updateError } = await supabase
-                .from('student_marks')
-                .update({
-                    approval_status: 'pending',
-                    submitted_at: new Date().toISOString(),
-                    submitted_by: me_currentLecturer?.profile?.id || null
-                })
-                .in('id', batch);
-            
-            if (updateError) {
-                errors += batch.length;
-                console.error('Error submitting batch:', updateError);
-            } else {
-                submitted += batch.length;
+        const batchSize = 50;
+
+        const updateBatches = async (rows, payload, label) => {
+            for (let i = 0; i < rows.length; i += batchSize) {
+                const batch = rows.slice(i, i + batchSize);
+                updateLoadingProgress(40 + ((submitted + repaired + errors) / Math.max(1, totalToSubmit + totalToRepair)) * 45,
+                    3, `${label}: ${Math.min(i + batch.length, rows.length)}/${rows.length}...`);
+                const { data: changed, error: updateError } = await supabase
+                    .from('student_marks')
+                    .update(payload)
+                    .in('id', batch.map(m => m.id))
+                    .select('id');
+                if (updateError) {
+                    errors += batch.length;
+                    console.error('Marks submission update failed:', updateError);
+                    continue;
+                }
+                const changedCount = changed?.length || 0;
+                if (label === 'Submitting') submitted += changedCount;
+                else repaired += changedCount;
+                if (changedCount !== batch.length) {
+                    errors += batch.length - changedCount;
+                    console.error(`Only ${changedCount} of ${batch.length} rows were updated during ${label.toLowerCase()}.`);
+                }
+            }
+        };
+
+        await updateBatches(draftMarks, {
+            approval_status: 'pending',
+            submitted_at: submittedAt,
+            submitted_by: authUser.id
+        }, 'Submitting');
+
+        // Older pending records may predate submission metadata. Backfill only
+        // missing fields and preserve their pending status and any existing audit values.
+        if (pendingMissingMetadata.length) {
+            for (let i = 0; i < pendingMissingMetadata.length; i += batchSize) {
+                const batch = pendingMissingMetadata.slice(i, i + batchSize);
+                const ids = batch.map(m => m.id);
+                const { data: changed, error: repairError } = await supabase
+                    .from('student_marks')
+                    .update({
+                        submitted_at: submittedAt,
+                        submitted_by: authUser.id
+                    })
+                    .in('id', ids)
+                    .eq('approval_status', 'pending')
+                    .or('submitted_at.is.null,submitted_by.is.null')
+                    .select('id');
+                if (repairError) {
+                    errors += batch.length;
+                    console.error('Could not repair pending submission metadata:', repairError);
+                } else {
+                    repaired += changed?.length || 0;
+                    if ((changed?.length || 0) !== batch.length) {
+                        console.warn('Some pending rows were concurrently updated; reloading their current state.');
+                    }
+                }
             }
         }
-        
-        if (submitted > 0) {
-            updateLoadingProgress(95, 4, 'Logging submission...');
-            
-            try {
-                await supabase
-                    .from('mark_approval_logs')
-                    .insert({
-                        block: block,
-                        subject: unit,
-                        academic_year: year,
-                        action: 'submitted',
-                        action_by: me_currentLecturer?.profile?.id || null,
-                        action_by_name: me_currentLecturer?.profile?.full_name || 'Lecturer',
-                        marks_count: submitted,
-                        reason: `Submitted ${submitted} marks for "${unit}" in ${block}`,
-                        created_at: new Date().toISOString()
-                    });
-            } catch (logError) {
-                console.warn('Could not save approval log:', logError);
-            }
+
+        updateLoadingProgress(92, 4, 'Writing submission audit log...');
+        const successfulCount = submitted + repaired;
+        if (successfulCount > 0) {
+            const { error: logError } = await supabase.from('mark_approval_logs').insert({
+                block,
+                subject: unit,
+                academic_year: year,
+                action: 'submitted',
+                action_by: authUser.id,
+                action_by_name: submitterName,
+                marks_count: successfulCount,
+                reason: `Submitted/reconciled ${successfulCount} marks for "${unit}" in ${block}`,
+                created_at: submittedAt
+            });
+            if (logError) console.warn('Submission succeeded but approval log could not be saved:', logError);
         }
-        
-        updateLoadingProgress(100, 4, '✅ Complete!');
-        await new Promise(resolve => setTimeout(resolve, 500));
+
+        updateLoadingProgress(100, 4, 'Refreshing approval status...');
+        await loadMarksEntry();
         hideLoadingScreen();
-        
-        if (errors > 0 && submitted > 0) {
-            showNotification(`⚠️ ${submitted} marks submitted, ${errors} errors`, 'warning');
-        } else if (submitted > 0) {
-            showNotification(`✅ ${submitted} marks submitted for approval!`, 'success');
+        if (errors > 0) {
+            showNotification(`⚠️ ${submitted} newly submitted, ${repaired} pending records repaired, ${errors} records need attention. Refresh and retry.`, 'warning');
         } else {
-            showNotification('❌ Failed to submit marks', 'error');
+            showNotification(`✅ ${submitted} marks submitted; ${repaired} existing pending records had their audit details repaired.`, 'success');
         }
-        
-        setTimeout(() => loadMarksEntry(), 500);
-        
     } catch (error) {
         hideLoadingScreen();
         showNotification('❌ Error submitting for approval: ' + error.message, 'error');
         console.error('Submit error:', error);
     }
 }
-
 // ============================================================
 // WITHDRAW MARKS FROM APPROVAL
 // ============================================================
