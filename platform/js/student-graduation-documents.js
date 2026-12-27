@@ -161,7 +161,10 @@
     }
   }
 
+  let loadInFlight = false;
   async function load() {
+    if (loadInFlight) return;
+    loadInFlight = true;
     const button = byId('studentDocsRefresh');
     const host = byId('studentDocsIssuedList');
     if (button) { button.disabled = true; button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Refreshing…'; }
@@ -226,6 +229,7 @@
       if (host) host.innerHTML = '<div class="student-docs-loading">' + escapeHtml(error?.message || 'Unable to load documents.') + '</div>';
     } finally {
       if (button) { button.disabled = false; button.innerHTML = '<i class="fas fa-rotate"></i> Refresh status'; }
+      loadInFlight = false;
     }
   }
 
