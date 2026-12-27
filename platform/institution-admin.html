@@ -3222,12 +3222,15 @@
                 </label>
                 <select id="analytics_program_select" class="form-control" onchange="window.__iaAcademicAnalyticsLoad?.()" style="width:100%;padding:10px 14px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;font-size:16px;"><option value="all">All programmes</option></select>
             </div>
-            <!-- Marks calendar year -->
+            <!-- Marks calendar year: distinct from intake year and curriculum study year -->
             <div>
-                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 5px;">
+                <label for="analytics_year_select" style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 5px;">
                     <i class="fas fa-calendar"></i> Marks Year
                 </label>
-                <select id="analytics_year_select" class="form-control" onchange="window.__iaAcademicAnalyticsLoad?.()" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 16px;">
+                <div style="font-size:12px;line-height:1.45;color:#64748b;margin:0 0 7px;">
+                    Calendar year in which marks were recorded. This is not the student's intake year or year of study. Record counts are shown in each option.
+                </div>
+                <select id="analytics_year_select" class="form-control" aria-describedby="analytics_year_help" onchange="window.__iaAcademicAnalyticsLoad?.()" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 16px;">
                     <option value="all">All marks years</option>
                 </select>
             </div>
