@@ -21,6 +21,40 @@ let me_currentLecturer = null;
 let me_columnSettings = { columns: [] };
 let me_assignedUnits = [];
 let _loadingActive = false;
+let me_dirtyMarkRows = new Set();
+let me_marksSaveInProgress = false;
+function getMarksEntryInputValues(index) {
+    const source = me_currentMarks?.[index] || {};
+    const read = (id, fallback) => {
+        const input = document.getElementById(id + index);
+        if (!input) return Number(fallback) || 0;
+        const value = String(input.value ?? '').trim();
+        return value === '' ? 0 : (Number(value) || 0);
+    };
+    return {cat1:read('me_cat1_',source.cat1),cat2:read('me_cat2_',source.cat2),exam:read('me_exam_',source.exam)};
+}
+function updateMarksEntryDirtyState(index) {
+    const source=me_currentMarks?.[index]; if(!source) return;
+    const values=getMarksEntryInputValues(index);
+    const same=['cat1','cat2','exam'].every(key=>Math.abs((Number(source[key])||0)-values[key])<0.0001);
+    if(same) me_dirtyMarkRows.delete(index); else me_dirtyMarkRows.add(index);
+    const row=document.getElementById('me_cat1_'+index)?.closest('tr')||document.getElementById('me_cat2_'+index)?.closest('tr')||document.getElementById('me_exam_'+index)?.closest('tr');
+    if(row){row.dataset.meDirty=same?'false':'true';row.style.background=same?'':'#fffbeb';}
+    const button=document.getElementById('meSaveMarksButton');
+    if(button){button.innerHTML='<i class="fas fa-save"></i> Save Changes ('+me_dirtyMarkRows.size+')';button.disabled=me_dirtyMarkRows.size===0||me_marksSaveInProgress;button.style.opacity=button.disabled?'.65':'1';}
+}
+function bindMarksEntryDirtyTracking(container) {
+    if(!container||container.dataset.meDirtyTracking==='bound') return;
+    container.dataset.meDirtyTracking='bound';
+    const handleEdit=event=>{
+        const input=event.target;
+        if(!input?.matches?.('input[id^="me_cat1_"], input[id^="me_cat2_"], input[id^="me_exam_"]')) return;
+        const match=input.id.match(/^me_(?:cat1|cat2|exam)_(\d+)$/); if(!match) return;
+        const index=Number(match[1]); updateMarksEntryDirtyState(index); updateMarksEntryRow(index);
+    };
+    container.addEventListener('input',handleEdit);
+    container.addEventListener('change',handleEdit);
+}
 
 // ============================================================
 // RETAKE/SUPPLEMENTARY STATE
@@ -1850,8 +1884,8 @@ function renderMarksEntryTable(marks, unit, assessmentType) {
             <button type="button" onclick="refreshLecturerMarksEntry()" style="background:#2563eb;padding:10px 18px;border:none;border-radius:8px;color:white;cursor:pointer;font-weight:600;font-size:16px;">
                 <i class="fas fa-sync-alt"></i> Refresh Marks
             </button>
-            <button onclick="saveMarksEntry()" style="background: #059669; padding: 10px 24px; border: none; border-radius: 8px; color: white; cursor: pointer; font-weight: 600; font-size: 16px;">
-                <i class="fas fa-save"></i> 💾 Save All Marks
+            <button id="meSaveMarksButton" onclick="saveMarksEntry()" disabled style="background: #059669; padding: 10px 24px; border: none; border-radius: 8px; color: white; cursor: pointer; font-weight: 600; font-size: 16px; opacity:.65;">
+                <i class="fas fa-save"></i> Save Changes (0)
             </button>
             ${!isAdmin ? `
             <button onclick="submitMarksForApproval()" style="background: #4C1D95; padding: 10px 24px; border: none; border-radius: 8px; color: white; cursor: pointer; font-weight: 600; font-size: 16px;">
@@ -1873,7 +1907,10 @@ function renderMarksEntryTable(marks, unit, assessmentType) {
     `;
     
     container.innerHTML = html;
-    
+    me_dirtyMarkRows.clear();
+    bindMarksEntryDirtyTracking(container);
+    const saveButton=document.getElementById('meSaveMarksButton');
+    if(saveButton){saveButton.innerHTML='<i class="fas fa-save"></i> Save Changes (0)';saveButton.disabled=true;saveButton.style.opacity='.65';}
     if (!document.getElementById('lecturerRetakeModal')) {
         createLecturerRetakeModal();
     }
@@ -2265,404 +2302,116 @@ function hideMarksEntrySaveProgress(message, saved, failed, total) {
 // ============================================================
 
 async function saveMarksEntry() {
-    const program = me_currentProgram;
-    const block = me_currentBlock;
-    const unit = me_currentUnit;
-    const year = me_currentYear;
-    const assessmentType = me_currentAssessmentType || 'full';
-    
-    if (!block || !unit) {
-        showNotification('❌ Please select a block and unit first', 'error');
-        return;
-    }
-    
-    const isAdmin = isUserAdmin();
-    const isLecturer = !isAdmin;
-    
-    if (isLecturer) {
-        const isAssigned = me_assignedUnits.some(u => 
-            u.subject_name === unit || u.subject_code === unit
-        );
-        if (!isAssigned) {
-            showNotification('⛔ You are not assigned to this unit!', 'error');
-            return;
-        }
-    }
-    
-    const supabase = getSupabase();
-    if (!supabase) {
-        showNotification('❌ Database not available', 'error');
-        return;
-    }
-    
-    const marksData = [];
-    const rows = document.querySelectorAll('#me_marks_container table tbody tr');
-    
-    if (!rows || rows.length === 0) {
-        showNotification('⚠️ No marks to save', 'warning');
-        return;
-    }
-    
-    rows.forEach((row, index) => {
-        const cat1Input = document.getElementById(`me_cat1_${index}`);
-        const cat2Input = document.getElementById(`me_cat2_${index}`);
-        const examInput = document.getElementById(`me_exam_${index}`);
-        const source = Array.isArray(me_currentMarks) ? me_currentMarks[index] : null;
-
-        if (!(cat1Input || cat2Input || examInput)) return;
-
-        // Use the underlying data model, not rendered cell text (which can contain
-        // retake badges/history). Empty inputs preserve saved values instead of
-        // silently replacing existing marks with zero.
-        const cells = row.querySelectorAll('td');
-        const admission = String(source?.admission || cells[1]?.textContent?.trim() || '').trim();
-        const name = String(source?.name || '').trim() || 'Unknown';
-        const readScore = (input, previous) => {
-            if (!input || String(input.value).trim() === '') {
-                return Number.isFinite(Number(previous)) ? Number(previous) : 0;
-            }
-            const parsed = Number(input.value);
-            return Number.isFinite(parsed) ? parsed : (Number(previous) || 0);
-        };
-        const cat1 = readScore(cat1Input, source?.cat1);
-        const cat2 = readScore(cat2Input, source?.cat2);
-        const exam = readScore(examInput, source?.exam);
-
-        if (admission) {
-            marksData.push({
-                admission,
-                name,
-                student_id: source?.student_id || null,
-                id: source?.id || null,
-                cat1,
-                cat2,
-                exam
-            });
-        }
-    });
-    
-    if (marksData.length === 0) {
-        showNotification('⚠️ No marks data to save', 'warning');
-        return;
-    }
-    
-    const studentsWithScores = marksData.filter(m => m.cat1 > 0 || m.cat2 > 0 || m.exam > 0);
-    
-    let confirmMessage = `💾 Save marks for ${marksData.length} students in "${unit}"?`;
-    if (studentsWithScores.length === 0) {
-        confirmMessage = `⚠️ No scores entered yet. Save empty marks for ${marksData.length} students?`;
-    }
-    if (!confirm(confirmMessage)) return;
-    
-    showMarksEntrySaveProgress(marksData.length, 'Saving marks');
-    updateMarksEntrySaveProgress(0, marksData.length, 0, 0, 'Preparing data…');
-    
-    let saved = 0;
-    let updated = 0;
-    let errors = 0;
-    let resetCount = 0;
-    const resetStudents = [];
-    let processed = 0;
-    const totalStudents = marksData.length;
-    const programType = getProgramType();
-    const threshold = getPassingThreshold();
-    
-    try {
-        updateMarksEntrySaveProgress(0, totalStudents, 0, 0, 'Checking existing marks in the database…');
-        
-        const admissions = marksData.map(m => m.admission);
-        const { data: existingMarks, error: fetchError } = await supabase
-            .from('student_marks')
-            .select('id, student_id, admission_number, approval_status, cat1_score, cat2_score, exam_score, final_score, retake_score, retake_count, retake_status')
-            .eq('block', block)
-            .eq('subject_name', unit)
-            .eq('academic_year', year)
-            .in('admission_number', admissions);
-        
-        if (fetchError) {
-            throw new Error('Error fetching existing marks: ' + fetchError.message);
-        }
-        
-        const existingMap = {};
-        existingMarks?.forEach(m => {
-            existingMap[m.admission_number] = m;
-        });
-        
-        updateMarksEntrySaveProgress(0, totalStudents, 0, 0, 'Calculating marks and preparing database changes…');
-        
-        const updates = [];
-        const inserts = [];
-        let processedCount = 0;
-        
-        for (const mark of marksData) {
-            const existing = existingMap[mark.admission] || null;
-            processedCount++;
-            
-            const progress = 20 + (processedCount / totalStudents) * 60;
-            updateMarksEntrySaveProgress(processedCount, totalStudents, saved + updated, errors, `Preparing student ${processedCount} of ${totalStudents}…`, 10 + (processedCount / totalStudents) * 25, `Preparing ${processedCount} of ${totalStudents} students`);
-            
-            const total = calculateMarksEntryTotal(mark.cat1, mark.cat2, mark.exam, assessmentType);
-            const gradeInfo = getMarksEntryGrade(total, programType);
-            const isPassing = total >= threshold;
-            
-            let newApprovalStatus = 'draft';
-            let statusChanged = false;
-            let resetReason = '';
-            
-            if (existing) {
-                const oldCat1 = parseFloat(existing.cat1_score) || 0;
-                const oldCat2 = parseFloat(existing.cat2_score) || 0;
-                const oldExam = parseFloat(existing.exam_score) || 0;
-                const oldTotal = parseFloat(existing.final_score) || 0;
-                
-                const oldRetakeScore = parseFloat(existing.retake_score) || 0;
-                const oldRetakeCount = existing.retake_count || 0;
-                
-                const hasChanges = (
-                    Math.abs(oldCat1 - mark.cat1) > 0.01 ||
-                    Math.abs(oldCat2 - mark.cat2) > 0.01 ||
-                    Math.abs(oldExam - mark.exam) > 0.01 ||
-                    oldTotal !== total
-                );
-                
-                console.log(`📝 ${mark.admission}: Old status: ${existing.approval_status}, Has changes: ${hasChanges}`);
-                
-                if (isAdmin) {
-                    newApprovalStatus = 'approved';
-                    console.log(`👑 Admin saving ${mark.admission} as APPROVED`);
-                } else if (hasChanges) {
-                    if (existing.approval_status === 'approved' || existing.approval_status === 'pending') {
-                        newApprovalStatus = 'draft';
-                        statusChanged = true;
-                        resetReason = `Reset from ${existing.approval_status} to DRAFT (edited)`;
-                        resetCount++;
-                        resetStudents.push({
-                            admission: mark.admission,
-                            name: mark.name,
-                            old_status: existing.approval_status,
-                            new_status: 'draft',
-                            reason: 'Marks edited'
-                        });
-                        console.log(`🔄 Reset ${mark.admission} from ${existing.approval_status} to DRAFT (edited)`);
-                    } else {
-                        newApprovalStatus = 'draft';
-                    }
-                } else {
-                    newApprovalStatus = existing.approval_status;
+    if(me_marksSaveInProgress) return;
+    const program=me_currentProgram, block=me_currentBlock, unit=me_currentUnit, year=me_currentYear;
+    const assessmentType=me_currentAssessmentType||'full';
+    if(!block||!unit) return showNotification('❌ Please select a block and unit first','error');
+    const isAdmin=isUserAdmin();
+    if(!isAdmin&&!me_assignedUnits.some(u=>u.subject_name===unit||u.subject_code===unit)) return showNotification('⛔ You are not assigned to this unit!','error');
+    const supabase=getSupabase(); if(!supabase) return showNotification('❌ Database not available','error');
+    const indexes=[...me_dirtyMarkRows].sort((a,b)=>a-b);
+    if(!indexes.length) return showNotification('All marks are already saved. No changes to write.','info');
+    const marks=indexes.map(index=>{
+        const source=me_currentMarks?.[index], values=getMarksEntryInputValues(index);
+        return {admission:String(source?.admission||'').trim(),name:String(source?.name||'Unknown').trim(),student_id:source?.student_id||null,index,...values};
+    }).filter(x=>x.admission);
+    if(!marks.length) return showNotification('No valid edited student rows were found.','warning');
+    if(!confirm('Save '+marks.length+' edited student record(s) for "'+unit+'"? Unchanged marks will be skipped.')) return;
+    me_marksSaveInProgress=true;
+    const button=document.getElementById('meSaveMarksButton');
+    if(button){button.disabled=true;button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Saving changes…';}
+    showMarksEntrySaveProgress(marks.length,'Saving edited marks');
+    let saved=0,updated=0,errors=0;
+    const resetStudents=[];
+    try{
+        const {data:existingRows,error:fetchError}=await supabase.from('student_marks')
+            .select('id, admission_number, approval_status, cat1_score, cat2_score, exam_score, final_score')
+            .eq('block',block).eq('subject_name',unit).eq('academic_year',year)
+            .in('admission_number',marks.map(x=>x.admission));
+        if(fetchError) throw fetchError;
+        const existingMap={};(existingRows||[]).forEach(x=>existingMap[x.admission_number]=x);
+        const updates=[],inserts=[];
+        for(const mark of marks){
+            const existing=existingMap[mark.admission]||null;
+            const total=calculateMarksEntryTotal(mark.cat1,mark.cat2,mark.exam,assessmentType);
+            const grade=getMarksEntryGrade(total,getProgramType());
+            if(existing){
+                const changed=Math.abs((Number(existing.cat1_score)||0)-mark.cat1)>0.0001||
+                    Math.abs((Number(existing.cat2_score)||0)-mark.cat2)>0.0001||
+                    Math.abs((Number(existing.exam_score)||0)-mark.exam)>0.0001||
+                    Math.abs((Number(existing.final_score)||0)-total)>0.0001;
+                if(!changed){me_dirtyMarkRows.delete(mark.index);continue;}
+                let approval=existing.approval_status||'draft';
+                if(isAdmin) approval='approved';
+                else if(approval==='approved'||approval==='pending'){
+                    resetStudents.push({admission:mark.admission,name:mark.name,old_status:approval});
+                    approval='draft';
                 }
-            } else {
-                newApprovalStatus = isAdmin ? 'approved' : 'draft';
-                console.log(`🆕 New record ${mark.admission}: ${newApprovalStatus}`);
-            }
-            
-            const markData = {
-                student_name: mark.name || 'Unknown',
-                program: program,
-                assessment_type: assessmentType,
-                cat1_score: mark.cat1,
-                cat2_score: mark.cat2,
-                exam_score: mark.exam,
-                final_score: total,
-                grade: gradeInfo.grade || null,
-                approval_status: newApprovalStatus,
-                updated_at: new Date().toISOString()
-            };
-            if (mark.student_id) markData.student_id = mark.student_id;
-            
-            if (isAdmin && newApprovalStatus === 'approved') {
-                markData.approved_at = new Date().toISOString();
-                markData.approved_by = window.currentUser?.id || null;
-                console.log(`👑 Admin approved ${mark.admission}`);
-            }
-            
-            if (existing) {
-                updates.push({
-                    id: existing.id,
-                    data: markData,
-                    admission: mark.admission,
-                    old_status: existing.approval_status,
-                    new_status: newApprovalStatus
-                });
-            } else {
-                const institutionId = me_currentLecturer?.profile?.institution_id;
-                if (isLecturer && !institutionId) {
-                    throw new Error('Your lecturer profile has no institution mapping. Ask the institution administrator to correct your profile.');
-                }
-                const insertData = {
-                    admission_number: mark.admission,
-                    student_name: mark.name || 'Unknown',
-                    ...(mark.student_id ? { student_id: mark.student_id } : {}),
-                    ...(institutionId ? { institution_id: institutionId } : {}),
-                    program: program,
-                    block: block,
-                    subject_name: unit,
-                    assessment_type: assessmentType,
-                    cat1_score: mark.cat1 || null,
-                    cat2_score: mark.cat2 || null,
-                    exam_score: mark.exam || null,
-                    final_score: total || null,
-                    grade: gradeInfo.grade || null,
-                    academic_year: year,
-                    approval_status: newApprovalStatus,
-                    created_at: new Date().toISOString(),
-                    updated_at: new Date().toISOString()
-                };
-                
-                if (isAdmin && newApprovalStatus === 'approved') {
-                    insertData.approved_at = new Date().toISOString();
-                    insertData.approved_by = window.currentUser?.id || null;
-                }
-                
-                inserts.push(insertData);
+                const data={student_name:mark.name||'Unknown',program,assessment_type:assessmentType,
+                    cat1_score:mark.cat1,cat2_score:mark.cat2,exam_score:mark.exam,final_score:total,
+                    grade:grade.grade||null,approval_status:approval,updated_at:new Date().toISOString()};
+                if(mark.student_id)data.student_id=mark.student_id;
+                if(isAdmin){data.approved_at=new Date().toISOString();data.approved_by=window.currentUser?.id||null;}
+                updates.push({id:existing.id,data,index:mark.index,admission:mark.admission});
+            }else{
+                const institutionId=me_currentLecturer?.profile?.institution_id;
+                if(!isAdmin&&!institutionId) throw new Error('Your lecturer profile has no institution mapping. Ask the institution administrator to correct your profile.');
+                const data={admission_number:mark.admission,student_name:mark.name||'Unknown',
+                    ...(mark.student_id?{student_id:mark.student_id}:{}),...(institutionId?{institution_id:institutionId}:{}),
+                    program,block,subject_name:unit,assessment_type:assessmentType,cat1_score:mark.cat1||null,
+                    cat2_score:mark.cat2||null,exam_score:mark.exam||null,final_score:total||null,grade:grade.grade||null,
+                    academic_year:year,approval_status:isAdmin?'approved':'draft',created_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+                if(isAdmin){data.approved_at=new Date().toISOString();data.approved_by=window.currentUser?.id||null;}
+                inserts.push({data,index:mark.index});
             }
         }
-        
-        updateMarksEntrySaveProgress(0, totalStudents, saved + updated, errors, 'Writing marks securely to the database…', 35, 'Database save started');
-        
-        if (updates.length > 0) {
-            // Do not fan out one PATCH per student in a large Promise.all().
-            // Each request executes tenant RLS checks and audit triggers; the old
-            // 50-way burst exhausted the Postgres statement timeout and returned
-            // HTTP 500 for an entire marks batch. Keep only two writes in flight.
-            const concurrency = 2;
-            let nextUpdateIndex = 0;
-            const workers = Array.from({ length: Math.min(concurrency, updates.length) }, async () => {
-                while (true) {
-                    const index = nextUpdateIndex++;
-                    if (index >= updates.length) return;
-                    const u = updates[index];
-                    const result = await supabase
-                        .from('student_marks')
-                        .update(u.data)
-                        .eq('id', u.id);
-                    if (!result.error) {
-                        updated++;
-                    } else {
-                        errors++;
-                        console.error('Student mark update failed:', {
-                            id: u.id,
-                            code: result.error.code,
-                            message: result.error.message,
-                            details: result.error.details,
-                            hint: result.error.hint
-                        });
-                    }
-                    const completed = updated + errors;
-                    if (completed % 5 === 0 || completed === updates.length) {
-                        updateMarksEntrySaveProgress(saved + completed, totalStudents, saved + updated, errors,
-                            `Saving updated records: ${completed} of ${updates.length}…`,
-                            35 + ((saved + completed) / totalStudents) * 60,
-                            `${saved + completed} of ${totalStudents} records saved or failed`);
-                    }
-                }
-            });
-            await Promise.all(workers);
-        }
-        
-        if (inserts.length > 0) {
-            const batchSize = 50;
-            for (let i = 0; i < inserts.length; i += batchSize) {
-                const batch = inserts.slice(i, i + batchSize);
-                const { error } = await supabase
-                    .from('student_marks')
-                    .insert(batch);
-                
-                if (error) {
-                    errors += batch.length;
-                    console.error('Insert error:', error);
-                } else {
-                    saved += batch.length;
-                }
-                
-                const progress = 80 + (i + batch.length) / inserts.length * 15;
-                updateMarksEntrySaveProgress(saved + updated + errors, totalStudents, saved + updated, errors, `Saving new records: ${Math.min(i + batch.length, inserts.length)} of ${inserts.length}…`, 35 + ((saved + updated + errors) / totalStudents) * 60, `${saved + updated + errors} of ${totalStudents} records saved or failed`);
+        const totalWork=updates.length+inserts.length;
+        if(!totalWork){hideMarksEntrySaveProgress('No actual changes detected.',0,0,marks.length);showNotification('No actual mark changes detected. Nothing was written.','info');return;}
+        let completed=0,next=0;
+        await Promise.all(Array.from({length:Math.min(4,updates.length)},async()=>{
+            while(true){
+                const i=next++;if(i>=updates.length)return;
+                const item=updates[i];
+                const {data,error}=await supabase.from('student_marks').update(item.data).eq('id',item.id).select('id').maybeSingle();
+                if(error||!data?.id){errors++;console.error('Edited mark update failed:',error||'No row updated',item.admission);}
+                else{updated++;me_dirtyMarkRows.delete(item.index);}
+                completed++;
+                updateMarksEntrySaveProgress(completed,totalWork,saved+updated,errors,'Saving edited records…',Math.round(completed/totalWork*100),completed+' of '+totalWork+' changed records processed');
             }
-        }
-        
-        if (resetStudents.length > 0) {
-            updateMarksEntrySaveProgress(totalStudents, totalStudents, saved + updated, errors, 'Recording approval history…', 98, `${saved + updated + errors} of ${totalStudents} records processed`);
-            
-            try {
-                const logs = resetStudents.map(s => ({
-                    block: block,
-                    subject: unit,
-                    academic_year: year,
-                    action: 'status_changed',
-                    action_by: me_currentLecturer?.profile?.id || null,
-                    action_by_name: me_currentLecturer?.profile?.full_name || 'Lecturer',
-                    admission: s.admission,
-                    student_name: s.name,
-                    old_status: s.old_status,
-                    new_status: s.new_status,
-                    reason: s.reason,
-                    created_at: new Date().toISOString()
-                }));
-                
-                const batchSize = 20;
-                for (let i = 0; i < logs.length; i += batchSize) {
-                    const batch = logs.slice(i, i + batchSize);
-                    await supabase
-                        .from('mark_approval_logs')
-                        .insert(batch);
-                }
-                console.log(`📝 Logged ${resetStudents.length} status changes`);
-            } catch (logError) {
-                console.warn('⚠️ Could not log status changes:', logError.message);
+        }));
+        for(let i=0;i<inserts.length;i+=50){
+            const batch=inserts.slice(i,i+50);
+            const {data,error}=await supabase.from('student_marks').insert(batch.map(x=>x.data)).select('admission_number');
+            if(error){errors+=batch.length;console.error('Edited marks insert failed:',error);}
+            else{
+                const done=new Set((data||[]).map(x=>x.admission_number));saved+=done.size;
+                batch.forEach(x=>{if(done.has(x.data.admission_number))me_dirtyMarkRows.delete(x.index);});
+                if(done.size!==batch.length)errors+=batch.length-done.size;
             }
+            completed+=batch.length;
+            updateMarksEntrySaveProgress(completed,totalWork,saved+updated,errors,'Saving newly entered marks…',Math.round(completed/totalWork*100),completed+' of '+totalWork+' changed records processed');
         }
-        
-        hideMarksEntrySaveProgress(errors ? 'Save completed with some errors.' : 'All marks saved successfully.', saved + updated, errors, totalStudents);
-        
-        let message = '';
-        const parts = [];
-        if (saved > 0) parts.push(`${saved} new`);
-        if (updated > 0) parts.push(`${updated} updated`);
-        if (resetCount > 0) parts.push(`${resetCount} reset to draft`);
-        
-        if (parts.length > 0 && errors === 0) {
-            message = `✅ ${parts.join(', ')} saved successfully!`;
-            showNotification(message, 'success');
-        } else if (parts.length > 0 && errors > 0) {
-            message = `⚠️ ${parts.join(', ')}, ${errors} errors`;
-            showNotification(message, 'warning');
-        } else if (errors > 0) {
-            message = `❌ Failed to save ${errors} marks. Check console for details.`;
-            showNotification(message, 'error');
+        if(resetStudents.length){
+            const logs=resetStudents.map(x=>({block,subject:unit,academic_year:year,action:'status_changed',
+                action_by:me_currentLecturer?.authId||null,action_by_name:me_currentLecturer?.profile?.full_name||'Lecturer',
+                admission:x.admission,student_name:x.name,old_status:x.old_status,new_status:'draft',
+                reason:'Marks edited; approval reset to draft',created_at:new Date().toISOString()}));
+            const {error:logError}=await supabase.from('mark_approval_logs').insert(logs);
+            if(logError)console.warn('Marks saved but approval history log failed:',logError);
         }
-        
-        if (isLecturer && (saved > 0 || updated > 0 || resetCount > 0)) {
-            const { data: draftCheck } = await supabase
-                .from('student_marks')
-                .select('id')
-                .eq('block', block)
-                .eq('subject_name', unit)
-                .eq('academic_year', year)
-                .in('approval_status', ['draft', 'rejected']);
-            
-            if (draftCheck && draftCheck.length > 0) {
-                const draftCount = draftCheck.length;
-                const studentsWithScoresCount = marksData.filter(m => m.cat1 > 0 || m.cat2 > 0 || m.exam > 0).length;
-                
-                if (studentsWithScoresCount > 0) {
-                    const submitMessage = `📤 ${draftCount} marks are ready for approval.\n\nWould you like to submit them for admin approval now?`;
-                    if (confirm(submitMessage)) {
-                        await submitMarksForApproval();
-                    } else {
-                        showNotification('💾 Marks saved as DRAFT. Submit later using the "Submit" button.', 'info');
-                    }
-                }
-            }
-        }
-        
-        setTimeout(() => loadMarksEntry(), 500);
-        
-    } catch (error) {
-        hideMarksEntrySaveProgress('Save failed: ' + error.message, saved + updated, errors + 1, totalStudents);
-        showNotification('❌ Error saving marks: ' + error.message, 'error');
-        console.error('Save error:', error);
+        hideMarksEntrySaveProgress('Save complete',saved+updated,errors,totalWork);
+        if(errors===0){showNotification('Saved '+(saved+updated)+' edited student record(s). Unchanged marks were skipped.','success');await loadMarksEntry();}
+        else showNotification('Saved '+(saved+updated)+'; '+errors+' failed. Failed rows remain marked for retry.','warning');
+    }catch(error){
+        hideMarksEntrySaveProgress('Save failed',saved+updated,errors+1,marks.length);
+        console.error('Error saving edited marks:',error);
+        showNotification('❌ Error saving marks: '+error.message,'error');
+    }finally{
+        me_marksSaveInProgress=false;
+        const save=document.getElementById('meSaveMarksButton');
+        if(save){save.innerHTML='<i class="fas fa-save"></i> Save Changes ('+me_dirtyMarkRows.size+')';save.disabled=me_dirtyMarkRows.size===0;save.style.opacity=save.disabled?'.65':'1';}
     }
 }
-
 // ============================================================
 // SUBMIT MARKS FOR APPROVAL
 // ============================================================
