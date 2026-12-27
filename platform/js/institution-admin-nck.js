@@ -122,7 +122,7 @@ async function save(){
     saved++;
    }catch(e){failed.push((row.student_name||id)+": "+e.message);}
   }
-  notify(saved+" score sheets saved and approved; "+skipped+" skipped; "+failed.length+" failed.",failed.length>0);
+  notify(saved+" score sheets saved and submitted for institutional review; "+skipped+" skipped; "+failed.length+" failed.",failed.length>0);
   if(failed.length)console.error("[NCK save errors]",failed);
   await load();
  }catch(e){status("Save failed: "+e.message,true);notify("Save failed: "+e.message,true);}
