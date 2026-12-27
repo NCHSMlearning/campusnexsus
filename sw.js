@@ -1,5 +1,5 @@
 // CampusNexus service worker — network-first navigation and versioned assets.
-const CACHE_NAME = 'campusnexus-v60';
+const CACHE_NAME = 'campusnexus-v61';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -190,7 +190,7 @@ self.addEventListener('fetch', event => {
     url.pathname === '/css/student-portal-mobile-layout.css' ||
     url.pathname === '/css/student-portal-theme-contrast.css' ||
     url.pathname === '/platform/js/institution-portal-branding.js' ||
-    url.pathname === '/platform/js/student-clinical-portfolio.js';
+    url.pathname === '/platform/js/student-clinical-portfolio.js' ||
     url.pathname === '/platform/js/student-dashboard-enhancements.js';
   if (isStudentFeatureAsset) return;
 
