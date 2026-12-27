@@ -31,7 +31,7 @@
   function renderJourney(items, context) {
     const host=byId('studentDocsSmartItems'); if(!host)return;
     const units=items.filter(x=>x.kind==='unit'), checks=items.filter(x=>x.kind!=='unit');
-    const doneUnits=units.filter(x=>x.done).length, registeredUnits=units.filter(x=>x.detail!=='Unit not registered for this student').length, publishedUnits=units.filter(x=>/Approved result|Published score|Published result is below/.test(x.detail)).length;
+    const doneUnits=units.filter(x=>x.done).length, registeredUnits=units.filter(x=>x.registered).length, publishedUnits=units.filter(x=>/Approved result|Published score|Published result is below/.test(x.detail)).length;
     const unknownUnits=units.filter(x=>x.unknown).length, academicPct=units.length?Math.round(doneUnits/units.length*100):null;
     const knownChecks=checks.filter(x=>!x.unknown), doneChecks=knownChecks.filter(x=>x.done).length;
     const next=items.filter(x=>!x.done).slice(0,3);
@@ -96,7 +96,7 @@
       const registered=!!registration&&['approved','registered','active','completed','passed'].includes(norm(registration.status));
       const done=registered&&released&&decision===true;
       const unknown=registered&&released&&decision===null;
-      items.push({kind:'unit',group:groupName(unit),label:(unit.unit_code?unit.unit_code+' · ':'')+unit.unit_name,done,unknown,detail:!registration?'Unit not registered for this student':!registered?'Registration is not yet approved':!released?'Official result has not been approved and published':unknown?'Published score needs the institution’s configured pass mark':done?'Approved result recorded':'Published result is below the configured pass requirement'});
+      items.push({kind:'unit',group:groupName(unit),registered, label:(unit.unit_code?unit.unit_code+' · ':'')+unit.unit_name,done,unknown,detail:!registration?'Unit not registered for this student':!registered?'Registration is not yet approved':!released?'Official result has not been approved and published':unknown?'Published score needs the institution’s configured pass mark':done?'Approved result recorded':'Published result is below the configured pass requirement'});
     });
     const checks=[];
     const add=(group,label,done,detail,unknown)=>checks.push({kind:'check',group,label,done:!!done,detail,unknown:!!unknown});
