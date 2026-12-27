@@ -2072,6 +2072,12 @@ function checkMarksApprovalStatus(marks) {
     }
     
     const pendingCount = marks.filter(m => m.approval_status === 'pending').length;
+    // Keep this count local to the approval-status function. The similarly
+    // named render-table variable is scoped to renderMarksEntryTable and is
+    // not visible here.
+    const pendingMissingMetadataCount = marks.filter(m =>
+        m.approval_status === 'pending' && (!m.submitted_at || !m.submitted_by)
+    ).length;
     const approvedCount = marks.filter(m => m.approval_status === 'approved').length;
     const rejectedCount = marks.filter(m => m.approval_status === 'rejected').length;
     const draftCount = marks.filter(m => m.approval_status === 'draft' || !m.approval_status).length;
