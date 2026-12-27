@@ -395,6 +395,42 @@ window.withInstitutionAnalyticsTimeout = function(task, timeoutMs, label) {
     return Promise.race([Promise.resolve().then(task), timeout]).finally(() => clearTimeout(timer));
 };
 
+window.showConsolidatedMarksheetError = function(message) {
+    const loading = document.getElementById('consolidatedLoading');
+    const table = document.getElementById('consolidatedMarksheetTable');
+    const summary = document.getElementById('consolidatedSummary');
+    if (table) table.style.display = 'none';
+    if (summary) summary.style.display = 'none';
+    if (!loading) return;
+    loading.style.display = 'block';
+    loading.replaceChildren();
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'padding:24px;text-align:center;color:#9f1239';
+    const icon = document.createElement('i');
+    icon.className = 'fa-solid fa-triangle-exclamation';
+    icon.style.fontSize = '26px';
+    const detail = document.createElement('p');
+    detail.textContent = 'Consolidated marksheet could not load: ' + String(message || 'Unknown data error');
+    detail.style.margin = '10px 0';
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn-action';
+    retry.textContent = 'Retry marksheet';
+    retry.addEventListener('click', () => window.loadAnalyticsData?.());
+    wrap.append(icon, detail, retry);
+    loading.append(wrap);
+};
+window.waitForInstitutionAnalyticsContext = async function(timeoutMs = 15000) {
+    const started = Date.now();
+    while (!window.CampusInstitutionAdmin?.db || !String(window.CampusInstitutionAdmin?.institutionId || '').trim()) {
+        if (Date.now() - started >= timeoutMs) {
+            throw new Error('Institution database session is not ready. Please retry after the dashboard finishes loading.');
+        }
+        await new Promise(resolve => setTimeout(resolve, 150));
+    }
+    return window.CampusInstitutionAdmin;
+};
+
 window.loadAnalyticsData = async function() {
     const requestId = (window._analyticsLoadRequestId || 0) + 1;
     console.info('[IA Academic Analytics] loadAnalyticsData START', {requestId, institutionId:window.CampusInstitutionAdmin?.institutionId||null, clientAvailable:!!window.getInstitutionAnalyticsClient?.()});
@@ -404,16 +440,29 @@ window.loadAnalyticsData = async function() {
     
     window.showAnalyticsLoading(true);
     try {
-        // Resolve the tenant's canonical academic filters before reading values.
-        // This also handles pages where the institution context initializes after
-        // the reports script has loaded.
+        // Wait for the verified institution-scoped Supabase client before
+        // initializing filters. The previous early-return path could leave the
+        // consolidated marksheet spinner on screen forever when navigation raced
+        // the asynchronous institution bootstrap.
+        await window.withInstitutionAnalyticsTimeout(
+            () => window.waitForInstitutionAnalyticsContext(15000),
+            16000,
+            'Institution session initialization'
+        );
         await window.withInstitutionAnalyticsTimeout(
             () => window.loadInstitutionAcademicFilterOptions(),
-            8000,
+            12000,
             'Academic filter initialization'
         );
     } catch (filterError) {
-        console.error('[Institution Reports] Could not initialize academic filters:', filterError);
+        console.error('[Institution Reports] Could not initialize institution context / academic filters:', filterError);
+        if (!window.getInstitutionAnalyticsClient?.() || !window.CampusInstitutionAdmin?.institutionId) {
+            if (requestId === window._analyticsLoadRequestId) {
+                window.showAnalyticsLoading(false);
+                window.showConsolidatedMarksheetError(filterError?.message || 'Institution session is not ready.');
+            }
+            return;
+        }
     }
 
     const program = document.getElementById('analytics_program_select')?.value || 'all';
@@ -423,10 +472,12 @@ window.loadAnalyticsData = async function() {
     const block = document.getElementById('analytics_block_select')?.value || 'all';
     const metric = document.getElementById('analytics_metric_select')?.value || 'overview';
     
-const client = window.getInstitutionAnalyticsClient?.();
-    if (!client) {
-        console.error('❌ Supabase client not available');
+const client = window.CampusInstitutionAdmin?.db || window.getInstitutionAnalyticsClient?.();
+    if (!client || !window.CampusInstitutionAdmin?.institutionId) {
+        const message = 'The verified institution database session is unavailable. Please retry.';
+        console.error('[Institution Reports] ' + message);
         window.showAnalyticsLoading(false);
+        window.showConsolidatedMarksheetError(message);
         return;
     }
     
@@ -437,7 +488,7 @@ const client = window.getInstitutionAnalyticsClient?.();
         if (!selectedInstitutionId) throw new Error('Institution context is not ready. Please refresh and sign in again.');
         const buildStudentQuery = () => {
             let query = client.from('consolidated_user_profiles_table')
-                .select('*').eq('role', 'student').eq('status', 'approved')
+                .select('*').eq('role', 'student').in('status', ['approved', 'active'])
                 .eq('institution_id', selectedInstitutionId);
             if (program !== 'all') {
                 if (program === 'TVET') query = query.neq('program', 'KRCHN');
@@ -766,8 +817,7 @@ const client = window.getInstitutionAnalyticsClient?.();
         }
         const marksheetLoading = document.getElementById('consolidatedLoading');
         if (marksheetLoading && marksheetLoading.textContent.includes('Loading consolidated')) {
-            marksheetLoading.style.display = 'block';
-            marksheetLoading.innerHTML = '<div style="padding:20px;text-align:center;color:#9f1239"><i class="fa-solid fa-triangle-exclamation"></i><p>Consolidated marksheet could not load.</p><small>' + window.escapeHtml(error?.message || 'Please refresh and try again.') + '</small></div>';
+            window.showConsolidatedMarksheetError(error?.message || 'Please refresh and try again.');
         }
         if (typeof window.showNotification === 'function') window.showNotification('Error loading analytics: ' + error.message, 'error');
     } finally {
@@ -777,7 +827,7 @@ const client = window.getInstitutionAnalyticsClient?.();
             // replace the endless spinner with a recoverable, actionable state.
             const marksheetLoading = document.getElementById('consolidatedLoading');
             if (analyticsLoadFailed && marksheetLoading && marksheetLoading.textContent.includes('Loading consolidated')) {
-                marksheetLoading.innerHTML = '<div style="padding:20px;text-align:center;color:#9f1239"><i class="fa-solid fa-triangle-exclamation"></i><p>Consolidated marksheet could not load.</p><small>Check the analytics error above, then retry.</small><br><button type="button" class="btn-action" onclick="refreshAnalytics()">Retry marksheet</button></div>';
+                window.showConsolidatedMarksheetError('Check the analytics error above, then retry.');
             }
         }
     }
