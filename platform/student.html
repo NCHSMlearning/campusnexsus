@@ -19277,3 +19277,91 @@ html body #dashboard .snapshot-gpa>i{background:#fff4dc!important;color:#c47a08!
   }
 }
 </style>
+
+<style id="cn-student-sidebar-fa-icons-v1">
+/* Real Font Awesome service icons with distinct accessible colour families. */
+#sidebar .sidebar-nav-premium a .nav-icon-wrapper{
+  width:34px!important;height:34px!important;min-width:34px!important;
+  border-radius:11px!important;display:grid!important;place-items:center!important;
+  background:var(--cn-sidebar-icon-bg,#eef2ff)!important;
+  color:var(--cn-sidebar-icon-fg,#4f46e5)!important;
+  transition:transform .18s ease,background .18s ease!important;
+}
+#sidebar .sidebar-nav-premium a .nav-icon-wrapper .cn-fa-nav-icon{
+  display:block!important;width:auto!important;height:auto!important;
+  font-size:17px!important;line-height:1!important;color:inherit!important;
+  stroke:none!important;filter:none!important;
+}
+#sidebar .sidebar-nav-premium a[data-cn-icon-tone="violet"]{--cn-sidebar-icon-fg:#7c3aed;--cn-sidebar-icon-bg:#f1eafe}
+#sidebar .sidebar-nav-premium a[data-cn-icon-tone="blue"]{--cn-sidebar-icon-fg:#2563eb;--cn-sidebar-icon-bg:#eaf1ff}
+#sidebar .sidebar-nav-premium a[data-cn-icon-tone="rose"]{--cn-sidebar-icon-fg:#db2777;--cn-sidebar-icon-bg:#fdebf3}
+#sidebar .sidebar-nav-premium a[data-cn-icon-tone="teal"]{--cn-sidebar-icon-fg:#0f8b83;--cn-sidebar-icon-bg:#e4f7f4}
+#sidebar .sidebar-nav-premium a[data-cn-icon-tone="amber"]{--cn-sidebar-icon-fg:#c47a08;--cn-sidebar-icon-bg:#fff4dc}
+#sidebar .sidebar-nav-premium a[data-cn-icon-tone="indigo"]{--cn-sidebar-icon-fg:#4f46e5;--cn-sidebar-icon-bg:#eeedff}
+#sidebar .sidebar-nav-premium a[data-cn-icon-tone="emerald"]{--cn-sidebar-icon-fg:#059669;--cn-sidebar-icon-bg:#e5f8ef}
+#sidebar .sidebar-nav-premium a[data-cn-icon-tone="cyan"]{--cn-sidebar-icon-fg:#0891b2;--cn-sidebar-icon-bg:#e4f7fc}
+#sidebar .sidebar-nav-premium a[data-cn-icon-tone="orange"]{--cn-sidebar-icon-fg:#ea580c;--cn-sidebar-icon-bg:#fff0e5}
+#sidebar .sidebar-nav-premium a[data-cn-icon-tone="slate"]{--cn-sidebar-icon-fg:#475569;--cn-sidebar-icon-bg:#edf1f5}
+#sidebar .sidebar-nav-premium a.active .nav-icon-wrapper{
+  background:var(--cn-sidebar-icon-bg)!important;color:var(--cn-sidebar-icon-fg)!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cn-sidebar-icon-fg) 18%,transparent)!important;
+}
+#sidebar .dropdown-submenu-premium a .cn-fa-nav-icon{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:24px!important;height:24px!important;min-width:24px!important;
+  margin-right:4px!important;border-radius:8px!important;
+  background:var(--cn-sidebar-icon-bg,#edf1f5)!important;
+  color:var(--cn-sidebar-icon-fg,#475569)!important;font-size:13px!important;
+}
+#sidebar .sidebar-nav-premium a:hover .nav-icon-wrapper{transform:translateY(-1px)}
+</style>
+<script id="cn-student-sidebar-fa-icons-v1">
+(function(){
+  function applyStudentSidebarIcons(){
+    var root=document.querySelector('#sidebar .sidebar-nav-premium');
+    if(!root)return;
+    var map={
+      dashboard:['fa-house','blue'],profile:['fa-user','emerald'],calendar:['fa-calendar-days','indigo'],
+      'hub-timetable':['fa-calendar-week','indigo'],'hub-register':['fa-clipboard-check','amber'],
+      'hub-courses':['fa-book-open','teal'],'hub-lecture-card':['fa-chalkboard-user','violet'],
+      'hub-exam-card':['fa-id-card','rose'],'nck-score-journey':['fa-layer-group','violet'],
+      'academic-reports':['fa-chart-column','blue'],'graduation-documents':['fa-graduation-cap','amber'],
+      nurseiq:['fa-brain','rose'],resources:['fa-folder-open','blue'],
+      'hub-online-learning':['fa-laptop','teal'],attendance:['fa-calendar-check','emerald'],
+      cats:['fa-file-pen','violet'],enrollment:['fa-user-plus','teal'],hostel:['fa-bed','cyan'],
+      finance:['fa-wallet','emerald'],'support-tickets':['fa-headset','cyan'],
+      reviews:['fa-star','amber'],messages:['fa-comments','orange'],'student-blog':['fa-pen-to-square','violet'],
+      newsletter:['fa-bullhorn','orange'],'clinical-portfolio':['fa-briefcase-medical','rose'],
+      'clinical-placements':['fa-hospital','teal'],'help-centre':['fa-circle-question','blue'],
+      'important-dates':['fa-clock','amber']
+    };
+    root.querySelectorAll('a').forEach(function(anchor){
+      var tab=anchor.getAttribute('data-tab')||'';
+      var label=(anchor.querySelector('.nav-text')||anchor.querySelector('span:not(.nav-icon-bg)'));
+      var text=(label?label.textContent:anchor.textContent||'').trim().toLowerCase();
+      var chosen=map[tab];
+      if(!chosen){
+        if(/learning hub/.test(text))chosen=['fa-graduation-cap','violet'];
+        else if(/leaderboard/.test(text))chosen=['fa-ranking-star','amber'];
+        else if(/profile/.test(text))chosen=map.profile;
+        else chosen=['fa-circle-nodes','slate'];
+      }
+      anchor.setAttribute('data-cn-icon-tone',chosen[1]);
+      var icon=anchor.querySelector('.nav-icon-wrapper .cn-menu-icon, .dropdown-submenu a>.cn-menu-icon');
+      if(!icon)return;
+      if(icon.tagName.toLowerCase()==='svg'){
+        var replacement=document.createElement('i');
+        replacement.className='fa-solid '+chosen[0]+' cn-fa-nav-icon';
+        replacement.setAttribute('aria-hidden','true');
+        icon.replaceWith(replacement);
+      }else{
+        icon.className='fa-solid '+chosen[0]+' cn-fa-nav-icon';
+        icon.setAttribute('aria-hidden','true');
+      }
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',applyStudentSidebarIcons,{once:true});
+  else applyStudentSidebarIcons();
+  window.addEventListener('load',applyStudentSidebarIcons,{once:true});
+})();
+</script>
