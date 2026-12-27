@@ -347,7 +347,16 @@
           }
         }
       };
-      navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(registration => {
+      window.CNServiceWorker = window.CNServiceWorker || {};
+      window.CNServiceWorker.register = window.CNServiceWorker.register || function(){
+        if (window.__cnServiceWorkerRegistrationPromise) return window.__cnServiceWorkerRegistrationPromise;
+        window.__cnServiceWorkerRegistrationPromise = navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
+          .then(registration => { window.__cnServiceWorkerRegistration = registration; return registration; })
+          .catch(error => { window.__cnServiceWorkerRegistrationPromise = null; throw error; });
+        return window.__cnServiceWorkerRegistrationPromise;
+      };
+      window.CNServiceWorker.register().then(registration => {
+        if (!registration) return;
         // register() performs the initial update check. Avoid duplicate network
         // checks on launch, focus and visibility changes; still surface a worker
         // that is already waiting so the user can install it when safe.
