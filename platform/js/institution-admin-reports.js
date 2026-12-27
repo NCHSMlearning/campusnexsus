@@ -500,6 +500,26 @@ const client = window.getInstitutionAnalyticsClient?.();
         const filteredStudents = (students || []).filter(student =>
             window.getAnalyticsStudentIdentifiers(student).some(id => markedStudentIdentifiers.has(id))
         );
+
+        // Render the consolidated marksheet immediately after the two core datasets
+        // are ready. Optional charts, historical panels and secondary tables must
+        // never keep the marksheet spinner running if one of those panels is slow.
+        window._analyticsStudents = students || [];
+        window._analyticsMarks = filteredMarks || [];
+        try {
+            if (typeof window.renderConsolidatedMarksheet === 'function') {
+                window.renderConsolidatedMarksheet();
+            } else {
+                throw new Error('Consolidated marksheet renderer is not available.');
+            }
+        } catch (marksheetError) {
+            console.error('[Institution Reports] Consolidated marksheet render failed:', marksheetError);
+            const marksheetLoading = document.getElementById('consolidatedLoading');
+            if (marksheetLoading) {
+                marksheetLoading.style.display = 'block';
+                marksheetLoading.textContent = 'The consolidated marksheet could not be rendered: ' + (marksheetError?.message || 'Unknown error');
+            }
+        }
         const totalStudents = new Set(filteredMarks.map(mark =>
             String(mark.admission_number || mark.student_id || window.getAnalyticsStudentIdentifiers(mark)[0] || '').trim()
         ).filter(Boolean)).size;
@@ -679,16 +699,7 @@ const client = window.getInstitutionAnalyticsClient?.();
     await window.runInstitutionAnalyticsPanel('Progression table', () => window.renderProgressionTable(students || [], progressionRows));
     
         });
-        // ============================================
-        // 11. STORE DATA FOR CONSOLIDATED MARKSHEET
-        // ============================================
-        window._analyticsStudents = students; // Preserve the complete selected institution cohort, including learners with no marks yet.
-        window._analyticsMarks = filteredMarks;
-        
-        // 12. RENDER CONSOLIDATED MARKSHEET
-        if (typeof window.renderConsolidatedMarksheet === 'function') {
-            window.renderConsolidatedMarksheet();
-        }
+        // The consolidated marksheet was rendered as soon as the core cohort and marks finished loading.
         
         // 13. SHOW CONTENT
         const placeholder = document.getElementById('analyticsPlaceholder');
