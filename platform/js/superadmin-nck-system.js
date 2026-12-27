@@ -517,7 +517,7 @@ async function loadNCKStats() {
 
         const { data: nckMarks, error: nError } = await sb
             .from('nck_marks')
-            .select('final_score, published, status')
+            .select('final_score, published, status, score_presence')
             .eq('program', 'KRCHN');
 
         if (nError) {
@@ -529,8 +529,9 @@ async function loadNCKStats() {
             let totalScore = 0, scoredCount = 0, passedCount = 0, publishedCount = 0;
 
             nckMarks.forEach(m => {
-                const score = parseFloat(m.final_score) || 0;
-                if (score > 0) {
+                const score = Number(m.final_score);
+                const hasEnteredScores = Array.isArray(m.score_presence) && m.score_presence.length > 0 && Number.isFinite(score);
+                if (hasEnteredScores) {
                     totalScore += score;
                     scoredCount++;
                     if (score >= 60) passedCount++;
@@ -867,10 +868,11 @@ function buildNCKTable(students, marksMap, columns) {
 
         const gradedBy = mark?.graded_by || '';
         const published = mark?.published === true || mark?.published === 'true';
+        const scorePresence = Array.isArray(mark?.score_presence) ? new Set(mark.score_presence) : new Set(cols.filter(col=>scores[col]!==undefined&&scores[col]!==null&&scores[col]!==''&&Number.isFinite(Number(scores[col]))&&Number(scores[col])!==0));
 
         let totalScore = 0, scoredCount = 0;
         cols.forEach(col => {
-            const raw = scores[col], hasValue = raw !== undefined && raw !== null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0;
+            const raw = scores[col], hasValue = scorePresence.has(col) && raw !== undefined && raw !== null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0;
             const val = hasValue ? Number(raw) : 0;
             if (hasValue) { totalScore += val; scoredCount++; }
         });
@@ -895,8 +897,8 @@ function buildNCKTable(students, marksMap, columns) {
         `;
 
         cols.forEach(col => {
-            const val = scores[col] !== undefined && scores[col] !== null ? scores[col] : '';
-            const hasValue = val !== '' && parseFloat(val) > 0;
+            const val = scorePresence.has(col) && scores[col] !== undefined && scores[col] !== null ? scores[col] : '';
+            const hasValue = val !== '' && Number.isFinite(Number(val)) && Number(val) >= 0;
             const inputBg = hasValue ? '#d1fae5' : '#fff3e0';
             html += `
                 <td style="padding: 4px 2px; text-align: center;">
@@ -1244,6 +1246,7 @@ async function saveAllNCKMarks() {
                     subject_name: currentNCKSheetType,
                     program: 'KRCHN',
                     scores,
+                    score_presence: Object.keys(scores),
                     final_score: Math.round(avg * 10) / 10,
                     grade,
                     status,
@@ -1756,6 +1759,7 @@ async function saveSingleStudentMarks(studentId, studentName, scores, gradedBy, 
                 subject_name: currentNCKSheetType,
                 program: 'KRCHN',
                 scores: JSON.stringify(scores),
+                score_presence: Object.keys(scores),
                 final_score: Math.round(avg * 10) / 10,
                 grade: grade,
                 status: status,
@@ -1774,6 +1778,7 @@ async function saveSingleStudentMarks(studentId, studentName, scores, gradedBy, 
         currentNCKMarksMap[studentId] = {
             ...currentNCKMarksMap[studentId],
             scores: JSON.stringify(scores),
+            score_presence: Object.keys(scores),
             final_score: Math.round(avg * 10) / 10,
             grade: grade,
             status: status,

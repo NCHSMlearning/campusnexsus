@@ -812,6 +812,7 @@ class LecturerDatabase {
             }
             const scopedMarkData = { ...markData, institution_id: institutionId, program: markData.program || 'KRCHN' };
             if (scopedMarkData.subject_name === 'ASSESSMENT') scopedMarkData.subject_name = 'ASSESSMENT_CASE';
+            if (!Array.isArray(scopedMarkData.score_presence)) scopedMarkData.score_presence = Object.keys(scopedMarkData.scores || {});
             let studentId = String(scopedMarkData.student_id || '').trim();
             if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(studentId)) {
                 const admission = String(scopedMarkData.admission_number || '').trim();

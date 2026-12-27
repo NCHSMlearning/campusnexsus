@@ -759,11 +759,12 @@ function lecturerNCKRenderTable() {
         }
         
         var approvalStatus = mark.approval_status || 'draft';
+        var scorePresence = Array.isArray(mark.score_presence) ? new Set(mark.score_presence) : new Set(columns.filter(function(col){var v=scores[col.id];return v!==undefined&&v!==null&&v!==''&&Number.isFinite(Number(v))&&Number(v)!==0;}).map(function(col){return col.id;}));
         
         var totalScore = 0, scoredCount = 0;
         columns.forEach(function(col) {
             var raw = scores[col.id];
-            var hasValue = raw !== undefined && raw !== null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0;
+            var hasValue = scorePresence.has(col.id) && raw !== undefined && raw !== null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0;
             var val = hasValue ? Number(raw) : 0;
             if (hasValue) {
                 totalScore += val;
@@ -792,8 +793,8 @@ function lecturerNCKRenderTable() {
         `;
         
         columns.forEach(function(col) {
-            var val = scores[col.id] !== undefined && scores[col.id] !== null ? scores[col.id] : '';
-            var hasValue = val !== '' && parseFloat(val) > 0;
+            var val = scorePresence.has(col.id) && scores[col.id] !== undefined && scores[col.id] !== null ? scores[col.id] : '';
+            var hasValue = val !== '' && Number.isFinite(Number(val)) && Number(val) >= 0;
             var inputBg = hasValue ? '#d1fae5' : '#fff3e0';
             
             html += `
@@ -899,9 +900,9 @@ function lecturerNCKGetScoresForStudent(student) {
             var column = String(input.dataset.column || '');
             if (!column) return;
             var raw = input.value;
-            var value = raw === '' ? 0 : parseFloat(raw);
-            if (!Number.isFinite(value)) value = 0;
-            value = Math.max(0, Math.min(100, value));
+            if (raw === '') { delete scores[column]; return; }
+            var value = Number(raw);
+            if (!Number.isFinite(value) || value < 0 || value > 100) return;
             scores[column] = value;
         });
         return scores;
@@ -921,6 +922,11 @@ function lecturerNCKGetScoresForStudent(student) {
         }
     } catch (e) {
         scores = {};
+    }
+    if (Array.isArray(existing.score_presence)) {
+        Object.keys(scores).forEach(function(key){if(!existing.score_presence.includes(key))delete scores[key];});
+    } else {
+        Object.keys(scores).forEach(function(key){if(!Number.isFinite(Number(scores[key]))||Number(scores[key])===0)delete scores[key];});
     }
 
     return scores || {};
@@ -1051,6 +1057,7 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
         block: block,
         assessment_type: LecturerNCK.currentSheet,
         scores: scores || {},
+        score_presence: Object.keys(scores || {}),
         cat1_score: null,
         cat2_score: null,
         exam_score: null,
@@ -1475,9 +1482,10 @@ function lecturerNCKUpdateStats() {
         } catch (e) {}
         
         var total = 0, count = 0;
+        var presence = Array.isArray(mark.score_presence) ? new Set(mark.score_presence) : new Set(Object.keys(scores).filter(function(key){return scores[key]!==null&&scores[key]!==undefined&&scores[key]!==''&&Number.isFinite(Number(scores[key]))&&Number(scores[key])!==0;}));
         Object.keys(scores).forEach(function(key) {
             var raw = scores[key], value = Number(raw);
-            if (raw !== null && raw !== undefined && raw !== '' && Number.isFinite(value) && value >= 0) {
+            if (presence.has(key) && raw !== null && raw !== undefined && raw !== '' && Number.isFinite(value) && value >= 0) {
                 total += value;
                 count++;
             }
@@ -1621,11 +1629,12 @@ function lecturerNCKExportCSV() {
             }
         } catch (e) {}
         
+        var presence = Array.isArray(mark.score_presence) ? new Set(mark.score_presence) : new Set(columns.filter(function(col){return scores[col.id]!==undefined&&scores[col.id]!==null&&scores[col.id]!==''&&Number.isFinite(Number(scores[col.id]))&&Number(scores[col.id])!==0;}).map(function(col){return col.id;}));
         var row = [idx + 1, student.full_name || student.student_name || 'Unknown', student.admission_number || 'N/A', student.program || 'KRCHN'];
         
         var total = 0, count = 0;
         columns.forEach(function(col) {
-            var raw = scores[col.id], hasValue = raw !== undefined && raw !== null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0;
+            var raw = scores[col.id], hasValue = presence.has(col.id) && raw !== undefined && raw !== null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0;
             var val = hasValue ? Number(raw) : 0;
             row.push(hasValue ? val : '');
             if (hasValue) {
