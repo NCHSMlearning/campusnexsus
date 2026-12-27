@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const state = { placements: [], objectives: [], entries: [], busy: false };
+  const state = { placements: [], objectives: [], entries: [], student: null, busy: false };
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const client = () => window.db?.supabase || window.supabaseClient || window.supabase || window.app?.supabase;
   const profile = () => window.currentUserProfile || window.db?.currentUserProfile || window.app?.user || {};
@@ -13,12 +13,12 @@
   const today = () => new Date().toISOString().slice(0,10);
 
   function placementsForForm() {
-    return state.placements.map(p => ({id:p.id,name:p.department||'Clinical rotation',facility:p.facility_name||'Facility pending'}));
+    return state.placements.map(p => ({id:p.id,name:p.rotation_name||p.department||'Clinical rotation',facility:p.facility_name||'Facility pending'}));
   }
   function objectivesFor(placementId) {
     const p=state.placements.find(x=>String(x.id)===String(placementId));
     if(!p)return [];
-    const name=p.department||'Clinical rotation', prof=profile();
+    const name=p.rotation_name||p.department||'Clinical rotation', prof=profile();
     return state.objectives.filter(o =>
       (!o.block || !prof.block || String(o.block).toLowerCase()===String(prof.block).toLowerCase()) &&
       (!o.program || !prof.program || String(o.program).toLowerCase()===String(prof.program).toLowerCase()) &&
@@ -76,8 +76,8 @@
     $('clinical-progress').textContent=objectives?Math.round(achieved/objectives*100)+'%':'—';
     if(!rotations){host.innerHTML='<div class="cportfolio-empty">No clinical rotations have been assigned to your student account yet. Your rotation sections will appear here once the placement is published.</div>';return;}
     host.innerHTML=state.placements.map((p,i)=>{
-      const name=p.department||'Clinical rotation',facility=p.facility_name||'Facility pending';
-      const relevant=objectivesFor(p.id),logs=state.entries.filter(e=>e.placement_id===p.id||(e.rotation_name===name&&!e.placement_id));
+      const name=p.rotation_name||p.department||'Clinical rotation',facility=p.facility_name||'Facility pending';
+      const relevant=objectivesFor(p.id),logs=state.entries.filter(e=>e.institution_placement_id===p.id||(e.rotation_name===name&&!e.institution_placement_id));
       const done=new Set(logs.filter(e=>e.status==='verified'&&e.objective_id).map(e=>e.objective_id)).size;
       return '<details class="cportfolio-rotation" '+(i===0?'open':'')+'><summary><span><strong>'+esc(name)+'</strong><small>'+esc(facility)+' · '+date(p.start_date)+' – '+date(p.end_date)+'</small></span><span class="cportfolio-progress">'+done+'/'+relevant.length+' objectives <i class="fas fa-chevron-down"></i></span></summary><div class="cportfolio-rotation-body">'+
         (relevant.length?'<div class="cportfolio-objectives"><h3>Rotation objectives</h3>'+relevant.map(o=>{const matched=logs.some(e=>e.objective_id===o.id&&e.status==='verified');return '<div class="cportfolio-objective"><span class="cportfolio-check '+(matched?'done':'')+'">'+(matched?'✓':'○')+'</span><div><strong>'+esc(o.objective_text)+'</strong><small>'+esc(o.nck_form||'XY_FORMS')+' · '+esc(o.nck_area||'NCK area not mapped')+'</small></div></div>';}).join('')+'</div>':'<p class="cportfolio-config-note">Rotation objectives have not yet been configured by your institution for this rotation. Ask the clinical coordinator to publish the approved objective list.</p>')+
@@ -93,10 +93,16 @@
     if(!sb||!id||!institution){const host=$('clinical-list');if(host)host.innerHTML='<p class="cportfolio-config-note">Waiting for your authenticated student profile. Reopen this section once the portal finishes loading.</p>';return;}
     state.busy=true;
     try {
+      // The institution's clinical assignment workflow stores placements against students.id,
+      // not auth.users.id. Resolve the authenticated student's canonical row first.
+      const studentResult=await sb.from('students').select('id,admission_number,course,block,current_block,semester,current_semester,academic_year').eq('user_id',id).eq('institution_id',institution).maybeSingle();
+      if(studentResult.error)throw studentResult.error;
+      state.student=studentResult.data||null;
+      if(!state.student)throw new Error('Your student record could not be matched to your signed-in account. Please contact the institutional administrator.');
       const [placements,objectives,entries]=await Promise.all([
-        sb.from('clinical_placements').select('id,student_id,facility_name,department,start_date,end_date,status,institution_id').eq('student_id',id).eq('institution_id',institution).order('start_date',{ascending:false}),
+        sb.from('institution_clinical_placements').select('id,student_id,admission_number,programme,academic_period,rotation_name,facility_name,department,start_date,end_date,status,institution_id').eq('student_id',state.student.id).eq('institution_id',institution).order('start_date',{ascending:false}),
         sb.from('clinical_rotation_objectives').select('id,institution_id,program,block,rotation_name,objective_code,objective_text,nck_form,nck_area,display_order').eq('institution_id',institution).eq('is_active',true).order('display_order'),
-        sb.from('student_clinical_portfolio_entries').select('id,student_id,placement_id,objective_id,rotation_name,entry_date,procedure_name,clinical_area,reflection,evidence_url,nck_form,nck_area,status,supervisor_comment').eq('student_id',id).eq('institution_id',institution).order('entry_date',{ascending:false}).limit(250)
+        sb.from('student_clinical_portfolio_entries').select('id,student_id,placement_id,institution_placement_id,objective_id,rotation_name,entry_date,procedure_name,clinical_area,reflection,evidence_url,nck_form,nck_area,status,supervisor_comment').eq('student_id',id).eq('institution_id',institution).order('entry_date',{ascending:false}).limit(250)
       ]);
       for(const result of [placements,objectives,entries])if(result.error)throw result.error;
       state.placements=placements.data||[];state.objectives=objectives.data||[];state.entries=entries.data||[];
@@ -112,7 +118,7 @@
     if(!sb||!id||!institution||state.busy)return;
     const data=new FormData(form),placement=state.placements.find(p=>String(p.id)===String(data.get('placement_id'))),objective=state.objectives.find(o=>o.id===data.get('objective_id'));
     if(!placement)return notice('Select one of your assigned clinical rotations.','warning');
-    const payload={institution_id:institution,student_id:id,placement_id:placement.id,objective_id:objective?.id||null,rotation_name:placement.department||'Clinical rotation',entry_date:data.get('entry_date'),procedure_name:String(data.get('procedure_name')||'').trim(),clinical_area:String(data.get('clinical_area')||'').trim()||null,reflection:String(data.get('reflection')||'').trim()||null,evidence_url:String(data.get('evidence_url')||'').trim()||null,nck_form:objective?.nck_form||'XY_FORMS',nck_area:objective?.nck_area||null,status:'submitted'};
+    const payload={institution_id:institution,student_id:id,placement_id:null,institution_placement_id:placement.id,objective_id:objective?.id||null,rotation_name:placement.rotation_name||placement.department||'Clinical rotation',entry_date:data.get('entry_date'),procedure_name:String(data.get('procedure_name')||'').trim(),clinical_area:String(data.get('clinical_area')||'').trim()||null,reflection:String(data.get('reflection')||'').trim()||null,evidence_url:String(data.get('evidence_url')||'').trim()||null,nck_form:objective?.nck_form||'XY_FORMS',nck_area:objective?.nck_area||null,status:'submitted'};
     if(!payload.procedure_name)return notice('Enter the procedure or clinical activity first.','warning');
     const submit=form.querySelector('[type="submit"]');state.busy=true;if(submit){submit.disabled=true;submit.textContent='Saving…';}
     let saved=false;
