@@ -161,10 +161,10 @@
     };
     const isOpen = (allowed[area] || []).includes(status);
     if (!isOpen) return null;
-    return options.map(([action, text, needsReason]) => button(text, action === 'approved', () => {
+    return options.map(([action, text, needsReason]) => button(text, action === 'approved', async () => {
       let comment = '';
-      if (needsReason) { comment = prompt('Reason:'); if (!comment || !comment.trim()) return; }
-      else if (!confirm(text + ' this record?')) return;
+      if (needsReason) { const result = await window.CNDialogs?.form({title: text + ' — reason',description:'Enter the reason to record with this decision.',fields:[{name:'reason',label:'Reason',type:'textarea',required:true}],submitLabel:text}); if (!result || !result.reason.trim()) return; comment = result.reason.trim(); }
+      else if (!(await window.CNDialogs?.confirm({title:text+' record?',message:'This decision will be saved to the record.',confirmLabel:text}))) return;
       return run(async () => {
         await act(area, action, row.id, { comment });
         if (area === 'sessions' && db.functions?.invoke) {
@@ -307,8 +307,8 @@
         const rows = d.rows.filter(row => selected.has(String(row.id)) && ['','pending'].includes(String(row.status || '').toLowerCase()));
         if (!rows.length) { notice('Select pending registrations first.', true); return; }
         let comment = '';
-        if (action === 'rejected') { comment = prompt('Reason for rejecting the selected registrations:') || ''; if (!comment.trim()) return; }
-        if (!confirm((action === 'approved' ? 'Approve ' : 'Reject ') + rows.length + ' selected registration(s)?')) return;
+        if (action === 'rejected') { const result = await window.CNDialogs?.form({title:'Reason for rejection',description:'This reason will be recorded for all selected registrations.',fields:[{name:'reason',label:'Reason',type:'textarea',required:true}],submitLabel:'Continue'}); if (!result || !result.reason.trim()) return; comment = result.reason.trim(); }
+        if (!(await window.CNDialogs?.confirm({title:(action === 'approved' ? 'Approve ' : 'Reject ') + rows.length + ' registrations?',message:'This decision will be applied to every selected pending registration.',confirmLabel:action === 'approved' ? 'Approve selected' : 'Reject selected',danger:action==='rejected'}))) return;
         approve.disabled = reject.disabled = true;
         const results = [];
         for (const row of rows) {
