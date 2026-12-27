@@ -28,7 +28,7 @@
     const program=prof.program||prof.course||student.course||'';
     const block=prof.block||prof.current_block||prof.current_semester||student.current_block||student.current_semester||'';
     return state.objectives.filter(o =>
-      (!o.block || !block || String(o.block).trim().toLowerCase()===String(block).trim().toLowerCase()) &&
+      (!o.block || !block || String(block).trim().toLowerCase().includes(String(o.block).trim().toLowerCase()) || String(o.block).trim().toLowerCase().includes(String(block).trim().toLowerCase())) &&
       (!o.program || !program || String(o.program).trim().toLowerCase()===String(program).trim().toLowerCase()) &&
       String(o.rotation_name).trim().toLowerCase()===String(name).trim().toLowerCase()
     );
