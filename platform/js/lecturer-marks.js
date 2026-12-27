@@ -13,11 +13,50 @@
 let me_currentMarks = [];
 let me_currentBlock = '';
 let me_currentUnit = '';
-let me_currentYear = '2025';
+let me_currentYear = '';
 let me_currentProgram = '';
 let me_currentAssessmentType = 'full';
 let me_approvalStatus = 'draft';
 let me_currentLecturer = null;
+async function initializeLecturerMarksYearOptions() {
+    const select = document.getElementById('me_year_select');
+    if (!select) return;
+    const currentYear = String(new Date().getFullYear());
+    const institutionId = String(
+        window.CampusInstitutionAdmin?.institutionId ||
+        window.currentInstitutionId ||
+        window.institutionId ||
+        window.currentUser?.institution_id ||
+        ''
+    ).trim();
+    const db = getSupabase();
+    const selectedBeforeRefresh = String(select.value || '').trim();
+    const years = new Set([currentYear]);
+    if (db && institutionId) {
+        try {
+            const {data,error}=await db.from('student_marks').select('academic_year')
+                .eq('institution_id',institutionId).not('academic_year','is',null).limit(5000);
+            if(error) throw error;
+            (data||[]).forEach(row=>{
+                const year=String(row.academic_year||'').trim();
+                if(/^\\d{4}$/.test(year)) years.add(year);
+            });
+        } catch(error) {
+            console.error('[Lecturer Marks] Could not load marks years:',error);
+        }
+    }
+    const ordered=[...years].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+    select.replaceChildren();
+    const placeholder=document.createElement('option');
+    placeholder.value='';placeholder.textContent='Select marks year';select.appendChild(placeholder);
+    ordered.forEach(year=>{const option=document.createElement('option');option.value=year;option.textContent=year;select.appendChild(option);});
+    const nextYear=ordered.includes(selectedBeforeRefresh)?selectedBeforeRefresh:currentYear;
+    select.value=nextYear;me_currentYear=nextYear;
+}
+window.addEventListener('campus:institution-context-ready',()=>initializeLecturerMarksYearOptions().catch(e=>console.error('[Lecturer Marks] Year initialization failed:',e)));
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>initializeLecturerMarksYearOptions().catch(e=>console.error('[Lecturer Marks] Year initialization failed:',e)),{once:true});
+else initializeLecturerMarksYearOptions().catch(e=>console.error('[Lecturer Marks] Year initialization failed:',e));
+
 let me_columnSettings = { columns: [] };
 let me_assignedUnits = [];
 let _loadingActive = false;
@@ -1142,7 +1181,7 @@ async function loadAdminColumnSettings(block, unit) {
         const supabase = getSupabase();
         if (!supabase) return;
         
-        const year = document.getElementById('me_year_select')?.value || '2025';
+        const year = document.getElementById('me_year_select')?.value || me_currentYear || '';
         
         const { data, error } = await supabase
             .from('column_settings')
