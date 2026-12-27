@@ -8,7 +8,13 @@
   const profile = () => window.currentUserProfile || window.db?.currentUserProfile || window.app?.user || {};
   const uid = () => window.currentUserId || window.db?.currentUserId || profile().user_id || profile().id;
   const tenant = () => window.CURRENT_INSTITUTION_ID || profile().institution_id;
-  const notice = (msg, type='info') => window.Swal?.fire ? window.Swal.fire({icon:type,text:msg}) : window.alert(msg);
+  const notice = (msg, type='info') => {
+    if (window.Swal?.fire) return window.Swal.fire({icon:type,text:msg,confirmButtonText:'OK'});
+    let host=$('cportfolio-notice');
+    if(!host){host=document.createElement('div');host.id='cportfolio-notice';host.setAttribute('role','status');host.setAttribute('aria-live','polite');host.style.cssText='position:fixed;z-index:100001;left:16px;right:16px;bottom:18px;max-width:620px;margin:auto;padding:14px 16px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#17324d;box-shadow:0 12px 35px rgba(15,23,42,.2);font:600 14px system-ui';document.body.append(host);}
+    host.textContent=msg;host.style.borderColor=type==='error'||type==='warning'?'#fca5a5':'#7dd3fc';host.hidden=false;
+    clearTimeout(host._hideTimer);host._hideTimer=setTimeout(()=>{host.hidden=true;},6500);
+  };
   const date = v => v ? new Date(v+'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}) : '—';
   const today = () => new Date().toISOString().slice(0,10);
 
@@ -18,11 +24,13 @@
   function objectivesFor(placementId) {
     const p=state.placements.find(x=>String(x.id)===String(placementId));
     if(!p)return [];
-    const name=p.rotation_name||p.department||'Clinical rotation', prof=profile();
+    const name=p.rotation_name||p.department||'Clinical rotation', prof=profile(), student=state.student||{};
+    const program=prof.program||prof.course||student.course||'';
+    const block=prof.block||prof.current_block||prof.current_semester||student.current_block||student.current_semester||'';
     return state.objectives.filter(o =>
-      (!o.block || !prof.block || String(o.block).toLowerCase()===String(prof.block).toLowerCase()) &&
-      (!o.program || !prof.program || String(o.program).toLowerCase()===String(prof.program).toLowerCase()) &&
-      String(o.rotation_name).toLowerCase()===String(name).toLowerCase()
+      (!o.block || !block || String(o.block).trim().toLowerCase()===String(block).trim().toLowerCase()) &&
+      (!o.program || !program || String(o.program).trim().toLowerCase()===String(program).trim().toLowerCase()) &&
+      String(o.rotation_name).trim().toLowerCase()===String(name).trim().toLowerCase()
     );
   }
   function ensureDialog() {
@@ -119,7 +127,10 @@
     if(!sb||!id||!institution||state.busy)return;
     const data=new FormData(form),placement=state.placements.find(p=>String(p.id)===String(data.get('placement_id'))),objective=state.objectives.find(o=>o.id===data.get('objective_id'));
     if(!placement)return notice('Select one of your assigned clinical rotations.','warning');
-    const payload={institution_id:institution,student_id:id,placement_id:null,institution_placement_id:placement.id,objective_id:objective?.id||null,rotation_name:placement.rotation_name||placement.department||'Clinical rotation',entry_date:data.get('entry_date'),procedure_name:String(data.get('procedure_name')||'').trim(),clinical_area:String(data.get('clinical_area')||'').trim()||null,reflection:String(data.get('reflection')||'').trim()||null,evidence_url:String(data.get('evidence_url')||'').trim()||null,nck_form:objective?.nck_form||'XY_FORMS',nck_area:objective?.nck_area||null,status:'submitted'};
+    const entryDate=String(data.get('entry_date')||'');
+    if(placement.start_date&&entryDate<placement.start_date||placement.end_date&&entryDate>placement.end_date)return notice('Choose a clinical date within the assigned placement dates.','warning');
+    if(objective&&!objectivesFor(placement.id).some(o=>o.id===objective.id))return notice('Choose an objective published for this assigned rotation.','warning');
+    const payload={institution_id:institution,student_id:id,placement_id:null,institution_placement_id:placement.id,objective_id:objective?.id||null,rotation_name:placement.rotation_name||placement.department||'Clinical rotation',entry_date:entryDate,procedure_name:String(data.get('procedure_name')||'').trim(),clinical_area:String(data.get('clinical_area')||'').trim()||null,reflection:String(data.get('reflection')||'').trim()||null,evidence_url:String(data.get('evidence_url')||'').trim()||null,nck_form:objective?.nck_form||'XY_FORMS',nck_area:objective?.nck_area||null,status:'submitted'};
     if(!payload.procedure_name)return notice('Enter the procedure or clinical activity first.','warning');
     const submit=form.querySelector('[type="submit"]');state.busy=true;if(submit){submit.disabled=true;submit.textContent='Saving…';}
     let saved=false;
