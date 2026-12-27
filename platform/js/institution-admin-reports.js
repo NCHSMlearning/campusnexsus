@@ -203,12 +203,28 @@ window.loadInstitutionAcademicFilterOptions = async function() {
     const programs = programResult.data || [];
     const intakes = intakeResult.data || [];
     if (yearSelect) {
-        const years = [...new Set((marksYearResult.data || []).map(row=>String(row.academic_year||'').trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
-        const choices = [...new Set((marksYearResult.data || []).map(row=>String(row.academic_year||'').trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+        // Show the actual number of saved mark rows beside each year so admins
+        // can distinguish a genuinely populated year from a year with only a stray record.
+        const yearCounts = new Map();
+        (marksYearResult.data || []).forEach(row => {
+            const value = String(row.academic_year || '').trim();
+            if (value) yearCounts.set(value, (yearCounts.get(value) || 0) + 1);
+        });
+        const choices = [...yearCounts.keys()].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
         yearSelect.replaceChildren();
-        const allMarksYears=document.createElement('option');allMarksYears.value='all';allMarksYears.textContent='All marks years';yearSelect.append(allMarksYears);
-        choices.forEach(value=>{const option=document.createElement('option');option.value=value;option.textContent=value;yearSelect.append(option);});
-        yearSelect.value=choices.includes(selectedYear)?selectedYear:'all';
+        const allMarksYears=document.createElement('option');
+        allMarksYears.value='all';
+        allMarksYears.textContent='All marks years (' + [...yearCounts.values()].reduce((sum,count)=>sum+count,0) + ' records)';
+        yearSelect.append(allMarksYears);
+        choices.forEach(value=>{
+            const count=yearCounts.get(value);
+            const option=document.createElement('option');
+            option.value=value;
+            option.textContent=value + ' · ' + count + (count===1?' record':' records');
+            yearSelect.append(option);
+        });
+        // Keep a valid deliberate selection; otherwise default to the newest year with marks.
+        yearSelect.value=choices.includes(selectedYear)?selectedYear:(choices[0]||'all');
     }
     const selectedProgramRow=programs.find(p=>p.program_code===selectedProgram);
     let unitQuery=client.from('units_catalog').select('program,unit_name,unit_code,block,year')
