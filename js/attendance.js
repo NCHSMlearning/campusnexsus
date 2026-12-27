@@ -2263,14 +2263,45 @@
     // 🚀 INIT
     // ============================================
 
+    async function waitForAuthenticatedPortalBoot(timeoutMs = 25000) {
+        if (window.currentUserId && (window.currentUserProfile || window.db?.currentUserProfile)) return true;
+        if (window.app?.isInitialized && window.currentUserId) return true;
+        return await new Promise(resolve => {
+            let settled = false;
+            const finish = value => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                document.removeEventListener('appReady', onReady);
+                window.removeEventListener('appReady', onReady);
+                resolve(value);
+            };
+            const onReady = () => finish(!!(window.currentUserId && (window.currentUserProfile || window.db?.currentUserProfile)));
+            const timer = setTimeout(() => finish(!!(window.currentUserId && (window.currentUserProfile || window.db?.currentUserProfile))), timeoutMs);
+            document.addEventListener('appReady', onReady, { once: true });
+            window.addEventListener('appReady', onReady, { once: true });
+            // Close the race if auth completed between the first check and listener registration.
+            onReady();
+        });
+    }
+
     async function init() {
         console.log('🚀 Initializing ULTRA-ACCURATE attendance system...');
+
+        // Attendance is a dependent student feature. Do not announce that the
+        // service is ready or show a false "Please log in" warning while the
+        // authoritative student portal is still restoring its secure session.
+        const portalAuthenticated = await waitForAuthenticatedPortalBoot();
+        if (!portalAuthenticated) {
+            console.warn('[Attendance] Deferred: authenticated student portal context is not ready.');
+            return;
+        }
 
         const studentInfo = await waitForProfile(MAX_PROFILE_ATTEMPTS);
 
         if (!studentInfo || !studentInfo.user_id) {
-            console.warn('⚠️ No student logged in. Please log in first.');
-            showToast('Please log in to check in', 'warning', 5000);
+            console.warn('[Attendance] Authenticated portal is ready but student profile is unavailable.');
+            return;
         } else {
             console.log('👤 Student logged in:', studentInfo.full_name);
             updateStudentInfoBadge(studentInfo.block, studentInfo.intake_year, studentInfo.admission_number || studentInfo.student_id || 'N/A', studentInfo.year_of_study, studentInfo.academic_period_type);
