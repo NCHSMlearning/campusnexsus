@@ -4312,7 +4312,33 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
       #hub-timetable .tt-next-action{width:100%}
       #hub-timetable .tt-schedule{padding:12px}
     }
-  </style>
+  
+    /* Desktop timetable width recovery: keep the selected SPA panel in the full main column. */
+    html body #main-content{min-width:0!important;box-sizing:border-box!important}
+    html body #main-content>#hub-timetable,
+    html body #main-content.main>#hub-timetable{
+      display:block!important;position:relative!important;float:none!important;
+      width:100%!important;min-width:0!important;max-width:100%!important;
+      flex:0 0 100%!important;align-self:stretch!important;
+      margin-left:0!important;margin-right:0!important;
+      box-sizing:border-box!important;overflow-x:hidden!important;
+    }
+    html body #hub-timetable>.tt-hero,
+    html body #hub-timetable>.tt-stats,
+    html body #hub-timetable>.tt-weekbar,
+    html body #hub-timetable>.tt-next,
+    html body #hub-timetable>.tt-schedule,
+    html body #hub-timetable>.tt-state{
+      width:100%!important;min-width:0!important;max-width:100%!important;
+      box-sizing:border-box!important;
+    }
+    html body #hub-timetable .tt-hero-copy{min-width:0!important}
+    html body #hub-timetable .tt-schedule{display:block!important}
+    @media(min-width:1024px){
+      html body #main-content.main>#hub-timetable{padding:20px 24px 32px!important}
+      html body #hub-timetable .tt-stats{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+    }
+</style>
 
 <style id="cn-student-timetable-global-institution-theme-v1">
 html body #hub-timetable{
