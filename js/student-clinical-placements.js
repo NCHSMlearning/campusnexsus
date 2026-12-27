@@ -29,8 +29,22 @@
     return Number.isNaN(d.getTime()) ? esc(value) : d.toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' });
   }
   function notify(message, type) {
-    if (window.Swal && window.Swal.fire) window.Swal.fire({ icon: type || 'info', text: message });
-    else window.alert(message);
+    if (window.Swal && window.Swal.fire) {
+      window.Swal.fire({ icon: type || 'info', text: message });
+      return;
+    }
+    const mount = $('clinical-placement-root');
+    if (!mount) return;
+    let note = $('cp-inline-notice');
+    if (!note) {
+      note = document.createElement('div');
+      note.id = 'cp-inline-notice';
+      note.setAttribute('role', 'status');
+      note.setAttribute('aria-live', 'polite');
+      note.style.cssText = 'padding:12px 14px;margin:12px 0;border-radius:12px;background:#eef6ff;color:#17324a;border:1px solid #c8dced';
+      mount.prepend(note);
+    }
+    note.textContent = message;
   }
   function statusPill(value) {
     const s = String(value || 'pending').toLowerCase();
@@ -300,27 +314,43 @@
     } finally { state.busy = false; render(); }
   }
   async function load() {
-        if (window.waitForStudentPortalContext) await window.waitForStudentPortalContext();
-    const sb = client(), id = userId();
-    if (!sb || !id) return renderError('Your authenticated student session is not ready. Please reopen this tab after the portal finishes loading.');
+    if (window.waitForStudentPortalContext) await window.waitForStudentPortalContext();
+    const sb = client(), authUserId = userId();
+    const institutionId = window.CURRENT_INSTITUTION_ID || profile().institution_id || window.currentUserProfile?.institution_id;
+    if (!sb || !authUserId || !institutionId) return renderError('Your authenticated student session or institution context is not ready. Please reopen this tab after the portal finishes loading.');
     try {
+      // The student portal authenticates with auth.users.id, but institutional
+      // clinical records reference students.id. Resolve that tenant-scoped link first.
+      const studentResult = await sb.from('students')
+        .select('id,user_id,institution_id,full_name,admission_number,course,intake_year,current_block,current_semester')
+        .eq('user_id', authUserId).eq('institution_id', institutionId).maybeSingle();
+      if (studentResult.error) throw studentResult.error;
+      if (!studentResult.data?.id) throw new Error('Your student record could not be matched to this institution. Contact the institution administrator.');
+      const student = studentResult.data;
+      state.student = student;
       const [ballots, placements, attendance] = await Promise.all([
         sb.from('clinical_rotation_ballots').select('*')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id).in('status', ['open','scheduled']).order('created_at', { ascending:false }).limit(20),
-        sb.from('clinical_placements').select('*').eq('student_id', id)
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id).order('start_date', { ascending:false }),
-        sb.from('clinical_hours_logs').select('id,student_id,clinical_area,clinical_shift,hours_completed,hours_required,log_date,verified,verified_by_name,notes').eq('student_id', id)
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id).is('deleted_at', null).order('log_date', { ascending:false }).limit(200)
+          .eq('institution_id', institutionId).in('status', ['open','scheduled']).order('created_at', { ascending:false }).limit(20),
+        sb.from('institution_clinical_placements').select('id,institution_id,student_id,student_name,admission_number,programme,intake_year,academic_year,academic_period,year_of_study,rotation_name,facility_name,department,supervisor_name,start_date,end_date,required_hours,status,notes,allocated_at')
+          .eq('student_id', student.id).eq('institution_id', institutionId).order('start_date', { ascending:false }),
+        sb.from('institution_clinical_logbooks').select('id,placement_id,student_id,log_date,facility_name,department,hours,activities,status,supervisor_name,supervisor_feedback,reviewed_at')
+          .eq('student_id', student.id).eq('institution_id', institutionId).order('log_date', { ascending:false }).limit(300)
       ]);
       const failed = [ballots, placements, attendance].find(r => r.error);
       if (failed) throw failed.error;
-      const p = profile();
-      const program = String(p.program || p.course || '').toLowerCase();
-      const block = String(p.block || p.current_block || '').toLowerCase();
+      const p = Object.assign({}, profile(), student);
+      const program = String(student.course || p.program || '').trim().toLowerCase();
+      const block = String(student.current_block || student.current_semester || p.block || '').trim().toLowerCase();
       state.placements = placements.data || [];
-      state.attendance = (attendance.data || []).map(a => Object.assign({}, a, { shift_date: a.log_date, department: a.clinical_area, hours: a.hours_completed, status: a.verified ? 'verified' : 'pending' }));
+      state.attendance = (attendance.data || []).map(a => Object.assign({}, a, {
+        shift_date: a.log_date,
+        department: a.department,
+        hours: a.hours,
+        status: String(a.status || '').toLowerCase() === 'approved' ? 'verified' : a.status,
+        notes: a.supervisor_feedback || a.activities || ''
+      }));
       state.ballot = (ballots.data || []).find(b => {
-        const bp = String(b.program || '').toLowerCase(), bb = String(b.block || '').toLowerCase();
+        const bp = String(b.program || '').trim().toLowerCase(), bb = String(b.block || '').trim().toLowerCase();
         return (!bp || !program || bp === program) && (!bb || !block || bb === block);
       }) || null;
       state.preference = null;
