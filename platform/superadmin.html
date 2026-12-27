@@ -8,11 +8,11 @@
     <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v4"></script>
     <script src="code-protection.js?v=20261209-loadfix1" defer></script> 
     <link rel="icon" type="image/png" href="../images/logo-icon.png?v=20261121" sizes="any">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" defer></script>
     <!-- Supabase Auth native TOTP MFA is used; no otplib browser bundle required. -->
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/main.min.css">
+    <!-- FullCalendar v6 injects its own styles; no separate CSS file is required. -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261227-global-type-v1">
@@ -15188,9 +15188,9 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 
 <!-- EXTERNAL DEPENDENCIES                        -->
 <!-- ============================================ -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/6.1.11/index.global.min.js"></script>
 
 <!-- ============================================ -->
 <!-- GLOBAL HELPER FUNCTIONS - FOR ENTRY CONTROL  -->
@@ -15454,7 +15454,7 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 <script src="./js/superadmin-exams.js"></script>
 
 <!-- 4. SUPER ADMIN MARKS ENTRY MODULE -->
-<script src="./js/superadmin-marks-entry.js?v=20261226-save-progress-v1"></script>
+<script src="./js/superadmin-marks-entry.js?v=20261228-syntax-fix-v1"></script>
 <script src="./js/superadmin-mobile-tables.js?v=20261204-mobile-v3" defer></script>
 
 <!-- 4. PUBLISHED MARKS MODULE - TVET & Nursing Compatible -->
