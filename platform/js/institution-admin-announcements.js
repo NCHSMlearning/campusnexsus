@@ -77,21 +77,15 @@
     if ($('cnAnnouncementRecipientHint')) $('cnAnnouncementRecipientHint').textContent = count === 1 ? 'active student matches this audience' : 'active students match this audience';
   }
   async function resolveContext() {
-    sb = client();
-    if (!sb?.auth?.getUser || !sb?.from) throw new Error('Secure database session is unavailable. Please sign in again.');
-    const auth = await sb.auth.getUser();
-    if (auth.error || !auth.data?.user) throw new Error('Your session could not be verified. Please sign in again.');
-    user = auth.data.user;
-    institutionId = window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || window.currentUserProfile?.institution_id;
-    if (!institutionId) {
-      const profile = await sb.from('consolidated_user_profiles_table').select('institution_id,role').eq('user_id',user.id).maybeSingle();
-      if (profile.error) throw profile.error;
-      institutionId = profile.data?.institution_id;
-      if (!institutionId) throw new Error('Your account is not linked to an institution.');
+    const context = window.CampusInstitutionAdmin;
+    if (!context?.db || !context?.institutionId || !context?.user?.id) {
+      throw new Error('Institution workspace is still verifying your access. Please wait a moment and try again.');
     }
-    const profile = await sb.from('consolidated_user_profiles_table').select('role').eq('user_id',user.id).eq('institution_id',institutionId).maybeSingle();
-    if (profile.error) throw profile.error;
-    if (!['institution_admin','admin','administrator','hod','head_of_department','superadmin','super_admin'].includes(norm(profile.data?.role).replace(/ /g,'_'))) {
+    sb = context.db;
+    user = context.user;
+    institutionId = context.institutionId;
+    const role = norm(context.profile?.role).replace(/ /g,'_');
+    if (!['institution_admin','admin','hod','head_of_department','nursing_hod','tvet_hod'].includes(role)) {
       throw new Error('Announcement publishing is restricted to authorised institutional administrators.');
     }
   }
@@ -227,9 +221,10 @@
       if(editButton) edit(editButton.dataset.annEdit);
       if(archiveButton) archive(archiveButton.dataset.annArchive);
     });
-    document.querySelectorAll('#mainNav [data-tab="announcements"]').forEach(link=>link.addEventListener('click',()=>window.setTimeout(open,0)));
+    document.querySelectorAll('#iaNav [data-view="announcements"]').forEach(link=>link.addEventListener('click',()=>window.setTimeout(open,0)));
     syncTargetFields();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',bind,{once:true}); else bind();
+  window.addEventListener('campus:institution-context-ready',()=>{if(location.hash==='#announcements')open();});
   window.CampusNexusAnnouncements = {open,refresh:open};
 })();
