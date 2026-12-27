@@ -363,7 +363,7 @@
         (capacityResult.data || []).forEach(row => { state.capacity[row.department] = row; });
         updateWheelAvailability();
         const pref = await sb.from('clinical_rotation_preferences').select('*').eq('ballot_id', state.ballot.id)
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id).eq('student_id', id).maybeSingle();
+            .eq('institution_id', institutionId).eq('student_id', authUserId).maybeSingle();
         if (pref.error) throw pref.error;
         state.preference = pref.data;
       }
