@@ -149,6 +149,16 @@
       const payload = result.data || {};
       const clearance = payload.clearance || null;
       const documents = Array.isArray(payload.documents) ? payload.documents : [];
+      // The readiness function was defined but never called during page initialization.
+      try {
+        await loadSmartProgress(sb, p, institutionId, userId, clearance);
+      } catch (progressError) {
+        console.error('[Student Graduation Documents] Readiness calculation failed:', progressError);
+        setText('studentDocsSmartPercent', '—');
+        setText('studentDocsSmartStage', 'Readiness could not be calculated. ' + (progressError?.message || 'Please refresh.'));
+        const progressHost = byId('studentDocsSmartItems');
+        if (progressHost) progressHost.innerHTML = '<div class="student-docs-loading">We could not calculate your academic readiness from the available records. Your official clearance remains unchanged. Please refresh or contact your institution.</div>';
+      }
 
       const completed = clearance?.academic_completion === true;
       const statuses = clearance ? [
