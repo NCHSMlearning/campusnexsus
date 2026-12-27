@@ -87,7 +87,7 @@
     if(!records.length)await window.loadStudentBirthdays();
     const ids=records.map(p=>p.user_id).filter(Boolean);
     if(!ids.length){notify('There are no eligible student birthdays today.');return;}
-    if(!window.confirm('Send personalized birthday wishes to '+ids.length+' student(s) today?'))return;
+    if(!(await window.CNDialogs?.confirm({title:'Send birthday wishes?',message:'Send personalized birthday wishes to '+ids.length+' student(s) today?',confirmLabel:'Send '+ids.length+' emails'})))return;
     const original=button?.innerHTML;
     if(button){button.disabled=true;button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Sending…';}
     try{
