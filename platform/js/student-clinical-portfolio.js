@@ -82,8 +82,17 @@
     $('clinical-rotation-count').textContent=rotations;
     $('clinical-procedure-count').textContent=state.entries.length;
     $('clinical-verified-count').textContent=verified;
-    $('clinical-progress').textContent=objectives?Math.round(achieved/objectives*100)+'%':'—';
-    if(!rotations){host.innerHTML='<div class="cportfolio-empty">No clinical rotations have been assigned to your student account yet. Your rotation sections will appear here once the placement is published.</div>';return;}
+    $('clinical-progress').textContent=rotations?(objectives?Math.round(achieved/objectives*100)+'%':'Not started'):'—';
+    const addButton=$('clinical-add-entry');
+    if(addButton){
+      addButton.disabled=!rotations;
+      addButton.setAttribute('aria-disabled',String(!rotations));
+      addButton.title=rotations?'Record a clinical activity in an assigned rotation':'No clinical rotation has been assigned yet';
+      addButton.innerHTML=rotations?'<i class="fas fa-plus"></i> Add Clinical Entry':'<i class="fas fa-lock"></i> Awaiting Rotation';
+      addButton.style.opacity=rotations?'1':'.65';
+      addButton.style.cursor=rotations?'pointer':'not-allowed';
+    }
+    if(!rotations){host.innerHTML='<div class="cportfolio-empty"><strong>No clinical rotations assigned yet.</strong><br>Your clinical coordinator must assign and publish a rotation before you can record procedures or view rotation objectives. Contact your institution\'s clinical coordinator if you believe an assignment is missing.</div>';return;}
     host.innerHTML=state.placements.map((p,i)=>{
       const name=p.rotation_name||p.department||'Clinical rotation',facility=p.facility_name||'Facility pending';
       const relevant=objectivesFor(p.id),logs=state.entries.filter(e=>e.institution_placement_id===p.id||(e.rotation_name===name&&!e.institution_placement_id));
@@ -150,7 +159,7 @@
   function boot() {
     if(!$('clinical-portfolio'))return;
     $('clinical-search')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.cportfolio-rotation').forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q));});
-    $('clinical-add-entry')?.addEventListener('click',()=>openDialog());
+    $('clinical-add-entry')?.addEventListener('click',()=>{if(!state.placements.length){notice('No clinical rotation has been assigned to your account yet. Contact your clinical coordinator.','info');return;}openDialog();});
     document.querySelectorAll('[data-tab="clinical-portfolio"]').forEach(a=>a.addEventListener('click',()=>setTimeout(load,150)));
     ensureDialog();load();
   }
