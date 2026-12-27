@@ -222,6 +222,7 @@
       if(archiveButton) archive(archiveButton.dataset.annArchive);
     });
     document.querySelectorAll('#iaNav [data-view="announcements"]').forEach(link=>link.addEventListener('click',()=>window.setTimeout(open,0)));
+    if (location.hash === '#announcements' && window.CampusInstitutionAdmin) window.setTimeout(open,0);
     syncTargetFields();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',bind,{once:true}); else bind();
