@@ -19438,3 +19438,33 @@ html body #dashboard .quick-actions-card .nchsm-action-grid>.action-teal{backgro
   html body #dashboard .quick-actions-card .nchsm-action-grid>.nchsm-action>span{font-size:10px!important}
 }
 </style>
+
+<style id="cn-student-all-tabs-bottom-clearance-v1">
+/* Keep fixed mobile navigation from covering the final card in any portal tab. */
+@media (pointer:coarse) and (max-width:1400px){
+  html.cn-touch-device-layout-v2 body #main-content.main{
+    box-sizing:border-box!important;
+    padding-bottom:calc(190px + env(safe-area-inset-bottom))!important;
+    scroll-padding-bottom:calc(190px + env(safe-area-inset-bottom))!important;
+  }
+  html.cn-touch-device-layout-v2 body #main-content.main>.tab-content,
+  html.cn-touch-device-layout-v2 body #main-content.main>.tab-content.active{
+    box-sizing:border-box!important;
+    padding-bottom:calc(175px + env(safe-area-inset-bottom))!important;
+    scroll-margin-bottom:calc(175px + env(safe-area-inset-bottom))!important;
+  }
+  html.cn-touch-device-layout-v2 body #dashboard .nchsm-courses-full-grid{
+    padding-bottom:calc(24px + env(safe-area-inset-bottom))!important;
+    margin-bottom:0!important;
+  }
+  html.cn-touch-device-layout-v2 body #dashboard .nchsm-courses-full-grid .course-row{
+    min-height:72px!important;
+    padding:9px 11px!important;
+    column-gap:9px!important;
+    border-radius:15px!important;
+  }
+  html.cn-touch-device-layout-v2 body #cn-student-bottom-nav{
+    z-index:10050!important;
+  }
+}
+</style>
