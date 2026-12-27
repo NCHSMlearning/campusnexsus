@@ -279,8 +279,8 @@
         "#dashboard .nchsm-announcement strong{color:"+primary+"!important}"+
         "#dashboard .nchsm-card-head{border-color:color-mix(in srgb,"+primary+" 14%,white)!important}"+
         "#dashboard .nchsm-view-btn{color:"+primary+"!important}";
-      setText(".nchsm-hero-tagline", name + " • Student Portal");
-      setText(".nchsm-hero-message", name + " • Shaping Future Healthcare Professionals");
+      setText(".nchsm-hero-tagline", "Better Healthcare Through Competence 🎓");
+      setText(".nchsm-hero-message", "Shaping Future Healthcare Professionals");
       setText(".nchsm-hero-script", "Knowledge • Skills • Competence");
     }
 
