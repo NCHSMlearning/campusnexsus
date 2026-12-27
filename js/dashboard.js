@@ -2287,8 +2287,8 @@ class DashboardModule {
                 .eq('is_active', true)
                 .in('status', ['published','scheduled'])
                 .or('publish_at.is.null,publish_at.lte.' + now)
-                .order('published_at', { ascending: false, nullsFirst: false })
                 .order('created_at', { ascending: false })
+                .order('published_at', { ascending: false, nullsFirst: false })
                 .limit(100);
             if (error) throw error;
 
