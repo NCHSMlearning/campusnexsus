@@ -197,7 +197,7 @@
   const items=rows.map(card=>({question_id:card.dataset.manualQuestion,marks:Number(card.querySelector("[data-manual-marks]")?.value),feedback:card.querySelector("[data-manual-feedback]")?.value||""}));
   for(let i=0;i<items.length;i++){
    const max=Number(rows[i].querySelector("[data-manual-marks]")?.max);
-   if(!Number.isInteger(items[i].marks)||items[i].marks<0||items[i].marks>max){notify("Enter a whole-number mark between 0 and the maximum for every question.","error");rows[i].querySelector("[data-manual-marks]")?.focus();return;}
+   if(!rows[i].querySelector("[data-manual-marks]")?.value?.trim()||!Number.isInteger(items[i].marks)||items[i].marks<0||items[i].marks>max){notify("Enter a whole-number mark between 0 and the maximum for every question. Blank marks are not accepted.","error");rows[i].querySelector("[data-manual-marks]")?.focus();return;}
   }
   if(!confirm("Save "+items.length+" manually awarded question marks? This will record official lecturer marks. Examination result approval and publication remain separate."))return;
   busy=true;button.disabled=true;const original=button.innerHTML;button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Saving marks…';
