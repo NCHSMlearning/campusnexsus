@@ -161,7 +161,7 @@
       sidebar.classList.remove('active', 'cn-app-open');
       document.body.classList.remove('nchsm-nav-open');
     }
-    var isMobile = function () { return window.matchMedia('(max-width: 1023px)').matches; };
+    var isMobile = function () { return window.matchMedia('(max-width: 1023px), (pointer: coarse)').matches; };
     var sidebarOriginalParent = sidebar.parentNode;
     var sidebarPlaceholder = document.createComment('Campus Nexus student sidebar position');
     sidebarOriginalParent.insertBefore(sidebarPlaceholder, sidebar);
