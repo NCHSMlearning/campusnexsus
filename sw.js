@@ -23,7 +23,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME && key.startsWith('campusnexus-')).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -211,7 +211,7 @@ self.addEventListener('fetch', event => {
         .then(response => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+            event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(error => console.warn('CampusNexus navigation cache write skipped:', error)));
           }
           return response;
         })
@@ -225,7 +225,7 @@ self.addEventListener('fetch', event => {
       caches.match(request).then(cached => cached || fetch(request).then(response => {
         if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(error => console.warn('CampusNexus asset cache write skipped:', error)));
         }
         return response;
       }))
