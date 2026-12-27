@@ -61,6 +61,17 @@
     }).join('');
   }
 
+  function renderChecklist(items,host){
+    const academic=items.filter(x=>x.group==='Academic units'),other=items.filter(x=>x.group!=='Academic units');
+    const completed=academic.filter(x=>x.ok).length,pending=academic.length-completed;
+    const filter=host.dataset.unitFilter||'all',expanded=host.dataset.unitsExpanded==='true';
+    const visible=academic.filter(x=>filter==='done'?x.ok:filter==='todo'?!x.ok:true),shown=expanded?visible:visible.slice(0,6);
+    const cards=shown.map(x=>'<article style="display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid '+(x.ok?'#cdebdc':'#e3eaf1')+';border-radius:10px;background:'+(x.ok?'#f3fbf6':'#fff')+'"><span style="flex:0 0 24px;height:24px;display:grid;place-items:center;border-radius:50%;background:'+(x.ok?'#dcf5e7':'#edf2f7')+';color:'+(x.ok?'#087443':'#64748b')+';font-weight:800">'+(x.ok?'✓':'•')+'</span><div style="min-width:0;flex:1"><strong style="display:block;font-size:12px;color:#173b5e">'+escapeHtml(x.label)+'</strong><small style="display:block;color:#64748b;margin-top:4px">'+escapeHtml(x.detail)+'</small></div><span style="font-size:10px;font-weight:700;color:'+(x.ok?'#087443':'#a15a00')+'">'+(x.ok?'DONE':'TO DO')+'</span></article>').join('');
+    const section=academic.length?'<section style="grid-column:1/-1;border:1px solid #dce7f1;border-radius:14px;padding:12px;background:#f8fbfe"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><strong style="color:#173b5e;font-size:14px">Your programme units</strong><small style="display:block;color:#64748b;margin-top:3px">'+completed+' passed · '+pending+' remaining · '+academic.length+' curriculum units</small></div><b style="color:#0c668b">'+Math.round(completed/academic.length*100)+'%</b></div><div style="height:7px;background:#e5edf4;border-radius:8px;overflow:hidden;margin:10px 0 12px"><div style="height:100%;width:'+Math.round(completed/academic.length*100)+'%;background:linear-gradient(90deg,#0c668b,#13a67a)"></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+[['all','All ('+academic.length+')'],['done','Completed ('+completed+')'],['todo','To do ('+pending+')']].map(([v,t])=>'<button type="button" data-unit-filter="'+v+'" aria-pressed="'+(filter===v)+'" style="border:1px solid '+(filter===v?'#0c668b':'#d5e0ea')+';background:'+(filter===v?'#e7f5fb':'#fff')+';color:'+(filter===v?'#075477':'#526579')+';border-radius:18px;padding:7px 11px;font-size:11px;font-weight:700">'+t+'</button>').join('')+'</div><div style="display:grid;gap:7px">'+(cards||'<p style="font-size:12px;color:#64748b">'+(filter==='done'?'No completed units yet.':filter==='todo'?'No outstanding units.':'No units found.')+'</p>')+'</div>'+(visible.length>6?'<button type="button" data-unit-expand="true" style="width:100%;margin-top:10px;padding:10px;border:1px solid #cbd9e6;border-radius:10px;background:#fff;color:#0c668b;font-weight:700">'+(expanded?'Show fewer':'View all '+visible.length+' units')+'</button>':'')+'</section>':'';
+    const groups=new Map();other.forEach(x=>{if(!groups.has(x.group))groups.set(x.group,[]);groups.get(x.group).push(x);});
+    const rest=Array.from(groups.entries()).map(([name,rows],i)=>'<details '+(i===0?'open':'')+' style="grid-column:1/-1;border:1px solid #dce7f1;border-radius:12px;background:#fff"><summary style="padding:12px;cursor:pointer;color:#173b5e;font-weight:700;font-size:13px">'+escapeHtml(name)+' · '+rows.filter(x=>x.ok).length+'/'+rows.length+' complete</summary><div style="display:grid;gap:7px;padding:0 10px 10px">'+rows.map(x=>'<div style="border:1px solid #e3eaf1;border-radius:9px;padding:9px"><strong style="font-size:12px;color:#173b5e">'+escapeHtml(x.label)+'</strong><small style="display:block;color:#64748b;margin-top:4px">'+escapeHtml(x.detail)+'</small></div>').join('')+'</div></details>').join('');
+    host.innerHTML=section+rest;
+  }
   async function loadSmartProgress(sb, p, institutionId, userId, clearance) {
     const host=byId('studentDocsSmartItems');
     const put=(group,label,ok,detail,unknown)=>items.push({group,label,ok:!!ok,detail:detail||'',unknown:!!unknown});
@@ -91,7 +102,7 @@
       const m=marks.find(x=>x.published===true&&(!x.approval_status||['approved','published'].includes(norm(x.approval_status)))&&norm(x.subject_name)===norm(u.unit_name));
       const score=m?.final_score;
       const passed=!!reg&&['approved','registered','active','completed','passed'].includes(norm(reg.status))&&!!m&&((['pass','passed','competent','complete','completed'].includes(norm(m.final_status)))||(score!==null&&score!==undefined&&Number(score)>=threshold));
-      put('Academic · '+String(u.block||u.term||'Curriculum').trim(),u.unit_code?u.unit_code+' · '+u.unit_name:u.unit_name,passed,!reg?'Unit not registered':!m?'Result not released':passed?'Passed':'Published result below pass mark');
+      put('Academic units',u.unit_code?u.unit_code+' · '+u.unit_name:u.unit_name,passed,!reg?'Not registered':!m?'Result awaiting release':passed?'Passed':'Published result below pass mark');
     });
     if(/krchn|nurs/i.test(program)){
       const xyCols=['MED1','MED2','MED3','MCH1','MCH2','MCH3','MAT1','MAT2','MAT3','PEAD1','PEAD2','SURG1','SURG2','SURG3','OPD','NBU1','NBU2','THEATRE','PSYCHIATRY','RURALS','DISTRICT','SPECIAL'];
@@ -125,19 +136,28 @@
     if(bar)bar.style.width=pct+'%';
     if(stage)stage.textContent=done+' of '+items.length+' mapped requirements complete · '+(items.some(x=>x.unknown)?'Some source requirements need institutional configuration':'Live academic and clearance review');
     if(host){
+      const academic=items.filter(x=>x.group==='Academic units');
+      const other=items.filter(x=>x.group!=='Academic units');
+      const completed=academic.filter(x=>x.ok).length;
+      const pending=academic.length-completed;
+      const currentFilter=host.dataset.unitFilter||'all';
+      const expanded=host.dataset.unitsExpanded==='true';
+      const visible=academic.filter(x=>currentFilter==='done'?x.ok:currentFilter==='todo'?!x.ok:true);
+      const shown=expanded?visible:visible.slice(0,6);
+      const unitCards=shown.map(x=>'<article style="display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid '+(x.ok?'#cdebdc':'#e3eaf1')+';border-radius:10px;background:'+(x.ok?'#f3fbf6':'#fff')+'"><span aria-hidden="true" style="flex:0 0 24px;height:24px;display:grid;place-items:center;border-radius:50%;background:'+(x.ok?'#dcf5e7':'#edf2f7')+';color:'+(x.ok?'#087443':'#64748b')+';font-weight:800">'+(x.ok?'✓':'•')+'</span><div style="min-width:0;flex:1"><strong style="display:block;font-size:12px;color:#173b5e;line-height:1.35">'+escapeHtml(x.label)+'</strong><small style="display:block;color:#64748b;margin-top:4px">'+escapeHtml(x.detail)+'</small></div><span style="font-size:10px;font-weight:700;color:'+(x.ok?'#087443':'#a15a00')+'">'+(x.ok?'DONE':'TO DO')+'</span></article>').join('');
+      const unitSection=academic.length?'<section style="grid-column:1/-1;border:1px solid #dce7f1;border-radius:14px;padding:12px;background:#f8fbfe"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><strong style="color:#173b5e;font-size:14px">Your programme units</strong><small style="display:block;color:#64748b;margin-top:3px">'+completed+' passed · '+pending+' remaining · '+academic.length+' curriculum units</small></div><span style="font-size:12px;font-weight:800;color:#0c668b">'+(academic.length?Math.round(completed/academic.length*100):0)+'%</span></div><div style="height:7px;background:#e5edf4;border-radius:8px;overflow:hidden;margin:10px 0 12px"><div style="height:100%;width:'+(academic.length?completed/academic.length*100:0)+'%;background:linear-gradient(90deg,#0c668b,#13a67a)"></div></div><div role="group" aria-label="Filter programme units" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+[['all','All units ('+academic.length+')'],['done','Completed ('+completed+')'],['todo','To do ('+pending+')']].map(([v,t])=>'<button type="button" data-unit-filter="'+v+'" aria-pressed="'+(currentFilter===v)+'" style="border:1px solid '+(currentFilter===v?'#0c668b':'#d5e0ea')+';background:'+(currentFilter===v?'#e7f5fb':'#fff')+';color:'+(currentFilter===v?'#075477':'#526579')+';border-radius:18px;padding:7px 11px;font-size:11px;font-weight:700">'+t+'</button>').join('')+'</div><div style="display:grid;gap:7px">'+(unitCards||'<p style="font-size:12px;color:#64748b;margin:4px 0">'+(currentFilter==='done'?'No completed units recorded yet.':currentFilter==='todo'?'Great work — no outstanding units in this list.':'No curriculum units found.')+'</p>')+'</div>'+(visible.length>6?'<button type="button" data-unit-expand="true" style="width:100%;margin-top:10px;padding:10px;border:1px solid #cbd9e6;border-radius:10px;background:#fff;color:#0c668b;font-weight:700;font-size:12px">'+(expanded?'Show fewer units':'View all '+visible.length+' units')+'</button>':'')+'</section>':'';
       const groups=new Map();
-      items.forEach(item=>{const key=item.group||'Other';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);});
-      host.innerHTML=Array.from(groups.entries()).map(([name,rows],index)=>{
-        const passed=rows.filter(x=>x.ok).length;
-        const academic=name.startsWith('Academic · ');
-        const heading=academic?name.replace('Academic · ','Academic · '):name;
-        return '<details class="student-graduation-check-group" '+(index===0?'open':'')+' style="grid-column:1/-1;border:1px solid #dce7f1;border-radius:12px;background:#fff;overflow:hidden">'+
-          '<summary style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;cursor:pointer;list-style:none;color:#173b5e;font-weight:700;font-size:13px">'+
-          '<span>'+escapeHtml(heading)+'</span><span style="white-space:nowrap;color:#64748b;font-size:11px;font-weight:600">'+passed+'/'+rows.length+' complete</span></summary>'+
-          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:7px;padding:0 10px 10px">'+
-          rows.map(x=>'<div style="border:1px solid '+(x.ok?'#cdebdc':'#e3eaf1')+';border-radius:9px;padding:9px;background:'+(x.ok?'#f4fbf7':'#fff')+'"><strong style="font-size:12px;color:#173b5e">'+(x.ok?'✓ ':'• ')+escapeHtml(x.label)+'</strong><small style="display:block;color:#64748b;margin-top:4px">'+escapeHtml(x.detail)+'</small></div>').join('')+
-          '</div></details>';
-      }).join('');
+      other.forEach(item=>{const key=item.group||'Other';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);});
+      const otherSections=Array.from(groups.entries()).map(([name,rows],index)=>'<details '+(index===0?'open':'')+' style="grid-column:1/-1;border:1px solid #dce7f1;border-radius:12px;background:#fff;overflow:hidden"><summary style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;cursor:pointer;color:#173b5e;font-weight:700;font-size:13px"><span>'+escapeHtml(name)+'</span><span style="white-space:nowrap;color:#64748b;font-size:11px">'+rows.filter(x=>x.ok).length+'/'+rows.length+' complete</span></summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:7px;padding:0 10px 10px">'+rows.map(x=>'<div style="border:1px solid '+(x.ok?'#cdebdc':'#e3eaf1')+';border-radius:9px;padding:9px;background:'+(x.ok?'#f4fbf7':'#fff')+'"><strong style="font-size:12px;color:#173b5e">'+(x.ok?'✓ ':'• ')+escapeHtml(x.label)+'</strong><small style="display:block;color:#64748b;margin-top:4px">'+escapeHtml(x.detail)+'</small></div>').join('')+'</div></details>').join('');
+      host.innerHTML=unitSection+otherSections;
+      if(host.dataset.unitControlsBound!=='true'){
+        host.dataset.unitControlsBound='true';
+        host.addEventListener('click',event=>{
+          const filter=event.target.closest('[data-unit-filter]'),expand=event.target.closest('[data-unit-expand]');
+          if(filter){host.dataset.unitFilter=filter.dataset.unitFilter;host.dataset.unitsExpanded='false';renderChecklist(items,host);}
+          else if(expand){host.dataset.unitsExpanded=host.dataset.unitsExpanded==='true'?'false':'true';renderChecklist(items,host);}
+        });
+      }
     }
   }
 
