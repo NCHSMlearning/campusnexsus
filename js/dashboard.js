@@ -2269,41 +2269,73 @@ class DashboardModule {
     
     async loadAnnouncement() {
         if (!this.userProfile || !this.sb) return;
-        
         try {
-            const userBlock = this.userProfile.block || 'Introductory';
-            const userIntake = this.userProfile.intake_year || new Date().getFullYear();
-            const userProgram = this.userProfile.program || 'Not assigned';
-            
-            const { data: announcements, error } = await this.sb
+            const profile = this.userProfile || {};
+            const institutionId = profile.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId;
+            if (!institutionId) throw new Error('Student institution could not be resolved.');
+            const program = String(profile.program || profile.department || '').trim();
+            const intake = String(profile.intake_year || '').trim();
+            const academicYear = String(profile.academic_year || profile.current_academic_year || profile.year_of_study || '').trim();
+            const semester = String(profile.current_semester || profile.semester || '').trim();
+            const academicPeriod = String(profile.current_block || profile.block || profile.current_term || profile.term || '').trim();
+            const now = new Date().toISOString();
+
+            const { data: rows, error } = await this.sb
                 .from('announcements')
-                .select('*')
-                .eq('institution_id', this.userProfile?.institution_id)
+                .select('id,title,message,content,program,target_block,intake_year,audience_scope,academic_year,semester,academic_period,priority,status,is_active,publish_at,published_at,created_at')
+                .eq('institution_id', institutionId)
                 .eq('is_active', true)
-                .eq('program', userProgram)
-                .eq('intake_year', userIntake)
-                .in('target_block', [userBlock, 'All', 'General'])
+                .eq('status', 'published')
+                .or('publish_at.is.null,publish_at.lte.' + now)
+                .order('published_at', { ascending: false, nullsFirst: false })
                 .order('created_at', { ascending: false })
-                .limit(1);
-            
+                .limit(100);
             if (error) throw error;
-            
+
+            const norm = value => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+            const matches = (rows || []).filter(item => {
+                const scope = norm(item.audience_scope || 'cohort');
+                if (scope === 'all_students') return true;
+                if (!program || norm(item.program) !== norm(program)) return false;
+                if (scope === 'programme') return true;
+                if (item.intake_year != null && intake && norm(item.intake_year) !== norm(intake)) return false;
+                if (item.academic_year && norm(item.academic_year) !== norm(academicYear)) return false;
+                if (item.semester && norm(item.semester) !== norm(semester)) return false;
+                const period = item.academic_period || item.target_block;
+                if (period && !['all','general'].includes(norm(period)) &&
+                    norm(period) !== norm(academicPeriod) && norm(period) !== norm(semester)) return false;
+                return true;
+            });
+            const announcement = matches[0] || null;
             if (this.elements.announcementText) {
-                if (announcements && announcements.length > 0) {
-                    this.elements.announcementText.textContent = announcements[0].message || announcements[0].content || 'No new announcements';
+                this.elements.announcementText.textContent = announcement
+                    ? (announcement.title ? announcement.title + ' — ' : '') + (announcement.message || announcement.content || 'Announcement')
+                    : 'No new announcements at this time.';
+                if (announcement) {
+                    this.elements.announcementText.dataset.announcementId = announcement.id;
+                    this.elements.announcementText.setAttribute('aria-label', 'Latest announcement: ' + (announcement.title || announcement.message || ''));
                 } else {
-                    this.elements.announcementText.textContent = 'No new announcements at this time.';
+                    delete this.elements.announcementText.dataset.announcementId;
                 }
             }
-            
-        } catch (error) {
-            console.error('Announcement error:', error);
-            if (this.elements.announcementText) {
-                this.elements.announcementText.textContent = 'No new announcements at this time.';
+            if (announcement?.id && this.sb.auth?.getUser) {
+                const auth = await this.sb.auth.getUser();
+                const userId = auth.data?.user?.id;
+                if (userId) {
+                    const readResult = await this.sb.from('announcement_reads').upsert({
+                        announcement_id: announcement.id,
+                        institution_id: institutionId,
+                        user_id: userId
+                    }, { onConflict: 'announcement_id,user_id', ignoreDuplicates: true });
+                    if (readResult.error) console.warn('[Student Dashboard] Announcement read receipt was not saved:', readResult.error.message);
+                }
             }
+        } catch (error) {
+            console.error('[Student Dashboard] Announcement error:', error);
+            if (this.elements.announcementText) this.elements.announcementText.textContent = 'Announcements are temporarily unavailable.';
         }
     }
-    
+
     // ============================================================
     // 🏆 LEADERBOARD — accurate all-time ranking
     // Weekly/monthly views need a dated points ledger; never derive them from lifetime totals.
