@@ -24,15 +24,19 @@
   function objectivesFor(placementId) {
     const p=state.placements.find(x=>String(x.id)===String(placementId));
     if(!p)return [];
-    const name=p.rotation_name||p.department||'Clinical rotation', prof=profile(), student=state.student||{};
-    const program=student.course||prof.program||prof.course||'';
-    const block=student.current_block||student.current_semester||prof.block||prof.current_block||prof.current_semester||'';
-    return state.objectives.filter(o =>
-      (!o.block || !block || String(block).trim().toLowerCase().includes(String(o.block).trim().toLowerCase()) || String(o.block).trim().toLowerCase().includes(String(block).trim().toLowerCase())) &&
-      (!o.program || !program || String(o.program).trim().toLowerCase()===String(program).trim().toLowerCase()) &&
-      (!o.intake_year || (student.intake_year && String(o.intake_year).trim()===String(student.intake_year).trim())) &&
-      String(o.rotation_name).trim().toLowerCase()===String(name).trim().toLowerCase()
-    );
+    const student=state.student||{};
+    const norm=value=>String(value||'').trim().toLowerCase().replace(/\\s+/g,' ');
+    const name=p.rotation_name||p.department||'Clinical rotation';
+    const program=p.programme||student.course||'';
+    const intake=String(p.intake_year||student.intake_year||'').trim();
+    const block=p.academic_period||student.current_block||student.current_semester||'';
+    return state.objectives.filter(o=>{
+      const programMatches=norm(o.program)===norm(program);
+      const intakeMatches=!o.intake_year||String(o.intake_year).trim()===intake;
+      const objectiveBlock=norm(o.block),studentBlock=norm(block);
+      const blockMatches=!objectiveBlock||!studentBlock||studentBlock.includes(objectiveBlock)||objectiveBlock.includes(studentBlock);
+      return programMatches&&intakeMatches&&blockMatches&&norm(o.rotation_name)===norm(name);
+    });
   }
   function ensureDialog() {
     if($('cportfolio-dialog'))return;
@@ -79,7 +83,8 @@
   function render() {
     const host=$('clinical-list');if(!host)return;
     const rotations=state.placements.length,verified=state.entries.filter(e=>e.status==='verified').length;
-    const objectives=state.objectives.length,achieved=new Set(state.entries.filter(e=>e.status==='verified'&&e.objective_id).map(e=>e.objective_id)).size;
+    const assignedObjectiveIds=new Set(state.placements.flatMap(p=>objectivesFor(p.id).map(o=>o.id)));
+    const objectives=assignedObjectiveIds.size,achieved=new Set(state.entries.filter(e=>e.status==='verified'&&e.objective_id&&assignedObjectiveIds.has(e.objective_id)).map(e=>e.objective_id)).size;
     $('clinical-rotation-count').textContent=rotations;
     $('clinical-procedure-count').textContent=state.entries.length;
     $('clinical-verified-count').textContent=verified;
@@ -119,9 +124,9 @@
       state.student=studentResult.data||null;
       if(!state.student)throw new Error('Your student record could not be matched to your signed-in account. Please contact the institutional administrator.');
       const [placements,objectives,entries]=await Promise.all([
-        sb.from('institution_clinical_placements').select('id,student_id,admission_number,programme,academic_period,rotation_name,facility_name,department,start_date,end_date,status,institution_id').eq('student_id',state.student.id).eq('institution_id',institution).order('start_date',{ascending:false}),
+        sb.from('institution_clinical_placements').select('id,student_id,admission_number,programme,intake_year,academic_year,academic_period,year_of_study,rotation_name,facility_name,department,start_date,end_date,status,institution_id').eq('student_id',state.student.id).eq('institution_id',institution).order('start_date',{ascending:false}),
         sb.from('clinical_rotation_objectives').select('id,institution_id,program,intake_year,block,rotation_name,objective_code,objective_text,nck_form,nck_area,display_order').eq('institution_id',institution).eq('is_active',true).order('display_order'),
-        sb.from('student_clinical_portfolio_entries').select('id,student_id,placement_id,institution_placement_id,objective_id,rotation_name,entry_date,procedure_name,clinical_area,reflection,evidence_url,nck_form,nck_area,status,supervisor_comment').eq('student_id',id).eq('institution_id',institution).order('entry_date',{ascending:false}).limit(250)
+        sb.from('student_clinical_portfolio_entries').select('id,student_id,placement_id,institution_placement_id,objective_id,rotation_name,entry_date,procedure_name,clinical_area,reflection,evidence_url,nck_form,nck_area,status,supervisor_comment').eq('student_id',state.student.id).eq('institution_id',institution).order('entry_date',{ascending:false}).limit(250)
       ]);
       for(const result of [placements,objectives,entries])if(result.error)throw result.error;
       state.placements=placements.data||[];state.objectives=objectives.data||[];state.entries=entries.data||[];
@@ -140,7 +145,7 @@
     const entryDate=String(data.get('entry_date')||'');
     if(placement.start_date&&entryDate<placement.start_date||placement.end_date&&entryDate>placement.end_date)return notice('Choose a clinical date within the assigned placement dates.','warning');
     if(objective&&!objectivesFor(placement.id).some(o=>o.id===objective.id))return notice('Choose an objective published for this assigned rotation.','warning');
-    const payload={institution_id:institution,student_id:id,placement_id:null,institution_placement_id:placement.id,objective_id:objective?.id||null,rotation_name:placement.rotation_name||placement.department||'Clinical rotation',entry_date:entryDate,procedure_name:String(data.get('procedure_name')||'').trim(),clinical_area:String(data.get('clinical_area')||'').trim()||null,reflection:String(data.get('reflection')||'').trim()||null,evidence_url:String(data.get('evidence_url')||'').trim()||null,nck_form:objective?.nck_form||'XY_FORMS',nck_area:objective?.nck_area||null,status:'submitted'};
+    const payload={institution_id:institution,student_id:state.student.id,placement_id:null,institution_placement_id:placement.id,objective_id:objective?.id||null,rotation_name:placement.rotation_name||placement.department||'Clinical rotation',entry_date:entryDate,procedure_name:String(data.get('procedure_name')||'').trim(),clinical_area:String(data.get('clinical_area')||'').trim()||null,reflection:String(data.get('reflection')||'').trim()||null,evidence_url:String(data.get('evidence_url')||'').trim()||null,nck_form:objective?.nck_form||'XY_FORMS',nck_area:objective?.nck_area||null,status:'submitted'};
     if(!payload.procedure_name)return notice('Enter the procedure or clinical activity first.','warning');
     const submit=form.querySelector('[type="submit"]');state.busy=true;if(submit){submit.disabled=true;submit.textContent='Saving…';}
     let saved=false;
