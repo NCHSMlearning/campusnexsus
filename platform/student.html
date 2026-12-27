@@ -2433,6 +2433,148 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
   }
 }
 </style>
+<style id="cn-student-dashboard-lecturer-card-language-v7">
+/* Match the lecturer dashboard's proven two-card system:
+   shared 390px row, equal columns, flex-column cards, aligned action footers.
+   Student-specific data hooks and burgundy institutional palette are preserved. */
+@media screen and (min-width:1024px){
+  html body #main-content.main #dashboard .nchsm-class-exam-grid{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-rows:390px!important;
+    grid-auto-rows:390px!important;
+    align-items:stretch!important;
+    gap:16px!important;
+    height:390px!important;
+    min-height:390px!important;
+    max-height:390px!important;
+    margin:14px 0 0!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid>#quick-next-class,
+  html body #main-content.main #dashboard .nchsm-class-exam-grid>#next-exam-widget{
+    position:relative!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-self:stretch!important;
+    box-sizing:border-box!important;
+    width:100%!important;
+    height:390px!important;
+    min-height:390px!important;
+    max-height:390px!important;
+    min-width:0!important;
+    margin:0!important;
+    border-radius:16px!important;
+    border-top:4px solid var(--institution-primary,#8b1249)!important;
+    overflow:hidden!important;
+    box-shadow:0 8px 22px rgba(25,20,35,.12)!important;
+  }
+  /* Shared lecturer-style header proportions and alignment. */
+  html body #main-content.main #dashboard .nchsm-class-exam-grid .nc-top,
+  html body #main-content.main #dashboard .nchsm-class-exam-grid .nchsm-card-head{
+    flex:0 0 58px!important;
+    min-height:58px!important;
+    height:58px!important;
+    box-sizing:border-box!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:12px!important;
+    padding:10px 18px!important;
+    margin:0!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid #quick-next-class .nc-main{
+    display:grid!important;
+    grid-template-columns:84px minmax(0,1fr)!important;
+    align-items:center!important;
+    gap:14px!important;
+    padding:10px 18px!important;
+    min-width:0!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid #quick-next-class .nc-meta{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:10px!important;
+    padding:8px 18px!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid #quick-next-class .nc-actions{
+    display:flex!important;
+    flex-wrap:wrap!important;
+    gap:8px!important;
+    margin-top:auto!important;
+    padding:10px 18px 16px!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid #quick-next-class .nc-actions .nc-btn{
+    flex:1 1 0!important;
+    min-height:42px!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid #quick-next-class .nc-then{
+    padding:0 18px 12px!important;
+  }
+  /* Exam body grows between the shared header and action footer, as on lecturer portal. */
+  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .next-exam-body{
+    flex:1 1 auto!important;
+    display:flex!important;
+    flex-direction:column!important;
+    min-height:0!important;
+    height:auto!important;
+    padding:10px 16px!important;
+    overflow:hidden!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-main{
+    display:flex!important;
+    align-items:center!important;
+    gap:14px!important;
+    padding:4px 0 8px!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-countdown{
+    margin:0 0 8px!important;
+    padding:8px 10px!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-countdown-units{
+    display:grid!important;
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    gap:7px!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-meta{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:8px!important;
+    margin:0 0 8px!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-ready{
+    margin:0!important;
+    padding:8px 10px!important;
+    overflow:hidden!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-actions{
+    display:flex!important;
+    flex-wrap:wrap!important;
+    gap:8px!important;
+    margin-top:auto!important;
+    padding:8px 16px 14px!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-actions .ne-btn{
+    flex:1 1 0!important;
+    min-height:42px!important;
+  }
+}
+@media screen and (max-width:1023px){
+  html body #main-content.main #dashboard .nchsm-class-exam-grid{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto!important;
+    grid-auto-rows:auto!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+  }
+  html body #main-content.main #dashboard .nchsm-class-exam-grid>#quick-next-class,
+  html body #main-content.main #dashboard .nchsm-class-exam-grid>#next-exam-widget{
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+  }
+}
+</style>
 </head>
 <body>
 <!-- LOADING SCREEN -->
@@ -18788,145 +18930,4 @@ html body #dashboard .nchsm-events button{
 </style>
 
 
-<style id="cn-student-dashboard-lecturer-card-language-v7">
-/* Match the lecturer dashboard's proven two-card system:
-   shared 390px row, equal columns, flex-column cards, aligned action footers.
-   Student-specific data hooks and burgundy institutional palette are preserved. */
-@media screen and (min-width:1024px){
-  html body #main-content.main #dashboard .nchsm-class-exam-grid{
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    grid-template-rows:390px!important;
-    grid-auto-rows:390px!important;
-    align-items:stretch!important;
-    gap:16px!important;
-    height:390px!important;
-    min-height:390px!important;
-    max-height:390px!important;
-    margin:14px 0 0!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid>#quick-next-class,
-  html body #main-content.main #dashboard .nchsm-class-exam-grid>#next-exam-widget{
-    position:relative!important;
-    display:flex!important;
-    flex-direction:column!important;
-    align-self:stretch!important;
-    box-sizing:border-box!important;
-    width:100%!important;
-    height:390px!important;
-    min-height:390px!important;
-    max-height:390px!important;
-    min-width:0!important;
-    margin:0!important;
-    border-radius:16px!important;
-    border-top:4px solid var(--institution-primary,#8b1249)!important;
-    overflow:hidden!important;
-    box-shadow:0 8px 22px rgba(25,20,35,.12)!important;
-  }
-  /* Shared lecturer-style header proportions and alignment. */
-  html body #main-content.main #dashboard .nchsm-class-exam-grid .nc-top,
-  html body #main-content.main #dashboard .nchsm-class-exam-grid .nchsm-card-head{
-    flex:0 0 58px!important;
-    min-height:58px!important;
-    height:58px!important;
-    box-sizing:border-box!important;
-    display:flex!important;
-    align-items:center!important;
-    justify-content:space-between!important;
-    gap:12px!important;
-    padding:10px 18px!important;
-    margin:0!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid #quick-next-class .nc-main{
-    display:grid!important;
-    grid-template-columns:84px minmax(0,1fr)!important;
-    align-items:center!important;
-    gap:14px!important;
-    padding:10px 18px!important;
-    min-width:0!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid #quick-next-class .nc-meta{
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    gap:10px!important;
-    padding:8px 18px!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid #quick-next-class .nc-actions{
-    display:flex!important;
-    flex-wrap:wrap!important;
-    gap:8px!important;
-    margin-top:auto!important;
-    padding:10px 18px 16px!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid #quick-next-class .nc-actions .nc-btn{
-    flex:1 1 0!important;
-    min-height:42px!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid #quick-next-class .nc-then{
-    padding:0 18px 12px!important;
-  }
-  /* Exam body grows between the shared header and action footer, as on lecturer portal. */
-  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .next-exam-body{
-    flex:1 1 auto!important;
-    display:flex!important;
-    flex-direction:column!important;
-    min-height:0!important;
-    height:auto!important;
-    padding:10px 16px!important;
-    overflow:hidden!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-main{
-    display:flex!important;
-    align-items:center!important;
-    gap:14px!important;
-    padding:4px 0 8px!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-countdown{
-    margin:0 0 8px!important;
-    padding:8px 10px!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-countdown-units{
-    display:grid!important;
-    grid-template-columns:repeat(4,minmax(0,1fr))!important;
-    gap:7px!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-meta{
-    display:grid!important;
-    grid-template-columns:repeat(3,minmax(0,1fr))!important;
-    gap:8px!important;
-    margin:0 0 8px!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-ready{
-    margin:0!important;
-    padding:8px 10px!important;
-    overflow:hidden!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-actions{
-    display:flex!important;
-    flex-wrap:wrap!important;
-    gap:8px!important;
-    margin-top:auto!important;
-    padding:8px 16px 14px!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid #next-exam-widget .ne-actions .ne-btn{
-    flex:1 1 0!important;
-    min-height:42px!important;
-  }
-}
-@media screen and (max-width:1023px){
-  html body #main-content.main #dashboard .nchsm-class-exam-grid{
-    grid-template-columns:minmax(0,1fr)!important;
-    grid-template-rows:auto!important;
-    grid-auto-rows:auto!important;
-    height:auto!important;
-    min-height:0!important;
-    max-height:none!important;
-  }
-  html body #main-content.main #dashboard .nchsm-class-exam-grid>#quick-next-class,
-  html body #main-content.main #dashboard .nchsm-class-exam-grid>#next-exam-widget{
-    height:auto!important;
-    min-height:0!important;
-    max-height:none!important;
-  }
-}
-</style>
+
