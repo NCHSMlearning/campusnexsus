@@ -88,7 +88,7 @@
     $('clinical-rotation-count').textContent=rotations;
     $('clinical-procedure-count').textContent=state.entries.length;
     $('clinical-verified-count').textContent=verified;
-    $('clinical-progress').textContent=rotations?(objectives?Math.round(achieved/objectives*100)+'%':'Not started'):'—';
+    $('clinical-progress').textContent=rotations?(objectives?Math.round(achieved/objectives*100)+'%':'Not started'):'Awaiting placement';
     const addButton=$('clinical-add-entry');
     if(addButton){
       addButton.disabled=!rotations;
