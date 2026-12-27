@@ -16,11 +16,44 @@
 <script src="/platform/js/institution-admin-curriculum.js?v=20261221-unit-finance-clearance-v1" defer></script>
 <script src="/platform/js/institution-admin-modules.js?v=20261224-hostel-picker-visibility-v14" defer></script>
 <script src="/platform/js/institution-admin-results.js?v=20261228-grade-fix-superadmin-table-v12" defer></script><script src="/platform/js/institution-admin-nck.js?v=20261227-custom-columns-export-v13" defer></script>
-<script src="/platform/js/institution-admin-reports.js?v=20261226-consolidated-init-v2" defer></script>
+<script src="/platform/js/institution-admin-reports.js?v=20261228-consolidated-marksheet-fix-v3" defer></script>
 <script src="/platform/js/institution-admin-attendance.js?v=20261219-export-tdz-fix-v2" defer></script>
 <script src="/platform/js/institution-admin-activity.js?v=20261226-readable-table-v13" defer></script>
 <script src="/platform/js/institution-admin-finance.js?v=20261223-fee-reminder-filters-v7" defer></script>
 <script src="/platform/js/institution-admin-settings.js?v=20261122-settings-v2" defer></script>
+<style id="ia-consolidated-marksheet-premium">
+#section-consolidated{padding:22px!important;border:1px solid #dce7ef!important;border-radius:19px!important;box-shadow:0 10px 30px rgba(24,55,79,.06)!important;overflow:hidden}
+#section-consolidated .ia-consolidated-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+#section-consolidated .ia-consolidated-title{display:flex;align-items:center;gap:13px}
+#section-consolidated .ia-consolidated-icon{width:45px;height:45px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#f0eaff,#e6f1ff);color:#7650c8;font-size:19px}
+#section-consolidated .ia-consolidated-eyebrow{display:block;color:#0f887b;font-size:9px;font-weight:800;letter-spacing:.13em;margin-bottom:4px}
+#section-consolidated .ia-consolidated-title h3{font-size:19px;font-weight:800;letter-spacing:-.025em;color:#173750;margin:0}
+#section-consolidated .ia-consolidated-title p{font-size:12px;color:#7b8c9b;margin:4px 0 0}
+#section-consolidated .ia-consolidated-actions{display:flex;gap:8px;flex-wrap:wrap}
+#section-consolidated .ia-consolidated-actions button{border:1px solid #d9e4ed;background:#fff;color:#405c72;border-radius:10px;padding:10px 13px;font-size:12px;font-weight:750;cursor:pointer;box-shadow:0 2px 6px rgba(20,45,65,.04)}
+#section-consolidated .ia-consolidated-actions button:first-child{background:#7554ca;border-color:#7554ca;color:#fff}
+#section-consolidated .ia-consolidated-actions button:hover{transform:translateY(-1px);filter:brightness(.98)}
+#section-consolidated .ia-consolidated-filters{display:grid;grid-template-columns:minmax(170px,.8fr) minmax(170px,.8fr) minmax(240px,2fr);gap:12px;padding:14px;background:#f5f9fc;border:1px solid #e7eef4;border-radius:13px;margin-bottom:15px}
+#section-consolidated .ia-consolidated-filters>div{min-width:0}
+#section-consolidated .ia-consolidated-label{display:block;color:#657b8e;font-size:10px;font-weight:800;margin-bottom:6px}
+#section-consolidated .ia-consolidated-control{width:100%;min-height:42px;padding:0 12px;border:1px solid #dbe5ed;border-radius:9px;background:#fff;color:#29465c;font-size:12px;outline:none}
+#section-consolidated .ia-consolidated-control:focus{border-color:#4ba89b;box-shadow:0 0 0 3px rgba(15,139,120,.1)}
+#section-consolidated .ia-consolidated-table-wrap{width:100%;max-width:100%;overflow:auto;border:1px solid #e3ebf1;border-radius:12px;background:#fff;min-height:130px;-webkit-overflow-scrolling:touch}
+#section-consolidated .ia-consolidated-loading{display:block;padding:38px 18px;text-align:center;color:#71869a}
+#section-consolidated .ia-consolidated-table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;font-size:12px}
+#section-consolidated .ia-consolidated-table thead th{position:sticky;top:0;z-index:2;padding:12px 10px!important;background:#173d58!important;color:#fff!important;font-size:10px!important;letter-spacing:.04em;white-space:nowrap;border-right:1px solid rgba(255,255,255,.1)}
+#section-consolidated .ia-consolidated-table thead th:nth-child(-n+3){background:#214d68!important}
+#section-consolidated .ia-consolidated-table tbody td{padding:11px 10px!important;border-bottom:1px solid #edf2f6;font-size:11px!important;color:#3c566a}
+#section-consolidated .ia-consolidated-table tbody tr:nth-child(even){background:#f8fbfd!important}
+#section-consolidated .ia-consolidated-table tbody tr:hover{background:#eff9f6!important}
+#section-consolidated .ia-consolidated-table tbody tr:last-child td{border-bottom:0}
+#section-consolidated .ia-consolidated-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:13px;padding:13px 15px;background:linear-gradient(100deg,#f2f8fc,#f0faf7);border:1px solid #e0eee9;border-radius:12px}
+#section-consolidated .ia-consolidated-summary>span{display:flex;flex-direction:column;gap:3px;color:#7a8b99;font-size:10px;font-weight:700}
+#section-consolidated .ia-consolidated-summary small{font-size:9px;text-transform:uppercase;letter-spacing:.06em}
+#section-consolidated .ia-consolidated-summary strong{font-size:16px;color:#173750}
+@media(max-width:720px){#section-consolidated{padding:14px!important}#section-consolidated .ia-consolidated-heading{align-items:flex-start;flex-direction:column}#section-consolidated .ia-consolidated-actions{width:100%}#section-consolidated .ia-consolidated-actions button{flex:1}#section-consolidated .ia-consolidated-filters{grid-template-columns:1fr 1fr}#section-consolidated .ia-consolidated-filters>div:last-child{grid-column:1/-1}#section-consolidated .ia-consolidated-summary{display:grid!important;grid-template-columns:1fr 1fr}}
+@media(max-width:390px){#section-consolidated .ia-consolidated-filters{grid-template-columns:1fr}#section-consolidated .ia-consolidated-filters>div:last-child{grid-column:auto}}
+</style>
 <style id="ia-users-document-preview-styles">
 .ia-users-document-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:14px 0}
 .ia-users-document-card{display:flex;flex-direction:column;gap:9px;min-width:0;padding:14px;border:1px solid #dbe4ee;border-radius:14px;background:#fff}
@@ -3905,28 +3938,16 @@
         <!-- SECTION: CONSOLIDATED MARKSHEET             -->
         <!-- ============================================ -->
         <div id="section-consolidated" style="background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
-                <h4 style="margin: 0; color: #1e293b;">
-                    <i class="fas fa-th-list" style="color: #8b5cf6;"></i> Consolidated Marksheet
-                    <span style="font-size: 14.5px; color: #94a3b8; font-weight: normal; margin-left: 8px;">
-                        All units, all learners - summary view
-                    </span>
-                </h4>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <button onclick="exportConsolidatedMarksheet()" style="background: #8b5cf6; color: white; padding: 6px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 14.5px; font-weight: 600;">
-                        <i class="fas fa-file-csv"></i> Export CSV
-                    </button>
-                    <button onclick="printConsolidatedMarksheet()" style="background: #6366f1; color: white; padding: 6px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 14.5px; font-weight: 600;">
-                        <i class="fas fa-print"></i> Print
-                    </button>
-                </div>
+            <div class="ia-consolidated-heading">
+                <div class="ia-consolidated-title"><span class="ia-consolidated-icon"><i class="fa-solid fa-table-cells-large"></i></span><div><span class="ia-consolidated-eyebrow">INSTITUTIONAL RESULTS OVERVIEW</span><h3>Consolidated marksheet</h3><p>Compare learner performance across every unit in the selected academic filters.</p></div></div>
+                <div class="ia-consolidated-actions"><button type="button" onclick="exportConsolidatedMarksheet()"><i class="fa-solid fa-file-csv"></i> Export CSV</button><button type="button" onclick="printConsolidatedMarksheet()"><i class="fa-solid fa-print"></i> Print marksheet</button></div>
             </div>
             
             <!-- Consolidated Marksheet Filters -->
-            <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 16px; padding: 12px; background: #f8fafc; border-radius: 8px;">
+            <div class="ia-consolidated-filters">
                 <div>
-                    <label style="font-size: 13.5px; font-weight: 600; color: #64748b; display: block;">Sort By</label>
-                    <select id="consolidated_sort" onchange="renderConsolidatedMarksheet()" style="padding: 4px 10px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 15px;">
+                    <label class="ia-consolidated-label" for="consolidated_sort">Sort by</label>
+                    <select id="consolidated_sort" onchange="renderConsolidatedMarksheet()" class="ia-consolidated-control">
                         <option value="name">Learner Name</option>
                         <option value="avg" selected>Average Score</option>
                         <option value="grade">Grade</option>
@@ -3934,7 +3955,7 @@
                     </select>
                 </div>
                 <div>
-                    <label style="font-size: 13.5px; font-weight: 600; color: #64748b; display: block;">Show</label>
+                    <label class="ia-consolidated-label" for="consolidated_limit">Learners to show</label>
                     <select id="consolidated_limit" onchange="renderConsolidatedMarksheet()" style="padding: 4px 10px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 15px;">
                         <option value="all">All Learners</option>
                         <option value="10">Top 10</option>
@@ -3943,18 +3964,18 @@
                     </select>
                 </div>
                 <div style="flex: 1; min-width: 150px;">
-                    <label style="font-size: 13.5px; font-weight: 600; color: #64748b; display: block;">Search</label>
-                    <input type="text" id="consolidated_search" placeholder="Search learner..." onkeyup="renderConsolidatedMarksheet()" style="width: 100%; padding: 4px 10px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 15px;">
+                    <label class="ia-consolidated-label" for="consolidated_search">Find a learner</label>
+                    <input type="text" id="consolidated_search" placeholder="Search learner..." onkeyup="renderConsolidatedMarksheet()" class="ia-consolidated-control">
                 </div>
             </div>
             
             <!-- Consolidated Marksheet Table -->
-            <div style="overflow-x: auto;" id="consolidatedMarksheetContainer">
-                <div id="consolidatedLoading" style="text-align: center; padding: 40px; color: #94a3b8;">
-                    <i class="fas fa-spinner fa-spin" style="font-size: 24px;"></i>
+            <div class="ia-consolidated-table-wrap" id="consolidatedMarksheetContainer" aria-live="polite">
+                <div id="consolidatedLoading" class="ia-consolidated-loading" role="status">
+                    <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 24px;"></i>
                     <p style="margin-top: 10px;">Loading consolidated marksheet...</p>
                 </div>
-                <table style="width: 100%; border-collapse: collapse; font-size: 15px; display: none;" id="consolidatedMarksheetTable">
+                <table class="ia-consolidated-table" id="consolidatedMarksheetTable" style="display:none">
                     <thead style="background: linear-gradient(135deg, #0d8af0, #0a66c2); color: white; position: sticky; top: 0; z-index: 10;">
                         <tr>
                             <th style="padding: 8px 10px; text-align: center; min-width: 40px;">#</th>
@@ -3975,11 +3996,11 @@
             </div>
             
             <!-- Summary Footer -->
-            <div id="consolidatedSummary" style="display: none; margin-top: 12px; padding: 10px 16px; background: #f8fafc; border-radius: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 15px;">
-                <span>Total Learners: <strong id="consolidated_total_count">0</strong></span>
-                <span>Average Score: <strong id="consolidated_avg_score">0%</strong></span>
-                <span>Pass Rate: <strong id="consolidated_pass_rate">0%</strong></span>
-                <span>Top Performer: <strong id="consolidated_top_performer">-</strong></span>
+            <div id="consolidatedSummary" class="ia-consolidated-summary" style="display:none">
+                <span><small>Learners shown</small><strong id="consolidated_total_count">0</strong></span>
+                <span><small>Average score</small><strong id="consolidated_avg_score">—</strong></span>
+                <span><small>Pass rate</small><strong id="consolidated_pass_rate">—</strong></span>
+                <span><small>Top performer</small><strong id="consolidated_top_performer">—</strong></span>
             </div>
         </div>
 
