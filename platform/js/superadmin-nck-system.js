@@ -1245,7 +1245,7 @@ async function saveAllNCKMarks() {
 
                 const { error } = await sb
                     .from('nck_marks')
-                    .upsert(payload, { onConflict: 'admission_number,subject_name,block' });
+                    .upsert(payload, { onConflict: 'institution_id,student_id,academic_year,block,subject_name' });
                 if (error) throw error;
                 savedCount++;
             } catch (err) {
