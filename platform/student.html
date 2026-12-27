@@ -18902,3 +18902,52 @@ html body #dashboard #dashboard-finance-metric .cn-finance-view-details{
 }
 </style>
 
+
+<style id="cn-student-touch-viewport-layout-recovery-v1">
+/* Touch-device recovery: Chrome Desktop Site can report a desktop CSS width
+   on a phone. Keep the student workspace in a single mobile flow regardless
+   of that emulated width, and keep the footer after the main content. */
+@media (pointer:coarse) and (max-width:1400px){
+  html,body,#app-content{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:hidden!important}
+  html body #app-content>.container{
+    display:block!important;position:relative!important;
+    width:100%!important;max-width:none!important;min-width:0!important;
+    margin:0!important;padding:60px 0 0!important;box-sizing:border-box!important;
+  }
+  html body #main-content.main,
+  html body main#main-content.main{
+    position:relative!important;inset:auto!important;left:auto!important;right:auto!important;
+    top:auto!important;bottom:auto!important;float:none!important;clear:both!important;
+    display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    margin:0!important;padding:10px 12px calc(132px + env(safe-area-inset-bottom))!important;
+    box-sizing:border-box!important;overflow:visible!important;transform:none!important;
+  }
+  html body #main-content.main>.tab-content,
+  html body #main-content.main>.tab-content.active{
+    position:relative!important;float:none!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;
+  }
+  html body #dashboard,
+  html body #dashboard .nchsm-dashboard{
+    display:block!important;float:none!important;position:relative!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    margin-left:0!important;margin-right:0!important;transform:none!important;
+  }
+  html body .cn-student-footer-v2,
+  html body .app-footer.nchsm-compact-global-footer{
+    position:relative!important;inset:auto!important;float:none!important;clear:both!important;
+    display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+    margin:18px 0 0!important;transform:none!important;box-sizing:border-box!important;
+  }
+  html body .cn-student-footer-v2 .cn-footer-inner{
+    width:100%!important;max-width:100%!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    justify-items:center!important;text-align:center!important;
+  }
+  html body .cn-student-footer-v2 .cn-footer-copyright,
+  html body .cn-student-footer-v2 .cn-footer-status{justify-self:center!important;text-align:center!important}
+  html body .cn-student-footer-v2 .cn-footer-center{grid-column:1!important;justify-self:center!important;width:100%!important}
+}
+</style>
