@@ -327,7 +327,18 @@
   }
   function gradePoints(row){
     const grade=String(row.final_grade||row.grade||"").trim().toUpperCase();
-    return ({A:4,B:3,C:2,D:1,E:0})[grade]??0;
+    const isTVET=String(row.program||row.program_code||"").trim().toUpperCase()!=="KRCHN";
+    const points=isTVET?({A:4,B:3,C:2,FAIL:0,D:0}):({A:4,B:3,C:2,D:0});
+    const value=points[grade];
+    if(value!==undefined)return value;
+    const stored=Number(row.points);return Number.isFinite(stored)&&stored>0?stored:0;
+  }
+  function groupGpa(items){
+    const published=items.filter(r=>r.published===true&&statusOf(r)==="approved");
+    if(!published.length)return 0;
+    const credits=published.reduce((sum,r)=>{const c=Number(r.credits||r.credit_hours||3);return sum+(Number.isFinite(c)&&c>0?c:3);},0);
+    const points=published.reduce((sum,r)=>{const c=Number(r.credits||r.credit_hours||3);return sum+gradePoints(r)*(Number.isFinite(c)&&c>0?c:3);},0);
+    return credits?points/credits:0;
   }
   function approvedGroupRows(){
     const year=$("iaPMYear")?.value||"all",intake=$("iaPMIntake")?.value||"all",program=$("iaPMProgram")?.value||"all",block=$("iaPMBlock")?.value||"all",subject=$("iaPMSubject")?.value||"all";
@@ -355,7 +366,7 @@
       const fail=items.filter(r=>Number.isFinite(effectiveScore(r))&&effectiveScore(r)>0&&effectiveScore(r)<passThreshold(r)).length;
       const pending=items.length-pass-fail;
       const avg=scored.length?scored.reduce((a,b)=>a+b,0)/scored.length:0;
-      const gpa=items.length?items.reduce((sum,r)=>sum+gradePoints(r),0)/items.length:0;
+      const gpa=groupGpa(items);
       const allPublished=items.every(r=>r.published===true),allDraft=items.every(r=>r.published!==true);
       const status=allPublished?"Published":allDraft?"Draft":"Mixed";
       const unitCell=document.createElement("td");unitCell.style.textAlign="center";
@@ -388,7 +399,7 @@
     const passed=items.filter(r=>Number.isFinite(effectiveScore(r))&&effectiveScore(r)>=passThreshold(r)).length;
     const failed=items.filter(r=>Number.isFinite(effectiveScore(r))&&effectiveScore(r)>0&&effectiveScore(r)<passThreshold(r)).length;
     const pending=items.length-passed-failed;
-    const gpa=items.reduce((sum,r)=>sum+gradePoints(r),0)/items.length;
+    const gpa=groupGpa(items);
     [["TOTAL UNITS",items.length],["PASSED",passed],["FAILED",failed],["PENDING",pending],["GPA",gpa.toFixed(2)],["PUBLISHED",items.filter(r=>r.published===true).length]].forEach(([label,value])=>{const box=document.createElement("div"),small=document.createElement("small"),strong=document.createElement("strong");small.textContent=label;strong.textContent=String(value);box.append(small,strong);summary.append(box);});card.append(summary);
     const scroll=document.createElement("div");scroll.className="ia-table-scroll";
     const table=document.createElement("table");table.className="ia-student-publish-units";
