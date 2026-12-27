@@ -922,7 +922,7 @@
           "transcript-generator":"transcripts_certificates","certificate-management":"transcripts_certificates",
           "analytics-module":"analytics_reports","attendance":"attendance","calendar":"academic_management",
           "student-management":"student_management","staff-management":"human_resources",
-          "messages":"administrator_portal","notification-center":"administrator_portal",
+          "messages":"communication","announcements":"communication","notification-center":"administrator_portal",
           "resources":"learning_management","reviews-newsletter":"administrator_portal",
           "lecturer-reports-review":"analytics_reports","research-topic-vault":"academic_management",
           "sessions":"academic_management","support-tickets":"administrator_portal"
