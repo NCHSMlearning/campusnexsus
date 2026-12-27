@@ -1,4 +1,4 @@
-/* Campus Nexus — rotation-based clinical portfolio, linked to NCK XY FORMS areas. */
+/* Campus Nexus — student clinical portfolio with a dedicated, responsive entry dialog. */
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -10,67 +10,129 @@
   const tenant = () => window.CURRENT_INSTITUTION_ID || profile().institution_id;
   const notice = (msg, type='info') => window.Swal?.fire ? window.Swal.fire({icon:type,text:msg}) : window.alert(msg);
   const date = v => v ? new Date(v+'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}) : '—';
+  const today = () => new Date().toISOString().slice(0,10);
 
+  function placementsForForm() {
+    return state.placements.map(p => ({id:p.id,name:p.department||'Clinical rotation',facility:p.facility_name||'Facility pending'}));
+  }
+  function objectivesFor(placementId) {
+    const p=state.placements.find(x=>String(x.id)===String(placementId));
+    if(!p)return [];
+    const name=p.department||'Clinical rotation', prof=profile();
+    return state.objectives.filter(o =>
+      (!o.block || !prof.block || String(o.block).toLowerCase()===String(prof.block).toLowerCase()) &&
+      (!o.program || !prof.program || String(o.program).toLowerCase()===String(prof.program).toLowerCase()) &&
+      String(o.rotation_name).toLowerCase()===String(name).toLowerCase()
+    );
+  }
+  function ensureDialog() {
+    if($('cportfolio-dialog'))return;
+    const style=document.createElement('style');
+    style.id='cportfolio-dialog-style';
+    style.textContent = '.cportfolio-dialog[hidden]{display:none!important}.cportfolio-dialog{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,22,40,.68);backdrop-filter:blur(5px)}.cportfolio-dialog-panel{width:min(100%,680px);max-height:min(92vh,900px);overflow:auto;background:#fff;color:#14243a;border:1px solid #dce6ef;border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.28)}.cportfolio-dialog-head{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:20px 22px;background:linear-gradient(125deg,#07345a,#0b6680);color:#fff}.cportfolio-dialog-head h2{margin:0;font-size:21px}.cportfolio-dialog-head p{margin:5px 0 0;color:#e0f4fb;font-size:13px}.cportfolio-dialog-close{width:36px;height:36px;flex:0 0 36px;border:1px solid #ffffff55;border-radius:10px;background:#ffffff18;color:#fff;font-size:22px;cursor:pointer}.cportfolio-dialog-form{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:20px 22px 22px}.cportfolio-dialog-form label{display:flex;flex-direction:column;gap:6px;color:#263b52;font-size:13px;font-weight:750}.cportfolio-dialog-form label.full{grid-column:1/-1}.cportfolio-dialog-form input,.cportfolio-dialog-form select,.cportfolio-dialog-form textarea{width:100%;box-sizing:border-box;border:1px solid #cbd8e5;border-radius:10px;background:#fff;color:#172b43;padding:11px 12px;font:500 14px Inter,system-ui,sans-serif;outline:none}.cportfolio-dialog-form input:focus,.cportfolio-dialog-form select:focus,.cportfolio-dialog-form textarea:focus{border-color:#147b9b;box-shadow:0 0 0 3px #147b9b20}.cportfolio-dialog-form textarea{resize:vertical;min-height:92px}.cportfolio-dialog-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:5px}.cportfolio-dialog-actions button{border-radius:10px;padding:11px 16px;font-weight:800;cursor:pointer}.cportfolio-cancel{border:1px solid #cbd5e1;background:#fff;color:#334155}.cportfolio-save{border:0;background:#0b5c7c;color:#fff}.cportfolio-save:disabled{opacity:.6;cursor:wait}.cportfolio-dialog-note{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:10px;background:#f0f7fb;color:#476277;font-size:12px}.dark-mode .cportfolio-dialog-panel{background:#0d1b2d;color:#e8eef7;border-color:#28415c}.dark-mode .cportfolio-dialog-form label{color:#d5e2ef}.dark-mode .cportfolio-dialog-form input,.dark-mode .cportfolio-dialog-form select,.dark-mode .cportfolio-dialog-form textarea{background:#14263b;color:#e8eef7;border-color:#36516c}.dark-mode .cportfolio-cancel{background:#172a40;color:#e8eef7;border-color:#36516c}@media(max-width:600px){.cportfolio-dialog{align-items:flex-end;padding:8px}.cportfolio-dialog-panel{max-height:94vh;border-radius:18px 18px 12px 12px}.cportfolio-dialog-head{padding:16px}.cportfolio-dialog-form{grid-template-columns:1fr;padding:16px;gap:12px}.cportfolio-dialog-form label.full,.cportfolio-dialog-actions,.cportfolio-dialog-note{grid-column:1}.cportfolio-dialog-actions{display:grid;grid-template-columns:1fr 1fr}.cportfolio-dialog-actions button{width:100%}}';
+    document.head.appendChild(style);
+    const dialog=document.createElement('div');
+    dialog.id='cportfolio-dialog';dialog.className='cportfolio-dialog';dialog.hidden=true;
+    dialog.innerHTML='<section class="cportfolio-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="cportfolio-dialog-title"><header class="cportfolio-dialog-head"><div><h2 id="cportfolio-dialog-title">Add clinical entry</h2><p>Record a procedure or clinical experience for supervisor review.</p></div><button type="button" class="cportfolio-dialog-close" aria-label="Close form" data-cportfolio-close>&times;</button></header><form id="cportfolio-dialog-form" class="cportfolio-dialog-form"><label class="full">Assigned rotation / placement<select name="placement_id" required></select></label><label class="full">Clinical objective<select name="objective_id"><option value="">General clinical activity</option></select></label><label class="full">Procedure / activity<input name="procedure_name" required maxlength="180" placeholder="e.g. Wound dressing under supervision"></label><label>Clinical date<input name="entry_date" type="date" required value="'+today()+'"></label><label>Clinical area / ward<input name="clinical_area" maxlength="120" placeholder="Ward or department"></label><label class="full">Reflection and learning outcomes<textarea name="reflection" maxlength="3000" placeholder="Describe what you did, what you learned and what you need to improve."></textarea></label><label class="full">Evidence link (optional)<input name="evidence_url" type="url" placeholder="Secure institutional evidence link"></label><p class="cportfolio-dialog-note">Do not enter patient names, admission numbers, photographs or other identifiable patient information.</p><div class="cportfolio-dialog-actions"><button type="button" class="cportfolio-cancel" data-cportfolio-close>Cancel</button><button type="submit" class="cportfolio-save"><i class="fas fa-paper-plane"></i> Save and submit</button></div></form></section>';
+    document.body.appendChild(dialog);
+    dialog.querySelectorAll('[data-cportfolio-close]').forEach(b=>b.addEventListener('click',closeDialog));
+    dialog.addEventListener('click',e=>{if(e.target===dialog)closeDialog();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.hidden)closeDialog();});
+    $('cportfolio-dialog-form').addEventListener('submit',saveEntry);
+    $('cportfolio-dialog-form').elements.placement_id.addEventListener('change',updateObjectiveOptions);
+  }
+  function updateObjectiveOptions() {
+    const form=$('cportfolio-dialog-form');if(!form)return;
+    const select=form.elements.objective_id;
+    const options=objectivesFor(form.elements.placement_id.value);
+    select.innerHTML='<option value="">General clinical activity</option>'+options.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.objective_text)+'</option>').join('');
+    const note=$('cportfolio-dialog')?.querySelector('.cportfolio-dialog-note');
+    if(note)note.textContent=options.length?'Select the objective that best matches this activity. Do not enter identifiable patient information.':'No objectives have been published for this rotation yet. You can still record a general clinical activity. Do not enter identifiable patient information.';
+  }
+  function openDialog(placementId) {
+    if(!state.placements.length)return notice('A clinical placement must be assigned before recording a clinical entry.','info');
+    ensureDialog();
+    const form=$('cportfolio-dialog-form'), select=form.elements.placement_id;
+    select.innerHTML=placementsForForm().map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' — '+esc(p.facility)+'</option>').join('');
+    if(placementId && state.placements.some(p=>String(p.id)===String(placementId)))select.value=placementId;
+    form.reset();select.value=placementId&&state.placements.some(p=>String(p.id)===String(placementId))?placementId:String(state.placements[0].id);
+    form.elements.entry_date.value=today();
+    updateObjectiveOptions();
+    $('cportfolio-dialog').hidden=false;
+    document.body.style.overflow='hidden';
+    setTimeout(()=>form.elements.procedure_name.focus(),40);
+  }
+  function closeDialog() {
+    const dialog=$('cportfolio-dialog');if(!dialog||dialog.hidden)return;
+    dialog.hidden=true;document.body.style.overflow='';
+  }
   function render() {
-    const host = $('clinical-list'); if (!host) return;
-    const rotations = state.placements.length;
-    const verified = state.entries.filter(e => e.status === 'verified').length;
-    const objectives = state.objectives.length;
-    const achieved = new Set(state.entries.filter(e=>e.status==='verified' && e.objective_id).map(e=>e.objective_id)).size;
-    $('clinical-rotation-count').textContent = rotations;
-    $('clinical-procedure-count').textContent = state.entries.length;
-    $('clinical-verified-count').textContent = verified;
-    $('clinical-progress').textContent = objectives ? Math.round(achieved/objectives*100)+'%' : '—';
-    if (!rotations) {
-      host.innerHTML = '<div class="cportfolio-empty">No clinical rotations have been assigned to your student account yet. Your rotation sections will appear here once the placement is published.</div>';
-      return;
-    }
-    host.innerHTML = state.placements.map((p,i) => {
-      const name = p.department || 'Clinical rotation';
-      const facility = p.facility_name || 'Facility pending';
-      const relevant = state.objectives.filter(o => (!o.block || !profile().block || String(o.block).toLowerCase()===String(profile().block).toLowerCase()) && (!o.program || !profile().program || String(o.program).toLowerCase()===String(profile().program).toLowerCase()) && String(o.rotation_name).toLowerCase()===String(name).toLowerCase());
-      const logs = state.entries.filter(e=>e.placement_id===p.id || (e.rotation_name===name && !e.placement_id));
-      const done = new Set(logs.filter(e=>e.status==='verified' && e.objective_id).map(e=>e.objective_id)).size;
+    const host=$('clinical-list');if(!host)return;
+    const rotations=state.placements.length,verified=state.entries.filter(e=>e.status==='verified').length;
+    const objectives=state.objectives.length,achieved=new Set(state.entries.filter(e=>e.status==='verified'&&e.objective_id).map(e=>e.objective_id)).size;
+    $('clinical-rotation-count').textContent=rotations;
+    $('clinical-procedure-count').textContent=state.entries.length;
+    $('clinical-verified-count').textContent=verified;
+    $('clinical-progress').textContent=objectives?Math.round(achieved/objectives*100)+'%':'—';
+    if(!rotations){host.innerHTML='<div class="cportfolio-empty">No clinical rotations have been assigned to your student account yet. Your rotation sections will appear here once the placement is published.</div>';return;}
+    host.innerHTML=state.placements.map((p,i)=>{
+      const name=p.department||'Clinical rotation',facility=p.facility_name||'Facility pending';
+      const relevant=objectivesFor(p.id),logs=state.entries.filter(e=>e.placement_id===p.id||(e.rotation_name===name&&!e.placement_id));
+      const done=new Set(logs.filter(e=>e.status==='verified'&&e.objective_id).map(e=>e.objective_id)).size;
       return '<details class="cportfolio-rotation" '+(i===0?'open':'')+'><summary><span><strong>'+esc(name)+'</strong><small>'+esc(facility)+' · '+date(p.start_date)+' – '+date(p.end_date)+'</small></span><span class="cportfolio-progress">'+done+'/'+relevant.length+' objectives <i class="fas fa-chevron-down"></i></span></summary><div class="cportfolio-rotation-body">'+
-        (relevant.length ? '<div class="cportfolio-objectives"><h3>Rotation objectives</h3>'+relevant.map(o=>{const matched=logs.some(e=>e.objective_id===o.id && e.status==='verified');return '<div class="cportfolio-objective"><span class="cportfolio-check '+(matched?'done':'')+'">'+(matched?'✓':'○')+'</span><div><strong>'+esc(o.objective_text)+'</strong><small>'+esc(o.nck_form||'XY_FORMS')+' · '+esc(o.nck_area||'NCK area not mapped')+'</small></div></div>';}).join('')+'</div>' : '<p class="cportfolio-config-note">Rotation objectives have not yet been configured by your institution for this rotation. Ask the clinical coordinator to publish the approved objective list.</p>')+
-        '<form class="cportfolio-entry-form" data-placement="'+esc(p.id)+'" data-rotation="'+esc(name)+'"><h3>Record clinical experience</h3><label>Objective<select name="objective_id"><option value="">General clinical activity</option>'+relevant.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.objective_text)+'</option>').join('')+'</select></label><label>Procedure / activity<input name="procedure_name" required maxlength="180" placeholder="e.g. Wound dressing under supervision"></label><label>Date<input name="entry_date" type="date" required value="'+new Date().toISOString().slice(0,10)+'"></label><label>Clinical area / ward<input name="clinical_area" maxlength="120" placeholder="Ward or department"></label><label>Reflection<textarea name="reflection" rows="3" maxlength="3000" placeholder="What did you do, learn and identify for improvement?"></textarea></label><label>Evidence link (optional)<input name="evidence_url" type="url" placeholder="Secure institutional evidence link"></label><button type="submit" '+(state.busy?'disabled':'')+'><i class="fas fa-cloud-arrow-up"></i> Save clinical entry</button></form>'+
+        (relevant.length?'<div class="cportfolio-objectives"><h3>Rotation objectives</h3>'+relevant.map(o=>{const matched=logs.some(e=>e.objective_id===o.id&&e.status==='verified');return '<div class="cportfolio-objective"><span class="cportfolio-check '+(matched?'done':'')+'">'+(matched?'✓':'○')+'</span><div><strong>'+esc(o.objective_text)+'</strong><small>'+esc(o.nck_form||'XY_FORMS')+' · '+esc(o.nck_area||'NCK area not mapped')+'</small></div></div>';}).join('')+'</div>':'<p class="cportfolio-config-note">Rotation objectives have not yet been configured by your institution for this rotation. Ask the clinical coordinator to publish the approved objective list.</p>')+
+        '<button type="button" class="cportfolio-open-entry" data-cportfolio-placement="'+esc(p.id)+'"><i class="fas fa-plus"></i> Add clinical entry for this rotation</button>'+
         '<div class="cportfolio-logs"><h3>My records ('+logs.length+')</h3>'+(logs.length?logs.map(e=>'<article><div><strong>'+esc(e.procedure_name)+'</strong><small>'+date(e.entry_date)+' · '+esc(e.clinical_area||'Clinical area not specified')+'</small>'+(e.reflection?'<p>'+esc(e.reflection)+'</p>':'')+'<small>NCK mapping: '+esc(e.nck_form||'XY_FORMS')+' / '+esc(e.nck_area||'Not mapped')+'</small>'+(e.supervisor_comment?'<p>Supervisor: '+esc(e.supervisor_comment)+'</p>':'')+'</div><span class="cportfolio-status '+esc(e.status)+'">'+esc(e.status)+'</span></article>').join(''):'<p class="cportfolio-config-note">No entries recorded for this rotation yet.</p>')+'</div></div></details>';
     }).join('');
-    host.querySelectorAll('.cportfolio-entry-form').forEach(form=>form.addEventListener('submit',saveEntry));
+    host.querySelectorAll('[data-cportfolio-placement]').forEach(button=>button.addEventListener('click',()=>openDialog(button.dataset.cportfolioPlacement)));
+    ensureDialog();
   }
   async function load() {
-    if (state.busy) return;
-    const sb=client(), id=uid(), institution=tenant();
-    if (!sb || !id || !institution) { const host=$('clinical-list'); if(host)host.innerHTML='<p class="cportfolio-config-note">Waiting for your authenticated student profile. Reopen this section once the portal finishes loading.</p>'; return; }
+    if(state.busy)return;
+    const sb=client(),id=uid(),institution=tenant();
+    if(!sb||!id||!institution){const host=$('clinical-list');if(host)host.innerHTML='<p class="cportfolio-config-note">Waiting for your authenticated student profile. Reopen this section once the portal finishes loading.</p>';return;}
     state.busy=true;
     try {
-      const [placements, objectives, entries] = await Promise.all([
+      const [placements,objectives,entries]=await Promise.all([
         sb.from('clinical_placements').select('id,student_id,facility_name,department,start_date,end_date,status,institution_id').eq('student_id',id).eq('institution_id',institution).order('start_date',{ascending:false}),
         sb.from('clinical_rotation_objectives').select('id,institution_id,program,block,rotation_name,objective_code,objective_text,nck_form,nck_area,display_order').eq('institution_id',institution).eq('is_active',true).order('display_order'),
         sb.from('student_clinical_portfolio_entries').select('id,student_id,placement_id,objective_id,rotation_name,entry_date,procedure_name,clinical_area,reflection,evidence_url,nck_form,nck_area,status,supervisor_comment').eq('student_id',id).eq('institution_id',institution).order('entry_date',{ascending:false}).limit(250)
       ]);
-      for (const result of [placements,objectives,entries]) if(result.error) throw result.error;
-      state.placements=placements.data||[]; state.objectives=objectives.data||[]; state.entries=entries.data||[];
+      for(const result of [placements,objectives,entries])if(result.error)throw result.error;
+      state.placements=placements.data||[];state.objectives=objectives.data||[];state.entries=entries.data||[];
       render();
     } catch(e) {
       console.error('[Clinical portfolio]',e);
-      const host=$('clinical-list'); if(host)host.innerHTML='<p class="cportfolio-config-note">Clinical portfolio could not load: '+esc(e.message||'Database error')+'</p>';
-    } finally { state.busy=false; }
+      const host=$('clinical-list');if(host)host.innerHTML='<p class="cportfolio-config-note">Clinical portfolio could not load: '+esc(e.message||'Database error')+'</p>';
+    } finally {state.busy=false;}
   }
   async function saveEntry(event) {
     event.preventDefault();
-    const form=event.currentTarget, sb=client(), id=uid(), institution=tenant();
+    const form=event.currentTarget,sb=client(),id=uid(),institution=tenant();
     if(!sb||!id||!institution||state.busy)return;
-    const data=new FormData(form), objective=state.objectives.find(o=>o.id===data.get('objective_id'));
-    const payload={institution_id:institution,student_id:id,placement_id:form.dataset.placement,objective_id:objective?.id||null,rotation_name:form.dataset.rotation,entry_date:data.get('entry_date'),procedure_name:String(data.get('procedure_name')||'').trim(),clinical_area:String(data.get('clinical_area')||'').trim()||null,reflection:String(data.get('reflection')||'').trim()||null,evidence_url:String(data.get('evidence_url')||'').trim()||null,nck_form:objective?.nck_form||'XY_FORMS',nck_area:objective?.nck_area||null,status:'submitted'};
+    const data=new FormData(form),placement=state.placements.find(p=>String(p.id)===String(data.get('placement_id'))),objective=state.objectives.find(o=>o.id===data.get('objective_id'));
+    if(!placement)return notice('Select one of your assigned clinical rotations.','warning');
+    const payload={institution_id:institution,student_id:id,placement_id:placement.id,objective_id:objective?.id||null,rotation_name:placement.department||'Clinical rotation',entry_date:data.get('entry_date'),procedure_name:String(data.get('procedure_name')||'').trim(),clinical_area:String(data.get('clinical_area')||'').trim()||null,reflection:String(data.get('reflection')||'').trim()||null,evidence_url:String(data.get('evidence_url')||'').trim()||null,nck_form:objective?.nck_form||'XY_FORMS',nck_area:objective?.nck_area||null,status:'submitted'};
     if(!payload.procedure_name)return notice('Enter the procedure or clinical activity first.','warning');
-    state.busy=true; render();
-    try { const result=await sb.from('student_clinical_portfolio_entries').insert(payload); if(result.error)throw result.error; notice('Clinical entry saved and submitted for review.','success'); await load(); }
-    catch(e){console.error('[Clinical portfolio] Save failed',e);notice('Could not save the clinical entry: '+(e.message||'Database error'),'error');}
-    finally{state.busy=false;render();}
+    const submit=form.querySelector('[type="submit"]');state.busy=true;if(submit){submit.disabled=true;submit.textContent='Saving…';}
+    try {
+      const result=await sb.from('student_clinical_portfolio_entries').insert(payload);
+      if(result.error)throw result.error;
+      closeDialog();notice('Your clinical entry has been saved and submitted for supervisor review.','success');
+      await load();
+    } catch(e) {
+      console.error('[Clinical portfolio] Save failed',e);
+      notice('Could not save the clinical entry: '+(e.message||'Database error'),'error');
+    } finally {state.busy=false;if(submit){submit.disabled=false;submit.innerHTML='<i class="fas fa-paper-plane"></i> Save and submit';}}
   }
-  function boot(){ if(!$('clinical-portfolio'))return; $('clinical-search')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.cportfolio-rotation').forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q));}); $('clinical-add-entry')?.addEventListener('click',()=>{const first=document.querySelector('.cportfolio-entry-form');if(first){first.scrollIntoView({behavior:'smooth',block:'center'});first.querySelector('[name="procedure_name"]')?.focus();}else notice('A clinical placement must be assigned before recording an entry.','info');}); document.querySelectorAll('[data-tab="clinical-portfolio"]').forEach(a=>a.addEventListener('click',()=>setTimeout(load,150))); load(); }
+  function boot() {
+    if(!$('clinical-portfolio'))return;
+    $('clinical-search')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.cportfolio-rotation').forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q));});
+    $('clinical-add-entry')?.addEventListener('click',()=>openDialog());
+    document.querySelectorAll('[data-tab="clinical-portfolio"]').forEach(a=>a.addEventListener('click',()=>setTimeout(load,150)));
+    ensureDialog();load();
+  }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
   document.addEventListener('appReady',()=>setTimeout(load,250));
-  window.NCHSMClinicalPortfolio={refresh:load};
+  window.NCHSMClinicalPortfolio={refresh:load,open:openDialog};
 })();
