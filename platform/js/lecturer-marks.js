@@ -2141,7 +2141,10 @@ function checkMarksApprovalStatus(marks) {
             statusBadge.className = 'badge badge-secondary';
             statusBadge.style.cssText = 'background: #e5e7eb; color: #6b7280; padding: 4px 12px; border-radius: 12px; font-size: 14.5px;';
         }
-        if (submitBtn) submitBtn.style.display = 'inline-block';
+        if (submitBtn) {
+            submitBtn.style.display = 'inline-block';
+            submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit for Approval';
+        }
         if (withdrawBtn) withdrawBtn.style.display = 'none';
         if (details) details.style.display = 'none';
         if (rejectionReason) rejectionReason.style.display = 'none';
