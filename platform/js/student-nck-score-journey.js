@@ -23,12 +23,17 @@
  function render(){
   renderGroup('XY_FORMS','nckj-xy','nckj-xy-count');renderGroup('ASSESSMENT','nckj-assessment','nckj-assessment-count');
   const finals=rows.map(r=>Number(r.final_score)).filter(n=>Number.isFinite(n)&&n>=0);
-  const items=rows.reduce((sum,r)=>sum+enteredOf(r).length,0);
+  const xyRows=rows.filter(r=>typeOf(r)==='XY_FORMS');
+  const assessmentRows=rows.filter(r=>typeOf(r)==='ASSESSMENT');
+  const uniqueAreas=list=>new Set(list.flatMap(r=>enteredOf(r).map(([key])=>String(key).trim().toLowerCase()).filter(Boolean)));
+  const xyCount=uniqueAreas(xyRows).size,assessmentCount=uniqueAreas(assessmentRows).size;
+  const xyCoverage=Math.min(100,xyCount/22*100),assessmentCoverage=Math.min(100,assessmentCount/12*100);
+  const items=xyCount+assessmentCount;
   const mean=finals.length?finals.reduce((a,b)=>a+b,0)/finals.length:null;
-  const coverage=Math.min(100,items/34*100);
+  const coverage=Math.min(100,(xyCount+assessmentCount)/34*100);
   set('nckj-completion-percent',coverage.toFixed(0)+'%');
-  set('nckj-completion-caption',items===34?'All 34 clinical areas have recorded marks.':items+' clinical areas currently have recorded marks. Unrecorded areas remain visible in your sheets.');
-  set('nckj-coverage-count',items+' of 34 clinical areas recorded');
+  set('nckj-completion-caption','XY FORMS: '+xyCount+' of 22 areas ('+xyCoverage.toFixed(0)+'%). Assessment: '+assessmentCount+' of 12 areas ('+assessmentCoverage.toFixed(0)+'%). Coverage counts distinct clinical areas with recorded marks, not the number of score sheets.');
+  set('nckj-coverage-count',xyCount+'/22 XY areas · '+assessmentCount+'/12 assessment areas recorded');
   const ring=$('nckj-completion-ring');if(ring)ring.style.background='conic-gradient(var(--nck-accent) '+coverage+'%,#e8edf2 '+coverage+'%)';
   const coverageBar=$('nckj-coverage-bar');if(coverageBar)coverageBar.style.width=coverage+'%';
   set('nckj-total',rows.length);set('nckj-items',items);set('nckj-average',mean===null?'—':mean.toFixed(2)+'%');
