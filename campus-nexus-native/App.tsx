@@ -8,13 +8,15 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider, useAccount, useAuth } from './src/auth/AuthContext';
-import { isTeaching } from './src/data/rules';
+import { isTeaching, seesFinance } from './src/data/rules';
 import { resumeNotifications } from './src/notify/notify';
 import { AssignmentScreen, MessagesScreen, PayScreen, RegisterScreen } from './src/screens/ActionScreens';
 import { InstitutionScreen, LockScreen, OtpScreen, SignInScreen } from './src/screens/AuthScreens';
 import HomeScreen from './src/screens/HomeScreen';
 import LearnScreen from './src/screens/LearnScreen';
-import { AnnouncementsScreen, AttendanceScreen, FeesScreen, ProfileScreen, SupportScreen, TeachingScreen } from './src/screens/MoreScreens';
+import { FeesScreen, FeeStructureScreen, PaymentScreen } from './src/screens/FeeScreens';
+import { AccountsScreen, StaffHomeScreen } from './src/screens/StaffScreens';
+import { AnnouncementsScreen, AttendanceScreen, ProfileScreen, SupportScreen, TeachingScreen } from './src/screens/MoreScreens';
 import ResultsScreen from './src/screens/ResultsScreen';
 import TimetableScreen from './src/screens/TimetableScreen';
 import { Icon, IconName } from './src/ui/kit';
@@ -72,8 +74,10 @@ function MainTabs() {
   }
   return (
     <Tabs.Navigator screenOptions={options}>
-      {isTeaching(profile.role) && <Tabs.Screen name="Timetable" component={TimetableScreen} options={tab('calendar', 'Teaching timetable')} />}
-      {isTeaching(profile.role) && <Tabs.Screen name="Units" component={TeachingScreen} options={tab('book', 'My units')} />}
+      <Tabs.Screen name="Home" component={StaffHomeScreen} options={{ ...tab('home'), headerTitle: 'Campus Nexus' }} />
+      {seesFinance(profile.role) && <Tabs.Screen name="Accounts" component={AccountsScreen} options={{ ...tab('wallet', 'Student accounts'), tabBarLabel: 'Accounts' }} />}
+      {isTeaching(profile.role) && <Tabs.Screen name="Timetable" component={TimetableScreen} options={{ ...tab('calendar', 'Teaching timetable'), tabBarLabel: 'Timetable' }} />}
+      {isTeaching(profile.role) && <Tabs.Screen name="Units" component={TeachingScreen} options={{ ...tab('book', 'My units'), tabBarLabel: 'Units' }} />}
       <Tabs.Screen name="Me" component={ProfileScreen} options={tab('person')} />
     </Tabs.Navigator>
   );
@@ -105,6 +109,8 @@ function SignedIn() {
         <Stack.Screen name="Messages" component={MessagesScreen} />
         <Stack.Screen name="Assignment" component={AssignmentScreen} />
         <Stack.Screen name="Register" component={RegisterScreen} options={{ title: 'Register units' }} />
+        <Stack.Screen name="FeeStructure" component={FeeStructureScreen} options={{ title: 'Fee structure' }} />
+        <Stack.Screen name="Payment" component={PaymentScreen} />
         <Stack.Screen name="Pay" component={PayScreen} options={{ title: 'Pay fees' }} />
       </Stack.Navigator>
       {ready && Platform.OS !== 'web' && <NotificationLinks />}

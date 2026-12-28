@@ -33,14 +33,15 @@ preview download at `/app-preview`. The published app is never affected.
 | Timetable (student and lecturer) | js/dashboard.js | Built |
 | Units, assignments, resources | js/resources.js, js/online-learning.js, js/unit-registration.js | Built, including sending work and normal registration |
 | Unit marks and exam results | js/exams.js, js/academic-reports.js | Built, released results only |
-| Fees and payments | js/student-finance.js | Built, including M-Pesa |
+| Fees and payments | js/student-finance.js | Built: M-Pesa, bank transfer reports, fee structure, clearance, receipts and statement |
 | Attendance history | js/attendance.js | Built, read only |
 | Support tickets | support RPC | Built |
 | Attendance check-in | js/attendance.js | Opens the web portal (camera, averaged GPS and device lock still to port) |
 | Notifications and class reminders | none | Built; the phone checks about every 30 minutes, no push service |
 | App updates (preview build) | none | Built; reads `update.json` from the `campus-nexus-preview` release |
 | Sitting exams, retake registration, session reports, bank transfers | student portal | Opens the web portal |
-| Mark entry, HOD, finance office, institution admin, superadmin, research | staff portals | Opens the web portal |
+| Staff overviews: teaching, department, fee collection, institution counts, student balances | staff portals | Built, read only |
+| Mark entry, HOD approvals, finance office, institution admin, superadmin, research | staff portals | Opens the web portal |
 
 ## Before replacing the published app
 

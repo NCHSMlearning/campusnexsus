@@ -4,13 +4,15 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAccount } from '../auth/AuthContext';
 import { mpesaPhone, OpenUnit, paymentProblem } from '../data/actions';
+import { transferProblem } from '../data/fees';
+import { useFees } from './FeeScreens';
 import {
-  fetchAssignments, fetchFinance, fetchMessages, fetchRegistration, fetchStudent, paymentStatus, PickedFile, registerUnits, startPayment, submitAssignment,
+  fetchAssignments, fetchMessages, fetchRegistration, fetchStudent, paymentStatus, PickedFile, registerUnits, reportTransfer, startPayment, submitAssignment,
 } from '../data/api';
 import { Assignment, clock, dateKey, money, relativeDay } from '../data/rules';
 import { describeError, UserError } from '../lib/errors';
 import { useResource } from '../lib/useResource';
-import { Button, Card, Empty, Field, Icon, Loaded, Notice, Page, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
+import { Button, Card, Chips, Empty, Field, Icon, Loaded, Notice, Page, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
 import { openLink, portalUrl } from '../ui/links';
 import { useTheme } from '../ui/theme';
 
@@ -177,21 +179,25 @@ export function RegisterScreen() {
   );
 }
 
-// ---------------------------------------------------------------- M-Pesa
+// ---------------------------------------------------------------- paying fees
+type Method = 'mpesa' | 'bank';
 const WAIT_MS = 3 * 60 * 1000;
 export function PayScreen() {
   const { profile } = useAccount();
   const { c } = useTheme();
   const nav = useNavigation<any>();
-  const fees = useResource(`${profile.user_id}.finance`, () => fetchFinance(profile), 'Your balance could not be loaded.');
+  const { fees, details, both } = useFees();
+  const [method, setMethod] = useState<Method>('mpesa');
+  const [chosen, setChosen] = useState('');
+  const [reference, setReference] = useState('');
   const [amount, setAmount] = useState('');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState<string | null>(null);
   const [message, setMessage] = useState<Message>(null);
   const [paid, setPaid] = useState(false);
-  const refresh = useRef(fees.refresh);
-  refresh.current = fees.refresh;
+  const refresh = useRef(both.refresh);
+  refresh.current = both.refresh;
 
   useEffect(() => {
     void fetchStudent(profile).then(d => setPhone(old => old || (mpesaPhone(String(d.phone ?? '')) ?? '').replace('+254', '0'))).catch(() => undefined);
@@ -221,11 +227,23 @@ export function PayScreen() {
     return () => { clearInterval(timer); back.remove(); };
   }, [waiting]);
 
-  async function pay() {
+  async function report(period: string) {
     setBusy(true);
     setMessage(null);
     try {
-      const { id, sent } = await startPayment(profile, Number(amount), phone);
+      await reportTransfer(profile, Number(amount), period, reference.trim());
+      setPaid(true);
+      setMessage({ tone: 'good', text: 'Transfer reported. It will count once the finance office confirms it.' });
+      void both.refresh();
+    } catch (cause) {
+      setMessage({ tone: 'bad', text: explain(cause, 'We are not sure the report was saved. Check your payments under Fees before sending it again.') });
+    } finally { setBusy(false); }
+  }
+  async function pay(period: string) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const { id, sent } = await startPayment(profile, Number(amount), phone, period);
       setMessage({ tone: 'warn', text: sent ? 'Check your phone and enter your M-Pesa PIN.' : 'We are not sure the M-Pesa prompt was sent. If it arrives, enter your PIN. Please wait before trying again.' });
       setWaiting(id);
     } catch (cause) {
@@ -233,27 +251,42 @@ export function PayScreen() {
     } finally { setBusy(false); }
   }
   return (
-    <Page refresh={fees}>
+    <Page refresh={both}>
       <Loaded from={fees}>{f => {
         if (paid) return <><Result message={message} /><Button label="Back to fees" onPress={() => nav.goBack()} /></>;
         if (!f.hasAccount || f.outstanding <= 0) return <Empty icon="checkmark-circle" title="Nothing to pay" detail="You have no fee balance at the moment." />;
-        const recent = f.payments.some(p => p.status === 'pending' && p.date === dateKey(Date.now()));
-        const problem = paymentProblem(amount, phone, f.outstanding);
+        const recent = f.payments.some(p => p.status === 'pending' && p.method === 'M-Pesa' && p.date === dateKey(Date.now()));
         const lock = busy || !!waiting;
+        const mpesa = method === 'mpesa';
         return (
           <>
             <Card style={{ gap: 14 }}>
               <View><Text variant="small" color={c.soft}>Balance to pay</Text><Text variant="display">{money(f.outstanding)}</Text></View>
-              {recent && !waiting && <Notice tone="warn" icon="time">A payment from today is still waiting for confirmation. Check your M-Pesa messages before paying again.</Notice>}
-              <Field label="Amount (KSh)" value={amount} onChangeText={setAmount} keyboardType="number-pad" editable={!lock} placeholder="5000" />
-              <Field label="M-Pesa number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" editable={!lock} placeholder="0712345678" />
-              {!!amount && !!problem && <Text variant="small" color={c.bad}>{problem}</Text>}
-              <Result message={message} />
-              <Button icon="phone-portrait" label={waiting ? 'Waiting for M-Pesa' : 'Pay with M-Pesa'} busy={busy} disabled={!!problem || !!waiting}
-                onPress={() => Alert.alert(`Pay ${money(Number(amount))}?`, `An M-Pesa prompt will be sent to ${phone}.`, [
-                  { text: 'Cancel', style: 'cancel' }, { text: 'Pay', onPress: () => void pay() }])} />
+              {!lock && <Segments<Method> value={method} onChange={v => { setMethod(v); setMessage(null); }} options={[{ value: 'mpesa', label: 'M-Pesa' }, { value: 'bank', label: 'Bank transfer' }]} />}
+              {mpesa && recent && !waiting && <Notice tone="warn" icon="time">A payment from today is still waiting for confirmation. Check your M-Pesa messages before paying again.</Notice>}
+              {!mpesa && <Text variant="small" color={c.soft}>Use this after you have paid at the bank. The finance office checks it against their bank records.</Text>}
+              <Loaded from={details} rows={1}>{d => {
+                const period = chosen || d.periods.initial;
+                const problem = (mpesa ? paymentProblem(amount, phone, f.outstanding) : transferProblem(amount, reference, f.payments))
+                  ?? (period ? null : 'Choose what you are paying for.');
+                return (
+                  <>
+                    <Chips label="Paying for" options={d.periods.options} value={period} onChange={setChosen} disabled={lock} />
+                    <Field label="Amount (KSh)" value={amount} onChangeText={setAmount} keyboardType="number-pad" editable={!lock} placeholder="5000" />
+                    {mpesa ? <Field label="M-Pesa number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" editable={!lock} placeholder="0712345678" />
+                      : <Field label="Bank reference" value={reference} onChangeText={setReference} autoCapitalize="characters" autoCorrect={false} editable={!lock} maxLength={60} />}
+                    {!!amount && !!problem && <Text variant="small" color={c.bad}>{problem}</Text>}
+                    <Result message={message} />
+                    {mpesa ? <Button icon="phone-portrait" label={waiting ? 'Waiting for M-Pesa' : 'Pay with M-Pesa'} busy={busy} disabled={!!problem || !!waiting}
+                      onPress={() => Alert.alert(`Pay ${money(Number(amount))}?`, `An M-Pesa prompt for ${period} fees will be sent to ${phone}.`, [
+                        { text: 'Cancel', style: 'cancel' }, { text: 'Pay', onPress: () => void pay(period) }])} />
+                      : <Button icon="send" label="Report bank transfer" busy={busy} disabled={!!problem}
+                        onPress={() => Alert.alert('Report this transfer?', `${money(Number(amount))} for ${period}, reference ${reference.trim()}.`, [
+                          { text: 'Cancel', style: 'cancel' }, { text: 'Report', onPress: () => void report(period) }])} />}
+                  </>
+                );
+              }}</Loaded>
             </Card>
-            <Button kind="quiet" icon="open-outline" label="Report a bank transfer" onPress={() => void openLink(portalUrl(profile.role))} />
           </>
         );
       }}</Loaded>

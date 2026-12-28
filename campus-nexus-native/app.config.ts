@@ -12,7 +12,7 @@ const config: ExpoConfig = {
   name: production ? 'Campus Nexus' : 'Campus Nexus Preview',
   slug: 'campus-nexus-native',
   scheme: 'campusnexus',
-  version: '3.1.0',
+  version: '3.2.0',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   newArchEnabled: true,

@@ -154,6 +154,27 @@ export function Segments<T extends string>({ options, value, onChange }: {
   );
 }
 
+/** A choice between a few short values that wraps over several lines. */
+export function Chips({ label, options, value, onChange, disabled }: {
+  label: string; options: string[]; value: string; onChange: (v: string) => void; disabled?: boolean;
+}) {
+  const { c } = useTheme();
+  return (
+    <View style={{ gap: 7 }}>
+      <Text variant="small" color={c.soft} style={s.bold}>{label}</Text>
+      <View accessibilityRole="radiogroup" style={s.chips}>{options.map(o => {
+        const on = o === value;
+        return (
+          <Pressable key={o} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !!disabled }} disabled={disabled} onPress={() => onChange(o)}
+            style={[s.chip, { backgroundColor: on ? c.brand : c.card, borderColor: on ? c.brand : c.line }]}>
+            <Text variant="small" color={on ? c.onBrand : c.text} style={s.bold}>{o}</Text>
+          </Pressable>
+        );
+      })}</View>
+    </View>
+  );
+}
+
 export function Ring({ value, size = 64, color, track, children }: {
   value: number; size?: number; color: string; track: string; children?: React.ReactNode;
 }) {
@@ -248,6 +269,8 @@ export function Page({ children, refresh, style }: {
 }
 
 export const s = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22, borderWidth: 1 },
   page: { padding: 18, paddingBottom: 36, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center' },
   card: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 16 },
   list: { paddingVertical: 2 },

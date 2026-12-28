@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 import { UserError } from '../lib/errors';
 import type { Profile } from '../auth/account';
 import { academicYear, mpesaPhone, OpenUnit, openUnits, studentPeriod } from './actions';
+import { Account, Clearance, clearances, feeSchedule, FeePeriod, Holder, Letterhead, letterhead, payPeriods, toAccount } from './fees';
 import {
   addDays, announcementMatches, dateKey, isPublishedMark, legacyEntry, norm, resourceMatches, Row,
   sessionMatchesStudent, sortSessions, toAssignments, toAttendance, toExam, toFinance, toMark, toSession,
@@ -156,17 +157,55 @@ export async function fetchExams(profile: Profile) {
   return (data?.exams ?? []).map((e: Row) => toExam(e, data?.grades ?? [], released, now)) as ReturnType<typeof toExam>[];
 }
 
-export async function fetchFinance(profile: Profile) {
+async function findAccount(profile: Profile) {
   const student = await fetchStudent(profile);
   const identities = [...new Set([student.id, profile.user_id].filter(Boolean).map(String))];
   const [account] = await rows(supabase.from('finance_student_accounts').select('*')
     .eq('institution_id', profile.institution_id).in('student_id', identities)
     .order('updated_at', { ascending: false }).limit(1));
+  return { student, identities, account: (account ?? null) as Row | null };
+}
+export async function fetchFinance(profile: Profile) {
+  const { account, identities } = await findAccount(profile);
   const payments = await rows(supabase.from('finance_payments')
     .select('id,amount,payment_method,reference_number,receipt_number,payment_date,period,status,created_at')
     .eq('institution_id', profile.institution_id).in('student_id', account ? [String(account.student_id)] : identities)
     .order('payment_date', { ascending: false }).limit(500));
-  return toFinance(account ?? null, payments);
+  return toFinance(account, payments);
+}
+
+export type FeeDetails = {
+  schedule: FeePeriod[]; periods: ReturnType<typeof payPeriods>; clearance: Clearance[];
+  adjustments: { id: string; label: string; amount: number; reason: string; date: string }[]; head: Letterhead; holder: Holder;
+};
+/** Everything on the fee screens beyond the balance and the payments. */
+export async function fetchFeeDetails(profile: Profile, institutionName: string): Promise<FeeDetails> {
+  const [{ student, account, identities }, structures, settings, credits, institutions, finance] = await Promise.all([
+    findAccount(profile),
+    rows(supabase.from('finance_fee_structure').select('id,program,program_code,block_term,period_name,year_number,intake_year,academic_year,amount,total,hostel,components,approval_status,is_active')
+      .eq('institution_id', profile.institution_id).eq('is_active', true).order('created_at', { ascending: false }).limit(1000)),
+    rows(supabase.from('institution_finance_clearance_settings').select('minimum_payment_percentage,exam_card_payment_required,exam_card_minimum_payment_percentage')
+      .eq('institution_id', profile.institution_id).limit(1)),
+    rows(supabase.from('finance_account_adjustments').select('id,student_id,adjustment_type,signed_amount,reason,created_at')
+      .eq('institution_id', profile.institution_id).order('created_at', { ascending: false }).limit(100)),
+    // Only decorates receipts, so a refusal must not hide the fees.
+    rows(supabase.from('institutions').select('name,logo_url,primary_color,physical_address,postal_address,county,contact_phone,contact_email,website_url')
+      .eq('id', profile.institution_id).limit(1)).catch(() => [] as Row[]),
+    fetchFinance(profile),
+  ]);
+  const schedule = feeSchedule(structures, student, account);
+  return {
+    schedule, periods: payPeriods(student, account, schedule), clearance: clearances(finance, settings[0] ?? null),
+    adjustments: credits.filter(c => identities.includes(String(c.student_id))).map(c => ({
+      id: String(c.id), label: String(c.adjustment_type ?? 'adjustment').replace(/^\w/, x => x.toUpperCase()),
+      amount: Number(c.signed_amount) || 0, reason: c.reason ?? '', date: String(c.created_at).slice(0, 10),
+    })),
+    head: letterhead(institutions[0] ?? null, institutionName),
+    holder: {
+      name: student.full_name || profile.full_name, admission: String(student.admission_number || student.student_id || ''),
+      program: student.program ?? '', period: studentPeriod(student),
+    },
+  };
 }
 
 export async function fetchAttendance(profile: Profile) {
@@ -283,24 +322,31 @@ export async function registerUnits(profile: Profile, units: OpenUnit[], startMo
 
 // ---------------------------------------------------------------- M-Pesa
 export type PaymentStart = { id: string; sent: boolean };
-/** Creates the payment record and asks the payment service to send the M-Pesa prompt, as the portal does. */
-export async function startPayment(profile: Profile, amount: number, phone: string): Promise<PaymentStart> {
-  const student = await fetchStudent(profile);
-  const [account] = await rows(supabase.from('finance_student_accounts').select('*').eq('institution_id', profile.institution_id)
-    .in('student_id', [...new Set([student.id, profile.user_id].map(String))]).order('updated_at', { ascending: false }).limit(1));
+async function filePayment(profile: Profile, details: { amount: number; period: string; reference: string } & Row): Promise<string> {
+  const { account } = await findAccount(profile);
   if (!account) throw new UserError('Your finance office has not opened a fee account for you yet.');
+  const { data: saved, error } = await supabase.from('finance_payments').insert({
+    student_id: account.student_id, institution_id: profile.institution_id, student_name: profile.full_name || 'Student',
+    student_email: profile.email, program: profile.program, amount: details.amount, payment_method: details.method,
+    reference_number: details.reference, payment_date: details.date, period: details.period, status: 'pending', phone_number: details.phone ?? null,
+    notes: details.notes, metadata: { source: details.source, original_period: details.period, channel: 'native-app' },
+  }).select('id').single();
+  if (error) throw explain(error);
+  return String(saved.id);
+}
+/** Tells the finance office about money already sent to the bank. It stays pending until they confirm it. */
+export const reportTransfer = (profile: Profile, amount: number, period: string, reference: string) => filePayment(profile, {
+  amount, period, reference, method: 'Bank Transfer', date: dateKey(Date.now()), source: 'student-bank-transfer',
+  notes: `${period} Tuition Fees - Bank Transfer submitted for verification. Reference: ${reference}`,
+});
+/** Creates the payment record and asks the payment service to send the M-Pesa prompt, as the portal does. */
+export async function startPayment(profile: Profile, amount: number, phone: string, period: string): Promise<PaymentStart> {
   const number = mpesaPhone(phone);
   if (!number) throw new UserError('Enter a Safaricom number such as 0712345678.');
   const reference = `STU-${Date.now()}`;
-  const period = account.current_period || studentPeriod(student) || 'General';
-  const { data: saved, error } = await supabase.from('finance_payments').insert({
-    student_id: account.student_id, institution_id: profile.institution_id, student_name: profile.full_name || 'Student',
-    student_email: profile.email, program: profile.program, amount, payment_method: 'M-Pesa', reference_number: reference,
-    payment_date: dateKey(Date.now()), period, status: 'pending', phone_number: number,
-    notes: `${period} Tuition Fees - M-Pesa Payment`, metadata: { source: 'payhero', original_period: period, channel: 'native-app' },
-  }).select('id').single();
-  if (error) throw explain(error);
-  const id = String(saved.id);
+  const id = await filePayment(profile, {
+    amount, period, reference, method: 'M-Pesa', date: dateKey(Date.now()), phone: number, source: 'payhero', notes: `${period} Tuition Fees - M-Pesa Payment`,
+  });
   const { data, error: failed } = await supabase.functions.invoke('payhero', { body: {
     action: 'stk_push', phone: number, amount, order_id: reference, payment_id: id, customer_name: profile.full_name || 'Student',
   } });
@@ -314,4 +360,68 @@ export async function paymentStatus(id: string): Promise<'paid' | 'pending' | 'f
   const { data, error } = await supabase.from('finance_payments').select('id,status,amount').eq('id', id).maybeSingle();
   if (error) throw error;
   return data ? toFinance(null, [data]).payments[0].status : 'pending';
+}
+
+// ---------------------------------------------------------------- staff dashboards
+export async function fetchAccounts(profile: Profile): Promise<Account[]> {
+  const all: Row[] = [];
+  for (let from = 0; ; from += 1000) {
+    const page = await rows(supabase.from('finance_student_accounts')
+      .select('id,student_name,display_id,program,total_fees_due,total_due,total_paid,balance,outstanding')
+      .eq('institution_id', profile.institution_id).order('student_name').order('id').range(from, from + 999));
+    all.push(...page);
+    if (page.length < 1000) return all.map(toAccount);
+  }
+}
+export type OfficePayment = { id: string; name: string; amount: number; method: string; date: string; status: 'paid' | 'pending' | 'failed' };
+export async function fetchOfficePayments(profile: Profile): Promise<{ pending: number; latest: OfficePayment[] }> {
+  const [{ count, error }, latest] = await Promise.all([
+    supabase.from('finance_payments').select('id', { count: 'exact', head: true }).eq('institution_id', profile.institution_id).eq('status', 'pending'),
+    rows(supabase.from('finance_payments').select('id,student_name,amount,payment_method,payment_date,created_at,status')
+      .eq('institution_id', profile.institution_id).order('created_at', { ascending: false }).limit(15)),
+  ]);
+  if (error) throw error;
+  const read = toFinance(null, latest).payments;
+  return { pending: count ?? 0, latest: read.map((p, i) => ({
+    id: p.id, name: latest[i].student_name || 'Student', amount: p.amount, method: p.method, date: p.date ?? '', status: p.status })) };
+}
+
+export type Count = { label: string; value: number | null };
+/** Each figure stands alone: one that cannot be read shows a dash instead of a false zero. */
+async function counted(label: string, query: PromiseLike<{ count: number | null; error: unknown }>): Promise<Count> {
+  try { const { count, error } = await query; return { label, value: error ? null : count }; } catch { return { label, value: null }; }
+}
+export function fetchInstitutionCounts(profile: Profile): Promise<Count[]> {
+  const head = (table: string) => supabase.from(table).select('id', { count: 'exact', head: true }).eq('institution_id', profile.institution_id);
+  const people = 'consolidated_user_profiles_table';
+  return Promise.all([
+    counted('Active students', head(people).eq('role', 'student').in('status', ['approved', 'active'])),
+    counted('Lecturers', head(people).eq('role', 'lecturer').in('status', ['approved', 'active'])),
+    counted('Accounts to approve', head(people).eq('role', 'student').eq('status', 'pending')),
+    counted('Marks to approve', head('student_marks').eq('published', false).in('approval_status', ['pending', 'submitted', 'awaiting_approval', 'Pending'])),
+  ]);
+}
+export async function fetchTeachingCounts(profile: Profile): Promise<Count[]> {
+  // The database limits this to assignments the lecturer created.
+  return Promise.all([counted('Work to mark', supabase.from('online_submissions').select('id', { count: 'exact', head: true })
+    .eq('institution_id', profile.institution_id).eq('status', 'submitted'))]);
+}
+const OPEN = ['', 'pending', 'submitted', 'under_review', 'reviewing', 'revision_required'];
+export async function fetchDepartment(): Promise<Count[]> {
+  const list = async (area: string, keys: string[], label: string, openOnly = true): Promise<Count> => {
+    const { data, error } = await supabase.rpc('hod_list', { p_area: area });
+    if (error) return { label, value: null };
+    const items = keys.flatMap(k => (data?.[k] ?? []) as Row[]);
+    return { label, value: openOnly ? items.filter(i => OPEN.includes(norm(i.status))).length : items.length };
+  };
+  return Promise.all([
+    list('registration', ['rows'], 'Unit registrations'), list('sessions', ['rows'], 'Session reports'),
+    list('research', ['topics', 'submissions'], 'Research reviews'), list('admissions', ['rows'], 'Applications'),
+    list('allocation', ['lecturers'], 'Lecturers', false), list('allocation', ['rows'], 'Units allocated', false),
+  ]);
+}
+export type School = { id: string; name: string; code: string; status: string };
+export async function fetchInstitutions(): Promise<School[]> {
+  const list = await rows(supabase.from('institutions').select('id,name,school_code,status').order('name').limit(500));
+  return list.map(i => ({ id: String(i.id), name: i.name ?? 'Institution', code: String(i.school_code ?? ''), status: norm(i.status) }));
 }

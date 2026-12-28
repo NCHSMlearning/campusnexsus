@@ -64,6 +64,8 @@ export const money = (value: number) =>
 const TEACHING = ['lecturer', 'staff', 'hod', 'head_of_department', 'nursing_hod', 'tvet_hod'];
 export const normalizeRole = (value: unknown) => text(value).toLowerCase().replace(/[\s-]+/g, '_');
 export const isTeaching = (role: string) => TEACHING.includes(role);
+/** Roles the database lets read their institution's fee accounts. */
+export const seesFinance = (role: string) => ['finance_officer', 'institution_admin', 'admin', 'director'].includes(role);
 export const isSuperadmin = (role: string) => role === 'superadmin' || role === 'super_admin';
 export function roleLabel(role: string): string {
   const known: Record<string, string> = {
@@ -217,7 +219,7 @@ export function toExam(row: Row, grades: Row[], released: string[], now: number)
 }
 
 // ---------------------------------------------------------------- finance
-export type Payment = { id: string; amount: number; date: string | null; method: string; reference: string; period: string; status: 'paid' | 'pending' | 'failed' };
+export type Payment = { id: string; amount: number; date: string | null; method: string; reference: string; receipt: string; period: string; status: 'paid' | 'pending' | 'failed' };
 export type Finance = { hasAccount: boolean; due: number; paid: number; outstanding: number; progress: number; payments: Payment[] };
 
 export function toFinance(account: Row | null, rows: Row[]): Finance {
@@ -225,8 +227,8 @@ export function toFinance(account: Row | null, rows: Row[]): Finance {
     const status = norm(p.status);
     return {
       id: String(p.id), amount: Number(p.amount) || 0, date: text(p.payment_date || p.created_at).slice(0, 10) || null,
-      method: text(p.payment_method) || 'Payment', reference: text(p.receipt_number) || text(p.reference_number),
-      period: text(p.period),
+      method: text(p.payment_method) || 'Payment', reference: text(p.reference_number),
+      receipt: text(p.receipt_number), period: text(p.period),
       status: ['completed', 'paid', 'success', 'successful'].includes(status) ? 'paid'
         : ['failed', 'cancelled', 'canceled', 'rejected', 'reversed'].includes(status) ? 'failed' : 'pending',
     };

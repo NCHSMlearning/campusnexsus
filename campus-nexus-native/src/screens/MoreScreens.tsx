@@ -4,46 +4,16 @@ import Constants from 'expo-constants';
 import { useNavigation } from '@react-navigation/native';
 import { useAccount, useAuth } from '../auth/AuthContext';
 import {
-  fetchAnnouncements, fetchAttendance, fetchFinance, fetchStudent, fetchTeachingUnits, fetchTickets, markAnnouncementsRead, submitTicket,
+  fetchAnnouncements, fetchAttendance, fetchStudent, fetchTeachingUnits, fetchTickets, markAnnouncementsRead, submitTicket,
 } from '../data/api';
-import { clock, dateKey, money, Payment, relativeDay, roleLabel, shortDate } from '../data/rules';
+import { clock, dateKey, relativeDay, roleLabel } from '../data/rules';
 import { describeError, UserError } from '../lib/errors';
 import { useResource } from '../lib/useResource';
-import { Bar, Button, Card, Empty, Field, Loaded, Notice, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
+import { Button, Card, Empty, Field, Loaded, Notice, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
 import { openLink, portalUrl } from '../ui/links';
 import { UpdateCard } from '../ui/UpdateCard';
 import { notificationsOn, startNotifications, stopNotifications } from '../notify/notify';
 import { ThemeChoice, useTheme } from '../ui/theme';
-
-export function FeesScreen() {
-  const nav = useNavigation<any>();
-  const { profile } = useAccount();
-  const { c } = useTheme();
-  const fees = useResource(`${profile.user_id}.finance`, () => fetchFinance(profile), 'Your fees could not be loaded.');
-  const tone: Record<Payment['status'], Tone> = { paid: 'good', pending: 'warn', failed: 'bad' };
-  return (
-    <Page refresh={fees}>
-      <Loaded from={fees}>{f => (
-        <>
-          {f.hasAccount ? (
-            <Card style={{ gap: 12 }}>
-              <View><Text variant="small" color={c.soft}>Balance to pay</Text><Text variant="display" color={f.outstanding > 0 ? c.text : c.good}>{money(f.outstanding)}</Text></View>
-              <Bar value={f.progress} color={c.good} />
-              <View style={s.between}><Text variant="small" color={c.soft}>Paid {money(f.paid)}</Text><Text variant="small" color={c.soft}>Billed {money(f.due)}</Text></View>
-              {f.outstanding > 0 && <Button icon="phone-portrait" label="Pay with M-Pesa" onPress={() => nav.navigate('Pay')} />}
-            </Card>
-          ) : <Empty icon="wallet" title="No fee account yet" detail="Your finance office has not opened a fee account for you." />}
-          <Section title="Payments">
-            {f.payments.length ? <Card style={s.list}>{f.payments.map((p, i) => (
-              <Row key={p.id} last={i === f.payments.length - 1} title={money(p.amount)} detail={[shortDate(p.date), p.method, p.reference].filter(Boolean).join(' · ')}
-                right={<Pill tone={tone[p.status]} label={p.status === 'paid' ? 'Paid' : p.status === 'pending' ? 'Pending' : 'Failed'} />} />
-            ))}</Card> : <Empty icon="receipt" title="No payments" detail="Payments you make will be listed here." />}
-          </Section>
-        </>
-      )}</Loaded>
-    </Page>
-  );
-}
 
 export function AttendanceScreen() {
   const { profile } = useAccount();

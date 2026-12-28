@@ -61,7 +61,8 @@ const HeroLine = ({ icon, text }: { icon: IconName; text: string }) => (
   <View style={s.inline}><Icon name={icon} size={16} color="#C9DBF5" /><Text variant="small" color="#E6EFFC" style={s.grow}>{text}</Text></View>
 );
 
-function Metric({ icon, tone, value, label, onPress }: { icon: IconName; tone: Tone; value: string; label: string; onPress: () => void }) {
+export const Metrics = ({ children }: { children: React.ReactNode }) => <View style={h.metrics}>{children}</View>;
+export function Metric({ icon, tone, value, label, onPress }: { icon: IconName; tone: Tone; value: string; label: string; onPress: () => void }) {
   const { c } = useTheme();
   return (
     <Card onPress={onPress} label={`${label}: ${value}`} style={h.metric}>
