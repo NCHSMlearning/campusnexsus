@@ -79,7 +79,14 @@ export default function NativeWorkspaceScreen({user,profile,institution,initialT
   if(normalizeRole(current.role)!==normalizeRole(profile.role))throw new Error('Your account role has changed. Sign in again to refresh your access.');
   if(current.institution_id&&current.institution_id!==institution.institution_id&&!['superadmin','super_admin'].includes(normalizeRole(current.role)))throw new Error('Your institution access has changed. Sign in again.');
   if(!['active','approved'].includes(String(current.status||'').toLowerCase())||current.login_enabled===false)throw new Error('This account is no longer enabled for sign-in. Contact your institution administrator.');
-  setVerifiedProfile(current);
+  // The login-profile RPC intentionally returns a minimal security profile. Load only this user's
+  // academic scope fields through the existing own-profile RLS policy for native LMS/Nurse IQ.
+  const {data:academicProfile,error:academicError}=await supabase.from('consolidated_user_profiles_table')
+   .select('program,department,intake_year,intake_month,admission_year,admission_number,block,current_block,year_of_study,current_semester,semester,current_term,term,academic_year,current_academic_year')
+   .eq('user_id',user.id).eq('institution_id',institution.institution_id).maybeSingle();
+  if(academicError)throw new Error('Your academic profile could not be loaded securely.');
+  const enrichedProfile={...current,...(academicProfile||{})} as NativeProfile;
+  setVerifiedProfile(enrichedProfile);
   if(normalizeRole(current.role)==='student'){
    const {data:studentData,error:studentError}=await supabase.rpc('get_student_dashboard',{p_user_id:user.id});
    if(studentError)throw new Error('Your student overview is temporarily unavailable.');
