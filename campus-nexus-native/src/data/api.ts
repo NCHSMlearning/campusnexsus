@@ -426,23 +426,23 @@ export async function fetchInstitutions(): Promise<School[]> {
   return list.map(i => ({ id: String(i.id), name: i.name ?? 'Institution', code: String(i.school_code ?? ''), status: norm(i.status) }));
 }
 
-export type ClinicalPlacement = { id:string; rotation_name:string; facility_name:string; department:string; start_date:string|null; end_date:string|null; status:string };
-export type ClinicalObjective = { id:string; rotation_name:string; objective_text:string; nck_form:string; nck_area:string };
+export type ClinicalPlacement = { id:string; rotation_name:string; facility_name:string; department:string; programme:string; intake_year:string; academic_period:string; start_date:string|null; end_date:string|null; status:string };
+export type ClinicalObjective = { id:string; program:string; intake_year:string; block:string; rotation_name:string; objective_text:string; nck_form:string; nck_area:string };
 export type ClinicalEntry = { id:string; rotation_name:string; entry_date:string; procedure_name:string; clinical_area:string; reflection:string; nck_form:string; nck_area:string; status:string; supervisor_comment:string };
 export type ClinicalPortfolio = { placements:ClinicalPlacement[]; objectives:ClinicalObjective[]; entries:ClinicalEntry[] };
 export async function fetchClinicalPortfolio(profile:Profile):Promise<ClinicalPortfolio>{
  const [student]=await rows(supabase.from('students').select('id,course,program,intake_year,block,current_block,semester,current_semester').eq('user_id',profile.user_id).eq('institution_id',profile.institution_id).limit(1));
  if(!student?.id)throw new UserError('Your student record could not be matched. Contact your clinical coordinator.');
  const [placements,objectives,entries]=await Promise.all([
-  rows(supabase.from('institution_clinical_placements').select('id,rotation_name,facility_name,department,start_date,end_date,status').eq('student_id',student.id).eq('institution_id',profile.institution_id).order('start_date',{ascending:false})),
+  rows(supabase.from('institution_clinical_placements').select('id,rotation_name,facility_name,department,programme,intake_year,academic_period,start_date,end_date,status').eq('student_id',student.id).eq('institution_id',profile.institution_id).order('start_date',{ascending:false})),
   rows(supabase.from('clinical_rotation_objectives').select('id,program,intake_year,block,rotation_name,objective_text,nck_form,nck_area,display_order').eq('institution_id',profile.institution_id).eq('is_active',true).order('display_order')),
   rows(supabase.from('student_clinical_portfolio_entries').select('id,rotation_name,entry_date,procedure_name,clinical_area,reflection,nck_form,nck_area,status,supervisor_comment').eq('student_id',profile.user_id).eq('institution_id',profile.institution_id).order('entry_date',{ascending:false}).limit(250))
  ]);
- const n=(v:unknown)=>String(v??'').trim().toLowerCase().replace(/\s+/g,' ');
+ const n=(v:unknown)=>String(v??'').trim().toLowerCase().replace(/\\s+/g,' ');
  const program=n(student.course||student.program),intake=String(student.intake_year??''),block=n(student.current_block||student.current_semester||student.block||student.semester);
  return {
-  placements:placements.filter(p=>!['cancelled','rejected'].includes(n(p.status))).map(p=>({id:String(p.id),rotation_name:p.rotation_name||p.department||'Clinical rotation',facility_name:p.facility_name||'Facility pending',department:p.department||'',start_date:p.start_date||null,end_date:p.end_date||null,status:p.status||'assigned'})),
-  objectives:objectives.filter(o=>(!program||n(o.program)===program)&&(!o.intake_year||String(o.intake_year)===intake)&&(!n(o.block)||!block||block.includes(n(o.block))||n(o.block).includes(block))).map(o=>({id:String(o.id),rotation_name:o.rotation_name||'Clinical rotation',objective_text:o.objective_text||'',nck_form:o.nck_form||'XY_FORMS',nck_area:o.nck_area||''})),
+  placements:placements.filter(p=>!['cancelled','rejected'].includes(n(p.status))).map(p=>({id:String(p.id),rotation_name:p.rotation_name||p.department||'Clinical rotation',facility_name:p.facility_name||'Facility pending',department:p.department||'',programme:p.programme||'',intake_year:String(p.intake_year??''),academic_period:p.academic_period||'',start_date:p.start_date||null,end_date:p.end_date||null,status:p.status||'assigned'})),
+  objectives:objectives.filter(o=>(!program||n(o.program)===program)&&(!o.intake_year||String(o.intake_year)===intake)&&(!n(o.block)||!block||block.includes(n(o.block))||n(o.block).includes(block))).map(o=>({id:String(o.id),program:o.program||'',intake_year:String(o.intake_year??''),block:o.block||'',rotation_name:o.rotation_name||'Clinical rotation',objective_text:o.objective_text||'',nck_form:o.nck_form||'XY_FORMS',nck_area:o.nck_area||''})),
   entries:entries.map(e=>({id:String(e.id),rotation_name:e.rotation_name||'Clinical rotation',entry_date:e.entry_date||'',procedure_name:e.procedure_name||'Clinical activity',clinical_area:e.clinical_area||'',reflection:e.reflection||'',nck_form:e.nck_form||'XY_FORMS',nck_area:e.nck_area||'',status:n(e.status)||'submitted',supervisor_comment:e.supervisor_comment||''}))
  };
 }
@@ -450,10 +450,12 @@ export async function submitClinicalEntry(profile:Profile,input:{placementId:str
  const portfolio=await fetchClinicalPortfolio(profile),placement=portfolio.placements.find(p=>p.id===input.placementId);
  if(!placement)throw new UserError('Select one of your assigned clinical rotations.');
  if((placement.start_date&&input.entryDate<placement.start_date)||(placement.end_date&&input.entryDate>placement.end_date))throw new UserError('Choose a clinical date within the assigned placement dates.');
- const objective=input.objectiveId?portfolio.objectives.find(o=>o.id===input.objectiveId):undefined;
- if(input.objectiveId&&!objective)throw new UserError('Choose an objective published for your programme and intake.');
+ const n=(v:unknown)=>String(v??'').trim().toLowerCase().replace(/\\s+/g,' ');
+ const rotation=n(placement.rotation_name),program=n(placement.programme||''),intake=placement.intake_year||'',period=n(placement.academic_period);
+ const objective=input.objectiveId?portfolio.objectives.find(o=>o.id===input.objectiveId&&n(o.rotation_name)===rotation&&n(o.program)===program&&(!o.intake_year||o.intake_year===intake)&&(!n(o.block)||!period||period.includes(n(o.block))||n(o.block).includes(period))):undefined;
+ if(input.objectiveId&&!objective)throw new UserError('Choose an objective published for this assigned rotation, programme, intake and academic period.');
  const procedure=input.procedureName.trim();if(procedure.length<3)throw new UserError('Enter the procedure or clinical activity.');
- if(input.evidenceUrl&&!/^https:\/\//i.test(input.evidenceUrl))throw new UserError('Evidence links must use HTTPS.');
+ if(input.evidenceUrl&&!/^https:\\/\\//i.test(input.evidenceUrl))throw new UserError('Evidence links must use HTTPS.');
  const {error}=await supabase.from('student_clinical_portfolio_entries').insert({institution_id:profile.institution_id,student_id:profile.user_id,placement_id:null,institution_placement_id:placement.id,objective_id:objective?.id||null,rotation_name:placement.rotation_name,entry_date:input.entryDate,procedure_name:procedure,clinical_area:input.clinicalArea?.trim()||null,reflection:input.reflection?.trim()||null,evidence_url:input.evidenceUrl?.trim()||null,nck_form:objective?.nck_form||'XY_FORMS',nck_area:objective?.nck_area||null,status:'submitted'});
  if(error)throw explain(error);
 }
