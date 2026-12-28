@@ -1207,6 +1207,44 @@ async recordPracticeAttempt(stats) {
     }
 
     // ============================================================
+    // 🧭 CHECK QUESTION ACADEMIC ELIGIBILITY
+    // Questions are scoped by their own curriculum field. The linked catalogue
+    // row may belong to another programme after a catalogue migration, so its
+    // programme code must never hide otherwise valid curriculum questions.
+    // Year and period on the linked row are retained only for progression scope.
+    // ============================================================
+    isQuestionEligibleForStudent(question) {
+        const unit = question?.unit || {};
+        const studentYearText = String(this.user?.year_of_study || this.user?.year || '').trim();
+        const studentYearMatch = studentYearText.match(/\\d+/);
+        const studentYear = studentYearMatch ? Number(studentYearMatch[0]) : null;
+        const unitYear = unit.year == null || unit.year === '' ? null : Number(unit.year);
+        const currentPeriod = String(this.userBlock || '').trim();
+        const unitPeriod = String(unit.block || unit.term || '').trim();
+        const periodOrdinal = value => {
+            const match = String(value || '').match(/(\\d+)/);
+            return match ? Number(match[1]) : null;
+        };
+        const currentOrdinal = periodOrdinal(currentPeriod);
+        const unitOrdinal = periodOrdinal(unitPeriod);
+
+        if (studentYear && Number.isFinite(unitYear)) {
+            if (unitYear < studentYear) return true;
+            if (unitYear > studentYear) return false;
+            if (currentOrdinal !== null && unitOrdinal !== null) return unitOrdinal <= currentOrdinal;
+            const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            return !unitPeriod || normalize(unitPeriod) === normalize(currentPeriod);
+        }
+
+        if (currentOrdinal !== null && unitOrdinal !== null) return unitOrdinal <= currentOrdinal;
+        if (unitPeriod && currentPeriod) {
+            const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            return normalize(unitPeriod) === normalize(currentPeriod);
+        }
+        return true;
+    }
+
+    // ============================================================
     // 📚 LOAD QUESTION BANK
     // ============================================================
     async loadQuestionBankCards() {
@@ -1220,36 +1258,28 @@ async recordPracticeAttempt(stats) {
             const supabase = this.getSupabaseClient();
             if (!supabase) throw new Error('No database connection');
             
-            // Use institution-configured period and year mappings; do not assume every programme uses blocks.
-            const catalogUnits = await this.getEligibleNurseIQUnits(supabase);
-            const studentProgram = this.programCode;
+            const studentProgram = String(this.programCode || '').trim().toUpperCase();
             const studentBlock = this.userBlock;
-
-            const allowedUnitCodes = new Set(
-                (catalogUnits || []).map(unit => String(unit.unit_code || '').trim().toUpperCase()).filter(Boolean)
-            );
-
-            if (!allowedUnitCodes.size) {
-                this.questionBankCourses = [];
-                this.displayQuestionBankCards([]);
-                console.warn('⚠️ No active catalogue units mapped to:', studentProgram, studentBlock);
-                return;
+            const institutionId = window.CURRENT_INSTITUTION_ID || this.user?.institution_id || window.currentUserProfile?.institution_id;
+            if (!institutionId || !studentProgram) {
+                throw new Error('Your institution or programme is missing from your student profile.');
             }
 
+            // curriculum is the authoritative programme field on each question.
+            // Do not filter against unit_catalog_id's programme: legacy question
+            // records can reference a catalogue row from a different programme.
             const { data: allQuestions, error } = await supabase
                 .from('medical_assessments')
-                .select(`*, unit:units_catalog!medical_assessments_unit_catalog_id_fkey(id, unit_code, unit_name, description, program, block)`)
-                .eq('institution_id', window.CURRENT_INSTITUTION_ID || this.user?.institution_id || window.currentUserProfile?.institution_id)
+                .select(`*, unit:units_catalog!medical_assessments_unit_catalog_id_fkey(id, unit_code, unit_name, description, program, block, term, year)`)
+                .eq('institution_id', institutionId)
+                .eq('curriculum', studentProgram)
                 .eq('is_active', true)
                 .eq('is_published', true)
                 .eq('status', 'approved')
                 .order('updated_at', { ascending: false });
             if (error) throw error;
 
-            const questions = (allQuestions || []).filter(question => {
-                const unitCode = String(question.unit?.unit_code || question.unit_code || '').trim().toUpperCase();
-                return unitCode && allowedUnitCodes.has(unitCode);
-            });
+            const questions = (allQuestions || []).filter(question => this.isQuestionEligibleForStudent(question));
 
             console.log(`✅ Loaded ${questions.length} NurseIQ questions for ${studentProgram} / ${studentBlock}`);
 
@@ -1258,8 +1288,8 @@ async recordPracticeAttempt(stats) {
             
             questions.forEach(question => {
                 const courseId = question.unit_catalog_id || 'general';
-                const courseName = question.unit?.unit_name || question.unit_name || 'Unassigned Unit';
-                const unitCode = question.unit?.unit_code || question.unit_code || this.programCode;
+                const courseName = question.unit_name || question.unit?.unit_name || 'Unassigned Unit';
+                const unitCode = question.unit_code || question.unit?.unit_code || this.programCode;
                 const courseColor = question.unit?.color || '#4f46e5';
                 
                 if (!coursesMap[courseId]) {
@@ -1633,8 +1663,9 @@ async recordPracticeAttempt(stats) {
             
             const { data: questions, error } = await supabase
                 .from('medical_assessments')
-                .select(`*, unit:units_catalog!medical_assessments_unit_catalog_id_fkey(id, unit_code, unit_name, description, program, block)`)
+                .select(`*, unit:units_catalog!medical_assessments_unit_catalog_id_fkey(id, unit_code, unit_name, description, program, block, term, year)`)
                 .eq('institution_id', window.CURRENT_INSTITUTION_ID || this.user?.institution_id || window.currentUserProfile?.institution_id)
+                .eq('curriculum', String(this.programCode || '').trim().toUpperCase())
                 .eq('unit_catalog_id', courseId)
                 .eq('is_active', true)
                 .eq('is_published', true)
@@ -1643,16 +1674,8 @@ async recordPracticeAttempt(stats) {
             
             if (error) throw error;
 
-            // Re-check block eligibility when a test is opened, not only when cards are listed.
-            const catalogUnits = await this.getEligibleNurseIQUnits(supabase);
-
-            const allowedUnitCodes = new Set(
-                (catalogUnits || []).map(unit => String(unit.unit_code || '').trim().toUpperCase()).filter(Boolean)
-            );
-            const eligibleQuestions = (questions || []).filter(question => {
-                const unitCode = String(question.unit?.unit_code || question.unit_code || '').trim().toUpperCase();
-                return unitCode && allowedUnitCodes.has(unitCode);
-            });
+            // Apply the same academic-scope rule used to build the visible cards.
+            const eligibleQuestions = (questions || []).filter(question => this.isQuestionEligibleForStudent(question));
 
             if (!eligibleQuestions.length) {
                 this.showNotification('This unit is not assigned to your current block, or no published questions are available.', 'warning');
