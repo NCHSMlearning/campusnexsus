@@ -187,6 +187,6 @@ test('native LMS preserves view-only resources in a protected native viewer', ()
   assert.match(lms, /NativeResourceViewerScreen/);
   assert.match(lms, /allow_download===false/);
   assert.match(viewer, /react-native-pdf/);
-  assert.match(viewer, /Downloading disabled/);
+  assert.match(viewer, /View-only preview/);
   assert.doesNotMatch(viewer, /Share|Download file/);
 });
