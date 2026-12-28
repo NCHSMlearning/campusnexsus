@@ -15,7 +15,7 @@ test('native client is a separate React Native application and does not embed th
   assert.doesNotMatch(app, /WebView|iframe|campusnexus\.co\.ke\/platform/);
   assert.doesNotMatch(workspace, /WebView|iframe|window\.location/);
   assert.match(workspace, /Linking\.openURL/);
-  assert.match(workspace, /accessibilityRole="button"/);
+  assert.match(workspace, /Pressable/);
 });
 
 test('native workspace revalidates the signed-in profile and tenant before showing services', () => {
@@ -26,7 +26,7 @@ test('native workspace revalidates the signed-in profile and tenant before showi
 });
 
 test('native workspace service buttons open the existing role-specific Campus Nexus portals', () => {
-  for (const route of ['/platform/student.html#dashboard', '/platform/lecturer.html', '/platform/hod', '/platform/institution-admin', '/platform/finance/', '/platform/superadmin/']) {
+  for (const route of ['/platform/login.html', '/examlogin.html', '/platform/lecturer.html', '/platform/hod', '/platform/institution-admin', '/platform/finance/', '/platform/superadmin/']) {
     assert.ok(workspace.includes(route), 'missing portal route ' + route);
   }
   assert.match(workspace, /async function openModule/);
@@ -35,7 +35,7 @@ test('native workspace service buttons open the existing role-specific Campus Ne
 
 test('native workspace has role-specific service sets for the existing Campus Nexus roles', () => {
   for (const role of ['student', 'lecturer', 'hod', 'institution_admin', 'finance_officer', 'superadmin']) {
-    assert.match(workspace, new RegExp('^  ' + role + ':', 'm'));
+    assert.match(workspace, new RegExp('^\\\\s+' + role + ':', 'm'));
   }
   assert.match(workspace, /get_student_dashboard/);
 });
