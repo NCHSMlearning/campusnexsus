@@ -32,7 +32,8 @@
     const scope = selectedAudience();
     const cohort = scope === 'cohort';
     const programme = scope !== 'all_students';
-    ['cnAnnouncementProgramWrap','cnAnnouncementIntakeWrap'].forEach(id => { if ($(id)) $(id).hidden = !programme; });
+    if ($('cnAnnouncementProgramWrap')) $('cnAnnouncementProgramWrap').hidden = !programme;
+    if ($('cnAnnouncementIntakeWrap')) $('cnAnnouncementIntakeWrap').hidden = !cohort;
     ['cnAnnouncementYearWrap','cnAnnouncementSemesterWrap','cnAnnouncementPeriodWrap'].forEach(id => { if ($(id)) $(id).hidden = !cohort; });
     const note = $('cnAnnouncementAudienceHelp');
     if (note) note.textContent = scope === 'all_students'
@@ -54,7 +55,7 @@
   function targetMatch(student, scope, target) {
     if (scope === 'all_students') return true;
     if (norm(student.program || student.department) !== norm(target.program)) return false;
-    if (target.intake && norm(student.intake_year) !== norm(target.intake)) return false;
+    if (scope === 'cohort' && target.intake && norm(student.intake_year) !== norm(target.intake)) return false;
     if (scope === 'programme') return true;
     const year = student.academic_year || student.current_academic_year || '';
     const periods = [student.current_block,student.block,student.current_term,student.term,student.current_semester,student.semester].filter(Boolean);
@@ -146,7 +147,7 @@
     const effectiveStatus = status === 'published' && publishAt && new Date(publishAt) > new Date() ? 'scheduled' : status;
     return {
       institution_id:institutionId,title,message,content:message,program:scope==='all_students'?'All':program,
-      intake_year:scope==='all_students'?null:(intake ? Number(intake) : null),
+      intake_year:scope==='cohort'?(intake ? Number(intake) : null):null,
       target_block:scope==='cohort' ? ($('cnAnnouncementPeriod')?.value || $('cnAnnouncementSemester')?.value || 'All') : 'All',
       audience_scope:scope,academic_year:scope==='cohort'?($('cnAnnouncementYear')?.value || null):null,
       semester:scope==='cohort'?($('cnAnnouncementSemester')?.value || null):null,
