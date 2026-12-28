@@ -7,6 +7,7 @@ import type { NativeInstitution, NativeProfile } from './NativeLoginScreen';
 
 type Track = 'fqe' | 'skills' | 'clinical';
 type Unit = { id: number; unit_code?: string; unit_name?: string; description?: string; program?: string; block?: string; term?: string; year?: number | string };
+type Attempt = { id: string; score: number; total_questions: number; accuracy?: number; completed_at?: string; course_name?: string };
 type Objective = { id: string; rotation_name?: string; objective_code?: string; objective_text?: string; nck_form?: string; nck_area?: string; block?: string; intake_year?: string };
 type Question = {
   id: string; question_text?: string; unit_name?: string; option_a?: string; option_b?: string; option_c?: string; option_d?: string; option_e?: string;
@@ -29,6 +30,7 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
   const [units, setUnits] = useState<Unit[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [objectives, setObjectives] = useState<Objective[]>([]);
+  const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [selectedUnit, setSelectedUnit] = useState<number | null>(null);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -56,6 +58,8 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
   const trackObjectives = useMemo(() => track === 'fqe' ? [] : objectives, [objectives, track]);
   const unitQuestions = useMemo(() => selectedUnit === -1 ? trackQuestions : trackQuestions.filter(q => Number(q.unit_catalog_id ?? q.unit?.id) === selectedUnit), [trackQuestions, selectedUnit]);
   const question = unitQuestions[index];
+  const averageAccuracy = attempts.length ? Math.round(attempts.reduce((sum,a)=>sum+Number(a.accuracy ?? (a.total_questions ? a.score/a.total_questions*100 : 0)),0)/attempts.length) : null;
+  const questionsPractised = attempts.reduce((sum,a)=>sum+Number(a.total_questions||0),0);
 
   const loadBank = useCallback(async () => {
     setLoading(true); setError('');
@@ -86,11 +90,17 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
       if (objectiveError) throw objectiveError;
       const uniqueObjectives = Array.from(new Map(((objectiveRows || []) as Objective[]).map(item => [`${clean(item.objective_code)}|${clean(item.objective_text)}|${clean(item.rotation_name)}`, item])).values());
       setObjectives(uniqueObjectives);
+      const { data: attemptRows, error: attemptError } = await supabase.from('nurseiq_attempts')
+        .select('id,score,total_questions,accuracy,completed_at,course_name')
+        .eq('student_id', user.id).eq('institution_id', profile.institution_id)
+        .order('completed_at', { ascending: false }).limit(20);
+      if (attemptError) throw attemptError;
+      setAttempts((attemptRows || []) as Attempt[]);
       setSelectedUnit(null); setIndex(0); setSelected(null); setChecked(false); setFinished(false); setCorrectCount(0); setAnsweredCount(0);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The Nurse IQ question bank could not be loaded.');
     } finally { setLoading(false); }
-  }, [profile.institution_id, profile.program]);
+  }, [user.id, profile.institution_id, profile.program]);
 
   useEffect(() => { void loadBank(); }, [loadBank]);
 
@@ -113,13 +123,14 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
     try {
       const total = unitQuestions.length;
       const correct = correctCount;
-      const { error: saveError } = await supabase.from('nurseiq_attempts').insert({
+      const { data: savedAttempt, error: saveError } = await supabase.from('nurseiq_attempts').insert({
         student_id: user.id, institution_id: institution.institution_id, score: correct,
         total_questions: total, answered_questions: answeredCount, accuracy: total ? Math.round((correct / total) * 100) : 0,
         unit_catalog_id: currentUnit?.id ?? null, course_name: currentUnit?.unit_name || currentUnit?.unit_code || currentTrack.title,
         completed_at: new Date().toISOString()
-      });
+      }).select('id,score,total_questions,accuracy,completed_at,course_name').single();
       if (saveError) throw saveError;
+      if (savedAttempt) setAttempts(previous => [savedAttempt as Attempt, ...previous].slice(0,20));
       setFinished(true);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Your revision result could not be saved.'); }
     finally { setSaving(false); }
@@ -129,6 +140,7 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.headingRow}><View><Text style={styles.kicker}>NURSING LEARNING INTELLIGENCE</Text><Text style={styles.title}>Nurse IQ</Text></View><View style={styles.brain}><Text style={styles.brainText}>IQ</Text></View></View>
       <Text style={styles.intro}>Build confidence through structured revision, practice and clinical thinking.</Text>
+      <View style={styles.progressSummary}><View style={styles.progressStat}><Text style={styles.progressValue}>{attempts.length}</Text><Text style={styles.progressLabel}>Attempts</Text></View><View style={styles.progressDivider}/><View style={styles.progressStat}><Text style={styles.progressValue}>{questionsPractised}</Text><Text style={styles.progressLabel}>Questions practised</Text></View><View style={styles.progressDivider}/><View style={styles.progressStat}><Text style={styles.progressValue}>{averageAccuracy===null?'—':averageAccuracy+'%'}</Text><Text style={styles.progressLabel}>Average accuracy</Text></View></View>
       <View style={styles.trackGrid}>{TRACKS.map(item => <Pressable key={item.id} onPress={() => chooseTrack(item.id)} style={[styles.trackCard,track===item.id&&styles.trackActive,{borderColor:track===item.id?item.tint:'#E5EAF0'}]}><View style={[styles.trackIcon,{backgroundColor:item.tint+'18'}]}><Text style={[styles.trackIconText,{color:item.tint}]}>{item.icon}</Text></View><Text style={styles.trackTitle}>{item.title}</Text><Text style={styles.trackSubtitle}>{item.subtitle}</Text>{track===item.id&&<Text style={[styles.activeLabel,{color:item.tint}]}>SELECTED</Text>}</Pressable>)}</View>
       <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>{selectedUnit === null ? 'Choose a revision unit' : currentUnit?.unit_name || 'Practice questions'}</Text><Pressable onPress={() => { setSelectedUnit(null); setFinished(false); }}><Text style={styles.backLink}>{selectedUnit === null ? 'Refresh' : 'All units'}</Text></Pressable></View>
       {loading ? <View style={styles.loading}><ActivityIndicator color="#6946C8"/><Text style={styles.muted}>Loading approved revision questions…</Text></View> : null}
@@ -147,7 +159,7 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
 }
 const styles=StyleSheet.create({
  screen:{flex:1,backgroundColor:'#F5F7FB'},content:{padding:18,paddingBottom:34},
- headingRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},kicker:{fontSize:9,fontWeight:'900',letterSpacing:1.5,color:'#7658C8'},title:{fontSize:30,fontWeight:'900',letterSpacing:-1,color:'#17213B',marginTop:5},brain:{width:48,height:48,borderRadius:16,backgroundColor:'#EEE9FC',alignItems:'center',justifyContent:'center'},brainText:{fontSize:16,fontWeight:'900',color:'#6946C8'},
+ progressSummary:{backgroundColor:'#fff',borderWidth:1,borderColor:'#E8ECF2',borderRadius:14,paddingVertical:12,paddingHorizontal:8,flexDirection:'row',alignItems:'center',justifyContent:'space-around',marginBottom:16},progressStat:{alignItems:'center',flex:1},progressValue:{fontSize:17,fontWeight:'900',color:'#26324A'},progressLabel:{fontSize:8,fontWeight:'800',color:'#8490A2',marginTop:3},progressDivider:{width:1,height:27,backgroundColor:'#E9EDF3'},headingRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},kicker:{fontSize:9,fontWeight:'900',letterSpacing:1.5,color:'#7658C8'},title:{fontSize:30,fontWeight:'900',letterSpacing:-1,color:'#17213B',marginTop:5},brain:{width:48,height:48,borderRadius:16,backgroundColor:'#EEE9FC',alignItems:'center',justifyContent:'center'},brainText:{fontSize:16,fontWeight:'900',color:'#6946C8'},
  intro:{fontSize:13,lineHeight:20,color:'#66738A',marginTop:8,marginBottom:17},
  trackGrid:{gap:9},trackCard:{backgroundColor:'#fff',borderWidth:1.5,borderRadius:16,padding:13,flexDirection:'row',alignItems:'center',gap:11},trackActive:{backgroundColor:'#FBFAFF'},trackIcon:{width:39,height:39,borderRadius:13,alignItems:'center',justifyContent:'center'},trackIconText:{fontSize:21,fontWeight:'900'},trackTitle:{fontSize:13,fontWeight:'900',color:'#1D2942'},trackSubtitle:{fontSize:10,color:'#718096',marginTop:3,flex:1},activeLabel:{fontSize:8,fontWeight:'900',letterSpacing:.7},
  sectionHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:24,marginBottom:11},sectionTitle:{fontSize:16,fontWeight:'900',color:'#1D2942',flex:1},backLink:{fontSize:11,fontWeight:'800',color:'#6B4BC3',padding:7},
