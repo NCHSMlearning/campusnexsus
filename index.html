@@ -1017,7 +1017,7 @@ html body .cn-founder .cn-founder-portrait img{width:100%;height:100%;object-fit
     <div class="agent-chat-head">
       <div class="agent-chat-head-left">
         <div class="agent-avatar"><img src="/images/campusnexus-support-agent-avatar.svg" alt="Campus Nexus support agent"></div>
-        <div><strong>Campus Nexus Support</strong><small><span style="color:#35e28a">●</span> Support team · Online</small></div>
+        <div><strong>Campus Nexus Support</strong><small><span style="color:#35e28a">●</span> Support team · Here to help</small></div>
       </div>
       <div class="agent-head-actions">
         <a href="https://wa.me/254790969743?text=Hello%20CampusNexus%20Support" target="_blank" rel="noopener" aria-label="Contact support on WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
@@ -1242,13 +1242,36 @@ document.addEventListener('DOMContentLoaded',()=>CampusNexusCMS.load());
 /* ===== Live Agent Chat ===== */
 let agentChatId=null, agentChannel=null, agentStarted=false, agentTypingTimer=null, agentLastTyping=false;
 const agentEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
-function toggleAgentChat(){const w=document.getElementById('agentChatWindow');const opening=w.hidden||!w.classList.contains('open');w.hidden=!opening;w.classList.toggle('open',opening);w.setAttribute('aria-hidden',String(!opening));if(opening&&!agentStarted)setTimeout(()=>document.getElementById('agentName')?.focus(),80)}
+function toggleAgentChat(){const w=document.getElementById('agentChatWindow');const opening=w.hidden||!w.classList.contains('open');w.hidden=!opening;w.classList.toggle('open',opening);w.setAttribute('aria-hidden',String(!opening));if(opening)restoreAgentConversation()}
 function closeAgentChat(){const w=document.getElementById('agentChatWindow');w.classList.remove('open');w.hidden=true;w.setAttribute('aria-hidden','true')}
 function addAgentMessage(message,sender='agent',time=new Date(),messageId=null){const box=document.getElementById('agentMessages');const div=document.createElement('div');div.className='agent-msg '+sender;if(messageId)div.dataset.messageId=messageId;div.innerHTML=agentEsc(message).replace(/\n/g,'<br>')+'<span class="agent-time">'+time.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</span>';if(sender==='visitor'&&messageId)div.insertAdjacentHTML('beforeend','<span class="agent-seen" data-seen-for="'+agentEsc(messageId)+'">Sent</span>');box.appendChild(div);box.scrollTop=box.scrollHeight;return div}
 function addAgentSystem(message){const box=document.getElementById('agentMessages');const div=document.createElement('div');div.className='agent-msg system';div.textContent=message;box.appendChild(div);box.scrollTop=box.scrollHeight}
 function setAgentStatus(text,error=false){const el=document.getElementById('agentStatus');el.textContent=text;el.classList.toggle('agent-error',error)}
 let agentPollTimer=null,agentConversationClosed=false;
-let agentSeenMessageIds=new Set();
+let agentSeenMessageIds=new Set(),agentRestoreAttempted=false;
+async function restoreAgentConversation(){
+ if(agentRestoreAttempted)return;agentRestoreAttempted=true;
+ const savedChatId=localStorage.getItem('campusnexus_chat_id'),visitorId=localStorage.getItem('campusnexus_visitor_id');
+ if(!savedChatId||!visitorId)return;
+ agentChatId=savedChatId;
+ try{
+  const result=await agentChatApi('history');
+  agentStarted=true;agentConversationClosed=false;
+  const box=document.getElementById('agentMessages');box.innerHTML='';
+  agentSeenMessageIds=new Set();
+  (result.messages||[]).forEach(msg=>{
+   const id=String(msg.id);if(agentSeenMessageIds.has(id))return;agentSeenMessageIds.add(id);
+   addAgentMessage(msg.message,msg.sender==='visitor'?'visitor':'agent',new Date(msg.created_at||Date.now()),msg.id);
+  });
+  if(!result.messages?.length)addAgentMessage('Hello! 👋 Welcome back to Campus Nexus Support. How can we help?','agent');
+  document.getElementById('agentStartForm')?.classList.add('hidden');
+  document.getElementById('agentMessageForm').style.display='flex';
+  document.getElementById('agentEndButton').style.display=result.status==='closed'?'none':'block';
+  if(result.status==='closed'){markAgentConversationClosed('This previous conversation is closed. Send a message to start a new conversation.');return;}
+  setAgentStatus('Conversation restored — you can continue messaging.');
+  await subscribeAgentChat();
+ }catch(error){agentChatId=null;agentStarted=false;console.info('No active public support conversation to restore:',error.message||error);}
+}
 const agentChatEndpoint='https://irahplkvocaakjxuisto.supabase.co/functions/v1/public-chat-api';
 async function agentChatApi(action,extra={}){
  const visitor_id=localStorage.getItem('campusnexus_visitor_id')||'';
