@@ -72,3 +72,17 @@ test('native Nurse IQ records completed revision attempts in the existing progre
   assert.match(nurseiq, /answered_questions/);
   assert.match(nurseiq, /completed_at/);
 });
+
+
+test('native institution gate accepts configurable institution code formats', () => {
+  const gate = fs.readFileSync(path.join(nativeRoot, 'src', 'screens', 'InstitutionGateScreen.tsx'), 'utf8');
+  assert.match(gate, /replace\(\/\[\^a-zA-Z0-9-\]\/g/);
+  assert.match(gate, /maxLength=\{12\}/);
+  assert.match(gate, /resolve_institution_registration_context/);
+});
+
+test('native LMS and examination launchers respect institution portal enablement', () => {
+  assert.match(workspace, /check_institution_portal_login/);
+  assert.match(workspace, /p_product:item\.id/);
+  assert.match(workspace, /data\?\.enabled/);
+});
