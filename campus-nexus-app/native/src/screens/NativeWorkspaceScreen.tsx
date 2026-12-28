@@ -88,7 +88,7 @@ export default function NativeWorkspaceScreen({user,profile,institution,initialT
   const enrichedProfile={...current,...(academicProfile||{})} as NativeProfile;
   setVerifiedProfile(enrichedProfile);
   const currentRole=normalizeRole(current.role);
-  if(currentRole!=='student'&&['lms','exams','nurseiq'].includes(initialTab)){setTab('home');setNotice('The native LMS, examination and Nurse IQ workspaces are currently available to student accounts. Your staff services remain available in your workspace.');}
+  if(currentRole!=='student'&&(initialTab==='lms'||initialTab==='exams'||initialTab==='nurseiq')){setTab('home');setNotice('The native LMS, examination and Nurse IQ workspaces are currently available to student accounts. Your staff services remain available in your workspace.');}
   else if(initialTab==='lms'||initialTab==='exams'){
    const {data:portalAccess,error:portalError}=await supabase.rpc('check_institution_portal_login',{p_school_code:String(institution.school_code),p_product:initialTab});
    if(portalError||!portalAccess?.enabled){setTab('home');setNotice(portalAccess?.message||(initialTab==='lms'?'LMS login is currently disabled for this institution.':'Examination login is currently disabled for this institution.'));}
