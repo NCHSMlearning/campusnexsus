@@ -97,7 +97,9 @@ export default function NativeLearningScreen({user,profile,institution}:Props){
    return programMatch&&blockMatch&&intakeMatch;
   }) as Announcement[]);
   const classRows=(results[3].data||[]) as any[];
-  setClasses(classRows.filter(c=>(!c.programme||norm(c.programme)===norm(program))&&(!c.block||!block||norm(c.block)===norm(block))&&(!c.intake_year||!intake||norm(c.intake_year)===norm(intake))) as ClassEntry[]);
+  const {data:programRecord}=await supabase.from('programs').select('id,program_code,program_name').eq('institution_id',institution.institution_id).ilike('program_code',program).maybeSingle();
+  const programAliases=new Set([program,programRecord?.program_code,programRecord?.program_name,programRecord?.id].filter(Boolean).map(norm));
+  setClasses(classRows.filter(entry=>(!entry.programme||programAliases.has(norm(entry.programme)))&&(!entry.block||!block||norm(entry.block)===norm(block))&&(!entry.intake_year||!intake||norm(entry.intake_year)===norm(intake))) as ClassEntry[]);
  },[user.id,profile.institution_id,profile.program,profile.current_block,profile.block,profile.current_semester,profile.semester,profile.intake_year,profile.admission_year,institution.institution_id,program,block,intake]);
 
  useEffect(()=>{let active=true;setLoading(true);load().catch(e=>{if(active)setError(e instanceof Error?e.message:'Learning workspace could not be loaded.');}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[load]);
