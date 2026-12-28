@@ -2276,10 +2276,14 @@
                 window.removeEventListener('appReady', onReady);
                 resolve(value);
             };
-            const onReady = () => finish(!!(window.currentUserId && (window.currentUserProfile || window.db?.currentUserProfile)));
+            // Only finish once the signed-in student is available. Resolving false
+            // here made init() give up before sign-in had completed.
+            const onReady = () => {
+                if (window.currentUserId && (window.currentUserProfile || window.db?.currentUserProfile)) finish(true);
+            };
             const timer = setTimeout(() => finish(!!(window.currentUserId && (window.currentUserProfile || window.db?.currentUserProfile))), timeoutMs);
-            document.addEventListener('appReady', onReady, { once: true });
-            window.addEventListener('appReady', onReady, { once: true });
+            document.addEventListener('appReady', onReady);
+            window.addEventListener('appReady', onReady);
             // Close the race if auth completed between the first check and listener registration.
             onReady();
         });
