@@ -6,12 +6,14 @@
   'use strict';
   const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
   const FACE_API_URL = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
-  let stream = null, modal = null, detectorTimer = null, detectorBusy = false;
+  let stream = null, modal = null, detectorTimer = null, frameTimer = null, detectorBusy = false;
   let faceApiReady = null, ssdModelReady = false, ssdRequested = false, rafId = null, stableFaceFrames = 0, missedFrames = 0, detectionCanvas = null;
 
   function stopCamera() {
     if (detectorTimer) clearTimeout(detectorTimer);
     detectorTimer = null;
+    if (frameTimer) clearTimeout(frameTimer);
+    frameTimer = null;
     if (rafId) cancelAnimationFrame(rafId);
     rafId = null;
     if (stream) stream.getTracks().forEach(t => t.stop());
@@ -110,6 +112,106 @@
     observer.observe(page);
   }
 
+  // Makes a dim, grainy camera picture readable for the detector. Successive
+  // frames are blended, which removes the grain, and the brightness is then
+  // stretched around the face rather than the whole room, so a dark face against
+  // a bright window works too. This copy stays in memory and is never stored.
+  function createLightFilter() {
+    const source = document.createElement('canvas');
+    const ctx = source.getContext('2d', { willReadFrequently: true });
+    let blended = null, previousGrid = null, level = 128;
+    const luminance = (data, i) => 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+
+    const filter = {
+      width: 0, height: 0, frames: 0,
+
+      addFrame(video) {
+        // The detector works at 224-416 pixels, so a larger copy only costs time.
+        const width = Math.min(video.videoWidth, 416);
+        const height = Math.round(video.videoHeight * width / video.videoWidth);
+        if (width !== filter.width || height !== filter.height) {
+          source.width = filter.width = width; source.height = filter.height = height;
+          blended = null; previousGrid = null; filter.frames = 0;
+        }
+        ctx.drawImage(video, 0, 0, width, height);
+        const data = ctx.getImageData(0, 0, width, height).data;
+
+        // Coarse brightness grid: tells real movement apart from camera grain.
+        const cols = 16, rows = 12, grid = new Float32Array(cols * rows), hits = new Uint16Array(cols * rows);
+        for (let y = 0; y < height; y += 3) {
+          for (let x = 0; x < width; x += 3) {
+            const cell = (y * rows / height | 0) * cols + (x * cols / width | 0);
+            grid[cell] += luminance(data, (y * width + x) * 4); hits[cell]++;
+          }
+        }
+        let total = 0, change = 0;
+        for (let c = 0; c < grid.length; c++) {
+          grid[c] /= hits[c] || 1; total += grid[c];
+          if (previousGrid) change += Math.abs(grid[c] - previousGrid[c]);
+        }
+        previousGrid = grid;
+        const average = total / grid.length;
+        const moving = change / Math.max(total, 1) > 0.12;
+
+        if (!blended) { blended = Float32Array.from(data); }
+        else {
+          const weight = moving ? 0.6 : average < 45 ? 0.16 : average < 90 ? 0.28 : 0.45;
+          for (let i = 0; i < data.length; i++) blended[i] += (data[i] - blended[i]) * weight;
+        }
+        filter.frames++;
+      },
+
+      // Draws the corrected picture and returns how bright the face area really is.
+      render(canvas, face, misses) {
+        const { width, height } = filter;
+        // Look around the last known face, else the centre. While nothing is found,
+        // try the whole picture every other time in case the face is off-centre.
+        const wide = !face && misses % 2 === 1;
+        const cx = (face ? face.x : 0.5) * width, cy = (face ? face.y : 0.5) * height;
+        const radius = wide ? width : Math.max(face ? face.r : 0, 0.3) * width;
+        const values = [];
+        for (let y = 0; y < height; y += 3) {
+          for (let x = 0; x < width; x += 3) {
+            if (Math.hypot(x - cx, y - cy) < radius) values.push(luminance(blended, (y * width + x) * 4));
+          }
+        }
+        values.sort((a, b) => a - b);
+        const at = q => values[Math.min(values.length - 1, values.length * q | 0)] || 0;
+        const low = at(0.02), range = Math.max(12, at(0.98) - low);
+        let mean = 0, raw = 0;
+        values.forEach(v => { raw += v; mean += Math.min(1, Math.max(0, (v - low) / range)); });
+        mean /= values.length || 1; raw /= values.length || 1;
+        const gamma = Math.max(0.45, Math.min(1.2, Math.log(0.5) / Math.log(Math.max(0.03, Math.min(0.97, mean)))));
+        level += (raw - level) * (filter.frames < 4 ? 1 : 0.3);
+
+        if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+        const output = new ImageData(width, height), out = output.data;
+        const smooth = level < 70 ? 1 : 0;
+        const lut = new Uint8ClampedArray(1024);
+        for (let i = 0; i < 1024; i++) lut[i] = Math.pow(Math.min(1, Math.max(0, (i / 4 - low) / range)), gamma) * 255;
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            const p = (y * width + x) * 4;
+            const inside = smooth && y > 0 && x > 0 && y < height - 1 && x < width - 1;
+            for (let c = 0; c < 3; c++) {
+              let v = blended[p + c];
+              if (inside) {
+                const q = p + c, up = q - width * 4, down = q + width * 4;
+                v = (blended[up - 4] + blended[up] + blended[up + 4] + blended[q - 4] + v + blended[q + 4] +
+                  blended[down - 4] + blended[down] + blended[down + 4]) / 9;
+              }
+              out[p + c] = lut[Math.min(1023, v * 4 | 0)];
+            }
+            out[p + 3] = 255;
+          }
+        }
+        canvas.getContext('2d', { willReadFrequently: true }).putImageData(output, 0, 0);
+        return level;
+      }
+    };
+    return filter;
+  }
+
   function openForCheckIn() {
     if (!navigator.mediaDevices?.getUserMedia) {
       alert('Camera access is unavailable. Use the secure HTTPS Campus Nexus site and allow camera permission.');
@@ -130,7 +232,7 @@
 
       modal = document.createElement('div');
       modal.id = 'cn-attendance-camera-modal';
-      modal.style.cssText = 'position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(15,10,20,.9);font-family:Inter,Arial,sans-serif';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(15,10,20,.9);transition:background .3s;font-family:Inter,Arial,sans-serif';
       // Only the primary colour is safe behind white text: institutions choose
       // their own palettes and the other colours can be very light.
       modal.innerHTML = `
@@ -138,7 +240,7 @@
           <div style="display:flex;align-items:center;gap:12px;padding:16px 18px;background:var(--cn-face-brand);color:#fff">
             <div style="flex:1;min-width:0">
               <div id="cnFaceTitle" style="font-size:19px;font-weight:700;line-height:1.25;color:#fff">Face check</div>
-              <div style="font-size:14px;line-height:1.35;color:rgba(255,255,255,.88)">Look at the camera. The circle follows you.</div>
+              <div id="cnFaceHint" style="font-size:14px;line-height:1.35;color:rgba(255,255,255,.88)">Look at the camera. The circle follows you.</div>
             </div>
             <button type="button" id="cnFaceClose" aria-label="Close" style="flex:none;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:24px;line-height:1;padding:0;cursor:pointer">×</button>
           </div>
@@ -192,6 +294,32 @@
         status.style.background = background; status.style.color = color;
       };
 
+      const lightFilter = createLightFilter();
+      let screenLightOn = false, darkChecks = 0, previewBoost = 1;
+      // In a dark room, light the face with a white screen and let the camera take
+      // longer exposures. Once on it stays on, because it changes the reading.
+      const helpInLowLight = faceLight => {
+        const boost = Math.max(1, Math.min(3, 95 / Math.max(faceLight, 1)));
+        if (Math.abs(boost - previewBoost) > 0.15) {
+          previewBoost = boost;
+          video.style.filter = boost > 1.1 ? `brightness(${boost.toFixed(2)})` : '';
+        }
+        darkChecks = faceLight < 60 ? darkChecks + 1 : 0;
+        if (screenLightOn || darkChecks < 3) return;
+        screenLightOn = true;
+        modal.style.background = '#fff';
+        modal.querySelector('section').style.boxShadow = '0 0 0 1px #e5e7eb';
+        modal.querySelector('#cnFaceHint').textContent = 'Dark room: screen light is on. Turn your screen brightness up.';
+        const track = stream && stream.getVideoTracks()[0];
+        if (!track || !track.applyConstraints) return;
+        const can = track.getCapabilities ? track.getCapabilities() : {};
+        const settings = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 12, max: 15 } };
+        if (can.exposureCompensation && can.exposureCompensation.max > 0) {
+          settings.advanced = [{ exposureCompensation: Math.min(2, can.exposureCompensation.max) }];
+        }
+        track.applyConstraints(settings).catch(err => console.warn('[Campus Nexus] Camera low-light mode unavailable.', err));
+      };
+
       // Load and prepare the detector while the browser starts the camera.
       const detectorReady = warmUp();
       detectorReady.catch(() => { /* reported below once the camera is open */ });
@@ -215,48 +343,13 @@
           try {
             const videoWidth = video.videoWidth, videoHeight = video.videoHeight;
             const stageWidth = stage.clientWidth, stageHeight = stage.clientHeight;
+            if (!lightFilter.frames) return;
+            const detectWidth = lightFilter.width, detectHeight = lightFilter.height;
             if (!detectionCanvas) detectionCanvas = document.createElement('canvas');
-            // The detector works at 224-416 pixels, so a larger copy only costs time.
-            const detectWidth = Math.min(videoWidth, 416);
-            const detectHeight = Math.round(videoHeight * detectWidth / videoWidth);
-            if (detectionCanvas.width !== detectWidth || detectionCanvas.height !== detectHeight) {
-              detectionCanvas.width = detectWidth; detectionCanvas.height = detectHeight;
-            }
-            const detectCtx = detectionCanvas.getContext('2d', { willReadFrequently: true });
-            // Adaptive low-light compensation on the detection copy only.
-            // The user's live preview remains natural and is never modified or stored.
-            detectCtx.filter = 'none';
-            detectCtx.drawImage(video, 0, 0, detectWidth, detectHeight);
-            const frame = detectCtx.getImageData(0, 0, detectWidth, detectHeight);
-            const pixels = frame.data;
-            let luminanceTotal = 0;
-            const sampleStep = 8;
-            for (let p = 0; p < pixels.length; p += 4 * sampleStep) {
-              luminanceTotal += 0.2126 * pixels[p] + 0.7152 * pixels[p + 1] + 0.0722 * pixels[p + 2];
-            }
-            const sampleCount = Math.ceil(pixels.length / (4 * sampleStep));
-            const averageLuminance = luminanceTotal / Math.max(1, sampleCount);
-            // Dark scenes receive stronger gamma lift; normally lit scenes receive
-            // only a mild contrast adjustment to avoid washing out facial features.
-            const gamma = averageLuminance < 45 ? 0.48 :
-              averageLuminance < 70 ? 0.58 :
-              averageLuminance < 95 ? 0.70 :
-              averageLuminance < 125 ? 0.82 : 0.94;
-            const gain = averageLuminance < 45 ? 1.34 :
-              averageLuminance < 75 ? 1.22 :
-              averageLuminance < 110 ? 1.12 : 1.04;
-            const lut = new Uint8ClampedArray(256);
-            for (let i = 0; i < 256; i++) {
-              const normalized = i / 255;
-              const lifted = Math.pow(normalized, gamma) * 255 * gain;
-              lut[i] = Math.max(0, Math.min(255, (lifted - 128) * 1.10 + 128));
-            }
-            for (let p = 0; p < pixels.length; p += 4) {
-              pixels[p] = lut[pixels[p]];
-              pixels[p + 1] = lut[pixels[p + 1]];
-              pixels[p + 2] = lut[pixels[p + 2]];
-            }
-            detectCtx.putImageData(frame, 0, 0);
+            const faceLight = lightFilter.render(detectionCanvas, follow && {
+              x: (stageWidth - follow.cx) / stageWidth, y: follow.cy / stageHeight, r: follow.r / stageWidth
+            }, missedFrames);
+            helpInLowLight(faceLight);
             // 320 is the most reliable input size for a webcam-distance face in a dim,
             // grainy picture; larger sizes amplify the grain and miss the face. Try the
             // other sizes only when it finds nothing.
@@ -305,7 +398,9 @@
             const severalFaces = people.length > 1 && people[1].width >= face.width * 0.6;
             let problem = '';
             if (!face) {
-              problem = 'We can’t see your face. Turn towards a window or lamp.';
+              problem = screenLightOn
+                ? 'We can’t see your face yet. Hold the screen closer to your face.'
+                : 'We can’t see your face. Look straight at the camera.';
             } else if (severalFaces) {
               problem = 'Two people are close to the camera. Only one can check in.';
             } else {
@@ -362,6 +457,12 @@
         };
         // Start the next check as soon as the last one ends, with a short gap so the
         // preview and circle stay smooth on slower phones.
+        const collect = () => {
+          if (settled || autoAdvanceScheduled) return;
+          if (video.videoWidth && video.videoHeight) lightFilter.addFrame(video);
+          frameTimer = setTimeout(collect, 60);
+        };
+        collect();
         const loop = async () => {
           await detect();
           if (!settled && !autoAdvanceScheduled) detectorTimer = setTimeout(loop, 70);
