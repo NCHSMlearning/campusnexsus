@@ -2437,8 +2437,7 @@ class DashboardModule {
         if (!container || !this.sb || !this.userId) return;
 
         try {
-            // Only the student's approved, currently active registrations belong in this card.
-            // Do not substitute the global catalogue if registration access fails.
+            // Only approved, active registrations for this student and institution.
             const { data: sessionData, error: sessionError } = await this.sb.auth.getSession();
             if (sessionError) throw sessionError;
             const studentId = sessionData?.session?.user?.id || this.userId;
@@ -2458,12 +2457,11 @@ class DashboardModule {
                 .order('created_at', { ascending: false });
             if (regError) throw regError;
 
-            const activeStatuses = new Set(['approved']);
             const byUnit = new Map();
             (Array.isArray(registrations) ? registrations : []).forEach(reg => {
                 const status = String(reg.status || '').trim().toLowerCase();
                 const completion = String(reg.completion_status || '').trim().toLowerCase();
-                if (!activeStatuses.has(status) || completion === 'completed') return;
+                if (status !== 'approved' || completion === 'completed') return;
                 const code = String(reg.unit_code || '').trim();
                 const name = String(reg.unit_name || '').trim();
                 if (!code && !name) return;
@@ -2483,31 +2481,61 @@ class DashboardModule {
             container.style.height = 'auto';
             container.style.minHeight = '0';
             container.innerHTML = '';
+
+            const heading = container.closest('.courses-card')?.querySelector('.nchsm-card-title small');
+            if (heading) heading.textContent = normalized.length
+                ? `Currently enrolled units · Showing ${Math.min(3, normalized.length)} of ${normalized.length}`
+                : 'Currently enrolled units';
+
             if (!normalized.length) {
-                container.innerHTML = '<div class="course-row"><span class="course-code code-blue">—</span><strong>No approved active units</strong></div>';
+                const empty = document.createElement('div');
+                empty.className = 'course-row course-row-empty';
+                empty.innerHTML = '<span class="course-subject-icon subject-default"><i class="fas fa-book-medical" aria-hidden="true"></i></span><strong>No approved active units</strong>';
+                container.appendChild(empty);
                 return;
             }
 
-            const codeClasses = ['code-blue', 'code-green', 'code-purple', 'code-orange'];
-            normalized.forEach((course, index) => {
-                const row = document.createElement('div');
+            const subjectFor = (course) => {
+                const text = `${course.code || ''} ${course.name || ''}`.toLowerCase();
+                if (/research|methodolog|statistics|biomedical|microbiology|immunology/.test(text)) return { icon: 'fa-microscope', tone: 'subject-research' };
+                if (/maternity|maternal|reproductive|obstetric|newborn|neonat|paediatric|pediatric|child health/.test(text)) return { icon: 'fa-baby', tone: 'subject-maternity' };
+                if (/community|public health|epidemiolog/.test(text)) return { icon: 'fa-heart-pulse', tone: 'subject-community' };
+                if (/medical surgical|surgical|nursing|clinical|placement|ward|midwifery/.test(text)) return { icon: 'fa-stethoscope', tone: 'subject-clinical' };
+                if (/pharmac|drug|medicine/.test(text)) return { icon: 'fa-pills', tone: 'subject-pharmacy' };
+                if (/mental|psychiatr|psychology/.test(text)) return { icon: 'fa-brain', tone: 'subject-mental' };
+                return { icon: 'fa-book-medical', tone: 'subject-default' };
+            };
+
+            // The dashboard is a preview, not the full unit register. Keep the
+            // complete approved count above and show at most three useful links.
+            normalized.slice(0, 3).forEach(course => {
+                const row = document.createElement('button');
+                row.type = 'button';
                 row.className = 'course-row';
-                row.style.cssText = 'position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:86px;height:auto;padding:14px 42px 14px 14px;box-sizing:border-box;overflow:visible;cursor:pointer;';
+                row.setAttribute('aria-label', `Open ${course.name || course.code || 'unit'} in My Units`);
+
+                const subject = subjectFor(course);
+                const subjectIcon = document.createElement('span');
+                subjectIcon.className = `course-subject-icon ${subject.tone}`;
+                subjectIcon.setAttribute('aria-hidden', 'true');
+                const glyph = document.createElement('i');
+                glyph.className = `fas ${subject.icon}`;
+                subjectIcon.appendChild(glyph);
+
                 const code = document.createElement('span');
-                code.className = 'course-code ' + codeClasses[index % codeClasses.length];
+                code.className = 'course-code';
                 code.textContent = course.code || 'UNIT';
-                code.style.cssText = 'display:inline-flex;align-items:center;width:max-content;max-width:100%;white-space:nowrap;overflow:visible;flex:none;';
+
                 const name = document.createElement('strong');
                 const fullName = course.name || course.code || 'Unit';
                 name.textContent = fullName;
                 name.title = fullName;
-                name.setAttribute('aria-label', fullName);
-                name.style.cssText = 'display:block;width:100%;max-width:100%;min-width:0;height:auto;margin:0;padding:0;box-sizing:border-box;font-size:14px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere;overflow:visible;flex:none;';
-                const icon = document.createElement('i');
-                icon.className = 'fas fa-chevron-right';
-                icon.setAttribute('aria-hidden', 'true');
-                icon.style.cssText = 'position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:13px;';
-                row.append(code, name, icon);
+
+                const arrow = document.createElement('i');
+                arrow.className = 'fas fa-chevron-right course-row-arrow';
+                arrow.setAttribute('aria-hidden', 'true');
+
+                row.append(subjectIcon, code, name, arrow);
                 row.addEventListener('click', () => this.navigateTo('hub-courses'));
                 container.appendChild(row);
             });
@@ -2516,7 +2544,7 @@ class DashboardModule {
             this.metrics.courses = 0;
             document.querySelectorAll('#dashboard-active-courses').forEach(el => { el.textContent = '—'; });
             if (this.elements?.snapshotActiveCourses) this.elements.snapshotActiveCourses.textContent = '—';
-            container.innerHTML = '<div class="course-row"><span class="course-code code-blue">!</span><strong>Unable to load registered units. Refresh or check your access.</strong></div>';
+            container.innerHTML = '<div class="course-row course-row-empty"><span class="course-subject-icon subject-default"><i class="fas fa-circle-exclamation" aria-hidden="true"></i></span><strong>Unable to load registered units. Refresh or check your access.</strong></div>';
         }
     }
 
