@@ -48,11 +48,11 @@ export default function NativeAssignmentScreen({user,institution,assignment,exis
  async function submit(){
   if(submitting||locked)return;
   setError('');setNotice('');
-  if(duePassed&&!existing){setError('This assignment is past its due date. New submissions are closed.');return;}
-  if(existing&&assignment.allow_resubmission===false){setError('Your institution has disabled resubmission for this assignment.');return;}
+  if(duePassed&&!submission){setError('This assignment is past its due date. New submissions are closed.');return;}
+  if(submission&&assignment.allow_resubmission===false){setError('Your institution has disabled resubmission for this assignment.');return;}
   const attemptNumber=Number(submission?.attempt_number||1);
   if(assignment.max_attempts&&attemptNumber>assignment.max_attempts){setError('You have reached the maximum number of attempts.');return;}
-  if(assignment.allow_document_upload!==false&&!file&&!existing?.file_path){setError('Please attach your completed PDF or Word document.');return;}
+  if(assignment.allow_document_upload!==false&&!file&&!submission?.file_path){setError('Please attach your completed PDF or Word document.');return;}
   setSubmitting(true);let newPath:string|null=null;
   try{
    let filePath=submission?.file_path||null,fileName=submission?.file_name||null,fileType:string|null=null,fileSize:number|null=null;
