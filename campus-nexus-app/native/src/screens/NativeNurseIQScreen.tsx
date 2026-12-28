@@ -112,7 +112,7 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
     setSaving(true);
     try {
       const total = unitQuestions.length;
-      const correct = correctCount + (checked && question && getOptions(question)[selected ?? -1] === String(question.correct_answer || '') ? 0 : 0);
+      const correct = correctCount;
       const { error: saveError } = await supabase.from('nurseiq_attempts').insert({
         student_id: user.id, institution_id: institution.institution_id, score: correct,
         total_questions: total, answered_questions: answeredCount, accuracy: total ? Math.round((correct / total) * 100) : 0,
