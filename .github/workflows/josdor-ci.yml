@@ -57,6 +57,12 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: npx eas-cli@latest init --force --non-interactive
       - run: npm run typecheck
+      - name: Install Deno for Edge Function validation
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check JOSDOR account administration Edge Function
+        run: deno check supabase/functions/josdor-account-admin/index.ts
       - run: npx expo export --platform android --output-dir ../josdor-export-android
       - run: npx expo export --platform ios --output-dir ../josdor-export-ios
       - uses: actions/setup-java@v4
