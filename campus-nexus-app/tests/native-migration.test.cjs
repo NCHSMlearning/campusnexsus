@@ -43,5 +43,5 @@ test('native sign-in retains existing username resolution, security challenge an
   assert.match(login, /username-login/);
   assert.match(login, /login-arithmetic-challenge/);
   assert.match(login, /get_my_login_profile/);
-  assert.match(login, /authenticator\.check/);
+  assert.match(login, /verifyTotp\(/);
 });
