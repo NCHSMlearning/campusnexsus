@@ -8,6 +8,7 @@ import { ClassSession, clock, dateKey, duration, hourOf, money, nextSession, rel
 import { useResource } from '../lib/useResource';
 import { useNow } from '../lib/useNow';
 import { Card, Icon, IconBadge, IconName, Loaded, Page, Pill, Ring, Row, s, Section, Text, Tone } from '../ui/kit';
+import { UpdateCard } from '../ui/UpdateCard';
 import { useTheme } from '../ui/theme';
 
 export function Greeting() {
@@ -90,6 +91,7 @@ export default function HomeScreen() {
   return (
     <Page refresh={refresh}>
       <Greeting />
+      <UpdateCard />
       <Loaded from={classes} rows={2}>{sessions => <NextClass sessions={sessions} onPress={() => nav.navigate('Timetable')} />}</Loaded>
       <Loaded from={dash} rows={3}>{d => {
         const attendance = d.attendance ?? {};

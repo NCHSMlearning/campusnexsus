@@ -521,6 +521,179 @@
     }
 
     // ============================================
+    // ✅ ACCESSIBLE IN-PAGE CHECK-IN CONFIRMATION
+    // Kept local to this module so attendance never depends on
+    // an optional/global modal helper being loaded by another script.
+    // ============================================
+
+    function showConfirmModal({ icon = '📍', title = 'Confirm check-in', subtitle = '', details = {} } = {}) {
+        return new Promise(resolve => {
+            const existing = document.getElementById('cn-attendance-confirm-overlay');
+            if (existing) existing.remove();
+
+            const overlay = document.createElement('div');
+            overlay.id = 'cn-attendance-confirm-overlay';
+            overlay.setAttribute('role', 'presentation');
+            Object.assign(overlay.style, {
+                position: 'fixed', inset: '0', zIndex: '2147483100',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                padding: '20px', background: 'rgba(15,23,42,.68)',
+                backdropFilter: 'blur(5px)'
+            });
+
+            const dialog = document.createElement('section');
+            dialog.setAttribute('role', 'dialog');
+            dialog.setAttribute('aria-modal', 'true');
+            dialog.setAttribute('aria-labelledby', 'cn-attendance-confirm-title');
+            Object.assign(dialog.style, {
+                width: 'min(100%, 440px)', maxHeight: 'min(82dvh, 680px)',
+                overflowY: 'auto', background: '#fff', color: '#1e293b',
+                borderRadius: '20px', padding: '24px',
+                boxShadow: '0 24px 70px rgba(0,0,0,.3)',
+                fontFamily: 'inherit'
+            });
+
+            const heading = document.createElement('div');
+            heading.textContent = icon;
+            heading.style.cssText = 'font-size:32px;margin-bottom:10px;';
+            const titleEl = document.createElement('h2');
+            titleEl.id = 'cn-attendance-confirm-title';
+            titleEl.textContent = title;
+            titleEl.style.cssText = 'font-size:21px;line-height:1.3;margin:0 0 8px;font-weight:800;';
+            const subtitleEl = document.createElement('p');
+            subtitleEl.textContent = subtitle;
+            subtitleEl.style.cssText = 'font-size:14px;line-height:1.5;color:#64748b;margin:0 0 18px;';
+            const list = document.createElement('dl');
+            list.style.cssText = 'display:grid;grid-template-columns:minmax(90px, .8fr) minmax(0, 1.2fr);gap:10px 12px;margin:0 0 22px;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;';
+            Object.entries(details || {}).forEach(([key, value]) => {
+                const dt = document.createElement('dt');
+                dt.textContent = key;
+                dt.style.cssText = 'font-size:13px;color:#64748b;font-weight:600;';
+                const dd = document.createElement('dd');
+                dd.textContent = value == null || value === '' ? '—' : String(value);
+                dd.style.cssText = 'font-size:13px;color:#1e293b;font-weight:700;margin:0;overflow-wrap:anywhere;text-align:right;';
+                list.append(dt, dd);
+            });
+
+            const actions = document.createElement('div');
+            actions.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;';
+            const makeButton = (label, background, color) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = label;
+                button.style.cssText = 'flex:1;min-width:120px;min-height:48px;border:0;border-radius:12px;padding:12px 16px;font:700 15px inherit;cursor:pointer;background:' + background + ';color:' + color + ';';
+                return button;
+            };
+            const cancel = makeButton('Cancel', '#f1f5f9', '#334155');
+            const confirm = makeButton('Confirm check-in', '#870d4b', '#fff');
+            let settled = false;
+            const finish = value => {
+                if (settled) return;
+                settled = true;
+                document.removeEventListener('keydown', onKeyDown);
+                overlay.remove();
+                resolve(value);
+            };
+            const onKeyDown = event => {
+                if (event.key === 'Escape') finish(false);
+            };
+            cancel.addEventListener('click', () => finish(false));
+            confirm.addEventListener('click', () => finish(true));
+            actions.append(cancel, confirm);
+            dialog.append(heading, titleEl, subtitleEl, list, actions);
+            overlay.appendChild(dialog);
+            document.body.appendChild(overlay);
+            document.addEventListener('keydown', onKeyDown);
+            confirm.focus();
+        });
+    }
+
+    // ============================================
+    // ✅ IN-APP CHECK-IN SUCCESS DIALOG
+    // Must exist locally: a missing post-save dialog must never
+    // turn a successfully saved attendance record into a failure.
+    // ============================================
+
+    function showSimpleSuccessModal({ message = 'Check-in recorded successfully.', target = '', type = '', time = '' } = {}) {
+        const existing = document.getElementById('cn-attendance-success-overlay');
+        if (existing) existing.remove();
+
+        const overlay = document.createElement('div');
+        overlay.id = 'cn-attendance-success-overlay';
+        Object.assign(overlay.style, {
+            position: 'fixed', inset: '0', zIndex: '2147483101',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: '20px', background: 'rgba(15,23,42,.68)',
+            backdropFilter: 'blur(5px)'
+        });
+
+        const dialog = document.createElement('section');
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('aria-labelledby', 'cn-attendance-success-title');
+        Object.assign(dialog.style, {
+            width: 'min(100%, 420px)', maxHeight: 'min(82dvh, 640px)',
+            overflowY: 'auto', background: '#fff', color: '#1e293b',
+            borderRadius: '20px', padding: '26px',
+            boxShadow: '0 24px 70px rgba(0,0,0,.3)', textAlign: 'center',
+            fontFamily: 'inherit'
+        });
+
+        const mark = document.createElement('div');
+        mark.textContent = '✓';
+        Object.assign(mark.style, {
+            width: '68px', height: '68px', margin: '0 auto 16px',
+            borderRadius: '50%', display: 'grid', placeItems: 'center',
+            background: '#dcfce7', color: '#15803d',
+            fontSize: '38px', fontWeight: '800'
+        });
+        const heading = document.createElement('h2');
+        heading.id = 'cn-attendance-success-title';
+        heading.textContent = 'Check-in recorded';
+        heading.style.cssText = 'font-size:22px;line-height:1.3;margin:0 0 8px;font-weight:800;';
+        const description = document.createElement('p');
+        description.textContent = message;
+        description.style.cssText = 'font-size:14px;line-height:1.55;color:#475569;margin:0 0 18px;';
+
+        const details = document.createElement('div');
+        details.style.cssText = 'display:grid;gap:10px;text-align:left;margin:0 0 22px;padding:15px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;';
+        [['Clinical site / target', target], ['Session type', type], ['Recorded time', time]].forEach(([label, value]) => {
+            if (!value) return;
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;justify-content:space-between;gap:12px;align-items:flex-start;';
+            const key = document.createElement('span');
+            key.textContent = label;
+            key.style.cssText = 'font-size:13px;color:#64748b;font-weight:600;';
+            const val = document.createElement('strong');
+            val.textContent = String(value);
+            val.style.cssText = 'font-size:13px;color:#1e293b;text-align:right;overflow-wrap:anywhere;';
+            row.append(key, val);
+            details.appendChild(row);
+        });
+
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.textContent = 'Done';
+        close.style.cssText = 'width:100%;min-height:48px;border:0;border-radius:12px;padding:12px 16px;background:#870d4b;color:#fff;font:700 15px inherit;cursor:pointer;';
+        const finish = () => {
+            document.removeEventListener('keydown', onKeyDown);
+            overlay.remove();
+        };
+        const onKeyDown = event => {
+            if (event.key === 'Escape') finish();
+        };
+        close.addEventListener('click', finish);
+        dialog.append(mark, heading, description, details, close);
+        overlay.appendChild(dialog);
+        overlay.addEventListener('click', event => {
+            if (event.target === overlay) finish();
+        });
+        document.body.appendChild(overlay);
+        document.addEventListener('keydown', onKeyDown);
+        close.focus();
+    }
+
+    // ============================================
     // 📚 LOAD DATA
     // ============================================
 
@@ -2153,25 +2326,44 @@
             if (saveError) {
                 if (saveError.code === '23505') {
                     showToast('✅ You already have attendance recorded for this session.', 'success', 5000);
-                    await loadHistory();
-                    await updateStats();
-                    btn.disabled = false;
-                    btn.innerHTML = '📍 Check In Now';
-                    btn.style.opacity = '1';
-                    return;
+                    // A duplicate-key response means a record already exists. Do not
+                    // report this as a failed check-in merely because refresh fails.
+                    try {
+                        await loadHistory();
+                        await updateStats();
+                    } catch (refreshError) {
+                        console.warn('[Attendance] Existing attendance found; history refresh failed:', refreshError);
+                        showToast('Your attendance is already recorded. The history view could not refresh; please reload the page.', 'warning', 8000);
+                    }
+                    return {
+                        success: true,
+                        status,
+                        session_id: attendanceSessionId,
+                        check_in_time: record.check_in_time,
+                        is_verified: status === 'Present',
+                        already_recorded: true
+                    };
                 }
 
                 if (String(saveError.message || '').includes('DEVICE_ALREADY_USED_FOR_SESSION')) {
                     showToast('⚠️ This phone has been used by too many students for this session.', 'error', 9000);
-                    btn.disabled = false;
-                    btn.innerHTML = '📍 Check In Now';
-                    btn.style.opacity = '1';
                     return;
                 }
 
                 console.error('❌ Attendance save error:', saveError);
                 throw saveError;
             }
+
+            // From this point onward the database write has succeeded. Keep all
+            // presentation and refresh work isolated so a UI error cannot tell
+            // a student to repeat a check-in that is already safely recorded.
+            const savedResult = {
+                success: true,
+                status,
+                session_id: attendanceSessionId,
+                check_in_time: record.check_in_time,
+                is_verified: status === 'Present'
+            };
 
             let successMessage = 'Check-in recorded successfully!';
             if (status === 'Present') successMessage = '✅ Check-in verified! You are within the required range.';
@@ -2180,21 +2372,32 @@
 
             showToast('✅ Check-in recorded!', 'success', 3000);
 
-            showSimpleSuccessModal({
-                message: successMessage,
-                target: selectedTarget.name,
-                type: selectedTarget.type === 'clinical' ? '🏥 Clinical' : '📚 Classroom',
-                time: new Date().toLocaleTimeString('en-KE', { timeZone: 'Africa/Nairobi' })
-            });
+            try {
+                showSimpleSuccessModal({
+                    message: successMessage,
+                    target: selectedTarget.name,
+                    type: selectedTarget.type === 'clinical' ? '🏥 Clinical' : '📚 Classroom',
+                    time: new Date().toLocaleTimeString('en-KE', { timeZone: 'Africa/Nairobi' })
+                });
+            } catch (modalError) {
+                console.error('[Attendance] Record saved; success dialog failed:', modalError);
+                showToast('Your check-in was saved successfully. You may close this message.', 'success', 8000);
+            }
 
             awardAttendancePoints(userId, selectedTarget.name, distance).catch(() => {});
 
             currentSession = null;
 
-            await loadHistory();
-            await updateStats();
-            await renderActiveSessions();
-            return { success: true, status, session_id: attendanceSessionId, check_in_time: record.check_in_time, is_verified: status === 'Present' };
+            try {
+                await loadHistory();
+                await updateStats();
+                await renderActiveSessions();
+            } catch (refreshError) {
+                console.warn('[Attendance] Record saved; attendance view refresh failed:', refreshError);
+                showToast('Your check-in is saved. The attendance view could not refresh; reload the page. Do not check in again.', 'warning', 9000);
+            }
+
+            return savedResult;
 
         } catch (error) {
             console.error('❌ Check-in error:', error);

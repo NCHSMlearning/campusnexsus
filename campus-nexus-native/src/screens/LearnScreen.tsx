@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useAccount } from '../auth/AuthContext';
 import { fetchAssignments, fetchResources, fetchUnits, LearningResource } from '../data/api';
 import { Assignment, clock, dateKey, duration, relativeDay } from '../data/rules';
 import { publicResourceUrl } from '../lib/supabase';
 import { useResource } from '../lib/useResource';
 import { Button, Card, Empty, Field, Icon, Loaded, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
-import { openLink, portalUrl } from '../ui/links';
+import { openLink } from '../ui/links';
 import { useTheme } from '../ui/theme';
 
 type Tab = 'units' | 'assignments' | 'resources';
@@ -21,12 +22,14 @@ type Props = { switcher: React.ReactNode };
 const unitTone: Record<string, Tone> = { approved: 'good', pending: 'warn', rejected: 'bad' };
 function Units({ switcher }: Props) {
   const { profile } = useAccount();
+  const nav = useNavigation<any>();
   const units = useResource(`${profile.user_id}.units`, fetchUnits, 'Your units could not be loaded.');
   return (
     <Page refresh={units}>{switcher}
+      <Button kind="quiet" icon="add-circle" label="Register units" onPress={() => nav.navigate('Register')} />
       <Loaded from={units}>{list => {
         const blocks = [...new Set(list.map(u => u.block))];
-        if (!list.length) return <Empty icon="library" title="No registered units" detail="Units appear here after you register them on the student portal." />;
+        if (!list.length) return <Empty icon="library" title="No registered units" detail="Units appear here after you register them." />;
         return blocks.map(block => (
           <Section key={block} title={block}>
             <Card style={s.list}>{list.filter(u => u.block === block).map((u, i, all) => (
@@ -50,13 +53,14 @@ function Assignments({ switcher }: Props) {
   return (
     <Page refresh={work}>{switcher}
       <Loaded from={work}>{list => list.length
-        ? list.map(a => <AssignmentCard key={a.id} item={a} role={profile.role} />)
+        ? list.map(a => <AssignmentCard key={a.id} item={a} />)
         : <Empty icon="checkmark-done" title="Nothing due" detail="Assignments from your lecturers will appear here." />}</Loaded>
     </Page>
   );
 }
-function AssignmentCard({ item: a, role }: { item: Assignment; role: string }) {
+function AssignmentCard({ item: a }: { item: Assignment }) {
   const { c } = useTheme();
+  const nav = useNavigation<any>();
   const [open, setOpen] = useState(false);
   const now = Date.now();
   const due = a.due === null ? 'No deadline' : `Due ${relativeDay(dateKey(a.due), now)} at ${clock(a.due)}`;
@@ -74,7 +78,7 @@ function AssignmentCard({ item: a, role }: { item: Assignment; role: string }) {
         <View style={{ gap: 10 }}>
           {!!a.feedback && <Text variant="small">Feedback: {a.feedback}</Text>}
           <Text variant="small" color={c.soft}>{a.instructions || 'No instructions were added.'}</Text>
-          {(a.state === 'open' || a.state === 'overdue') && <Button kind="quiet" icon="open-outline" label="Answer on the portal" onPress={() => void openLink(portalUrl(role))} />}
+          {a.canSubmit && <Button kind="quiet" icon="create" label={a.state === 'submitted' ? 'Send again' : 'Answer'} onPress={() => nav.navigate('Assignment', { id: a.id })} />}
         </View>
       )}
     </Card>

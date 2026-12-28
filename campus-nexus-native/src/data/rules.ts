@@ -244,9 +244,19 @@ export function toFinance(account: Row | null, rows: Row[]): Finance {
 // ---------------------------------------------------------------- assignments
 export type Assignment = {
   id: string; title: string; unit: string; instructions: string; type: string; due: number | null;
-  questions: number; maxMarks: number | null;
+  questions: Question[]; maxMarks: number | null; allowUpload: boolean;
+  /** The server accepts work now: before the deadline, and with an attempt left if some was already sent. */
+  canSubmit: boolean;
   state: 'open' | 'overdue' | 'submitted' | 'released'; score: number | null; feedback: string;
 };
+export type Question = { id: string; text: string; marks: number | null; choices: string[] };
+function toQuestion(q: Row): Question {
+  const listed = (Array.isArray(q.options) ? q.options : []).map((o: any) => text(typeof o === 'object' && o ? o.value : o)).filter(Boolean);
+  return {
+    id: String(q.id), text: text(q.question_text) || 'Question', marks: numberOrNull(q.marks),
+    choices: q.question_type === 'true_false' ? ['True', 'False'] : q.question_type === 'mcq' ? listed : [],
+  };
+}
 export function toAssignments(feed: Row, now: number): Assignment[] {
   const submissions: Row[] = feed?.submissions ?? [];
   return (feed?.assignments ?? []).map((a: Row): Assignment => {
@@ -257,7 +267,9 @@ export function toAssignments(feed: Row, now: number): Assignment[] {
     return {
       id: String(a.id), title: text(a.title) || 'Assignment', unit: text(a.unit_name) || text(a.unit_code),
       instructions: text(a.instructions), type: text(a.assignment_type).replace(/_/g, ' '), due,
-      questions: a.questions?.length ?? 0,
+      questions: (a.questions ?? []).map(toQuestion), allowUpload: a.allow_document_upload === true,
+      canSubmit: !result && !(due !== null && due < now)
+        && (!mine.length || (a.allow_resubmission === true && mine.length < (Number(a.max_attempts) || 1))),
       maxMarks: numberOrNull(result?.max_marks) ?? numberOrNull(a.max_marks),
       state: result ? 'released' : mine.length ? 'submitted' : due !== null && due < now ? 'overdue' : 'open',
       score: result ? numberOrNull(result.marks_obtained) : null, feedback: result ? text(result.feedback) : '',

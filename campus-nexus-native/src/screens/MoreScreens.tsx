@@ -11,9 +11,12 @@ import { describeError, UserError } from '../lib/errors';
 import { useResource } from '../lib/useResource';
 import { Bar, Button, Card, Empty, Field, Loaded, Notice, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
 import { openLink, portalUrl } from '../ui/links';
+import { UpdateCard } from '../ui/UpdateCard';
+import { notificationsOn, startNotifications, stopNotifications } from '../notify/notify';
 import { ThemeChoice, useTheme } from '../ui/theme';
 
 export function FeesScreen() {
+  const nav = useNavigation<any>();
   const { profile } = useAccount();
   const { c } = useTheme();
   const fees = useResource(`${profile.user_id}.finance`, () => fetchFinance(profile), 'Your fees could not be loaded.');
@@ -27,7 +30,7 @@ export function FeesScreen() {
               <View><Text variant="small" color={c.soft}>Balance to pay</Text><Text variant="display" color={f.outstanding > 0 ? c.text : c.good}>{money(f.outstanding)}</Text></View>
               <Bar value={f.progress} color={c.good} />
               <View style={s.between}><Text variant="small" color={c.soft}>Paid {money(f.paid)}</Text><Text variant="small" color={c.soft}>Billed {money(f.due)}</Text></View>
-              {f.outstanding > 0 && <Button icon="open-outline" label="Pay on the portal" onPress={() => void openLink(portalUrl(profile.role))} />}
+              {f.outstanding > 0 && <Button icon="phone-portrait" label="Pay with M-Pesa" onPress={() => nav.navigate('Pay')} />}
             </Card>
           ) : <Empty icon="wallet" title="No fee account yet" detail="Your finance office has not opened a fee account for you." />}
           <Section title="Payments">
@@ -175,11 +178,20 @@ export function ProfileScreen() {
     try { await setLock(value); }
     catch (cause) { Alert.alert('App lock', cause instanceof UserError ? cause.message : 'App lock could not be changed.'); }
   }
+  const [notify, setNotify] = useState(false);
+  useEffect(() => { void notificationsOn().then(setNotify); }, []);
+  async function toggleNotify(value: boolean) {
+    if (!value) { setNotify(false); await stopNotifications(true); return; }
+    const on = await startNotifications(profile).catch(() => false);
+    setNotify(on);
+    if (!on) Alert.alert('Notifications', 'Allow notifications for Campus Nexus in your phone settings first.');
+  }
   const confirmSignOut = () => Alert.alert('Sign out?', 'Saved timetable and results will be removed from this phone.', [
     { text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
   ]);
   return (
     <Page refresh={details}>
+      <UpdateCard />
       <Card style={m.who}>
         <View style={[m.avatar, { backgroundColor: c.brand }]}><Text variant="title" color={c.onBrand}>{initials}</Text></View>
         <View style={[s.grow, { gap: 4 }]}>
@@ -193,11 +205,12 @@ export function ProfileScreen() {
           <Row icon="wallet" title="Fees and payments" onPress={() => nav.navigate('Fees')} />
           <Row icon="checkmark-circle" tone="good" title="Attendance" onPress={() => nav.navigate('Attendance')} />
           <Row icon="megaphone" tone="warn" title="Announcements" onPress={() => nav.navigate('Announcements')} />
+          <Row icon="mail" title="Messages" onPress={() => nav.navigate('Messages')} />
           <Row icon="chatbubbles" title="Help and support" onPress={() => nav.navigate('Support')} />
           <Row last icon="globe" tone="neutral" title="Open the student portal" onPress={() => void openLink(portalUrl(profile.role))} />
         </Card>
       )}
-      {!student && <Card style={s.list}><Row last icon="globe" title="Open your web workspace" detail="Marks entry, reports and administration" onPress={() => void openLink(portalUrl(profile.role))} /></Card>}
+      {!student && <Card style={s.list}><Row icon="mail" title="Messages" onPress={() => nav.navigate('Messages')} /><Row last icon="globe" title="Open your web workspace" detail="Marks entry, reports and administration" onPress={() => void openLink(portalUrl(profile.role))} /></Card>}
       <Section title="Your details">
         <Card style={s.list}>{facts.map(([label, value], i) => (
           <View key={label} style={[m.fact, i < facts.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.line }]}>
@@ -210,6 +223,10 @@ export function ProfileScreen() {
           <View style={s.between}>
             <View style={s.grow}><Text variant="strong">App lock</Text><Text variant="small" color={c.soft}>Ask for your fingerprint, face or screen lock</Text></View>
             <Switch accessibilityLabel="App lock" value={lock} onValueChange={v => void toggleLock(v)} trackColor={{ true: c.brand, false: c.line }} />
+          </View>
+          <View style={s.between}>
+            <View style={s.grow}><Text variant="strong">Notifications</Text><Text variant="small" color={c.soft}>{student ? 'Announcements, results, assignments, payments and class reminders' : 'Messages and class reminders'}</Text></View>
+            <Switch accessibilityLabel="Notifications" value={notify} onValueChange={v => void toggleNotify(v)} trackColor={{ true: c.brand, false: c.line }} />
           </View>
           <Text variant="strong">Appearance</Text>
           <Segments<ThemeChoice> value={choice} onChange={setChoice} options={[
