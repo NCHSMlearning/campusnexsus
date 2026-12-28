@@ -696,6 +696,18 @@ jobs:
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: npm install
 
+      - name: Prepare official Campus Nexus branding assets
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          mkdir -p assets
+          test -s ../../images/logo-icon.png
+          test -s ../../images/campus-nexus-original-logo.webp
+          magick ../../images/logo-icon.png -crop 1024x860+0+0 +repage -trim +repage -resize 820x820 -background '#062B57' -gravity center -extent 1024x1024 assets/icon-only.png
+          magick ../../images/logo-icon.png -resize 1800x1800 -gravity center -background white -extent 2732x2732 assets/splash.png
+          test -s assets/icon-only.png
+          test -s assets/splash.png
       - name: Generate native Android project
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
