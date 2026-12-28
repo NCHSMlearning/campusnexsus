@@ -481,6 +481,15 @@
     background:linear-gradient(112deg,#a80e5a,#d10c73 55%,#8d124e)!important;
     box-shadow:0 -5px 22px rgba(95,14,57,.18)!important;
   }
+  #cn-student-bottom-nav .cn-student-nav-primary svg {
+    border:5px solid #fff!important;
+    background:linear-gradient(145deg,#7a2de2 0%,#2c9be8 55%,#20c9b4 100%)!important;
+    color:#fff!important;stroke:#fff!important;
+    box-shadow:0 7px 18px rgba(72,47,174,.3)!important;
+  }
+  #cn-student-bottom-nav .cn-student-nav-primary span {
+    color:#fff!important;font-weight:900!important;
+  }
 }
 @media (max-width:420px) {
   #dashboard .events-card>.nchsm-card-head {padding:11px!important;gap:7px!important}
