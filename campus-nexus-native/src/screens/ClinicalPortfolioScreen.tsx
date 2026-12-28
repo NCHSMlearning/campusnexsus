@@ -16,7 +16,8 @@ export default function ClinicalPortfolioScreen(){
  const [reflection,setReflection]=useState(''),[evidence,setEvidence]=useState('');
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState<{tone:Tone;text:string}|null>(null);
  const placements=data.data?.placements||[],entries=data.data?.entries||[],selected=placements.find(p=>p.id===placementId);
- const objectives=(data.data?.objectives||[]).filter(o=>selected&&o.rotation_name.trim().toLowerCase()===selected.rotation_name.trim().toLowerCase());
+ const norm=(v:string)=>v.trim().toLowerCase().replace(/\\s+/g,' ');
+ const objectives=(data.data?.objectives||[]).filter(o=>selected&&norm(o.rotation_name)===norm(selected.rotation_name)&&norm(o.program)===norm(selected.programme)&&(!o.intake_year||o.intake_year===selected.intake_year)&&(!norm(o.block)||!norm(selected.academic_period)||norm(selected.academic_period).includes(norm(o.block))||norm(o.block).includes(norm(selected.academic_period))));
  async function submit(){setBusy(true);setNotice(null);try{
   await submitClinicalEntry(profile,{placementId,objectiveId:objectiveId||undefined,entryDate,procedureName:procedure,clinicalArea:area,reflection,evidenceUrl:evidence});
   setNotice({tone:'good',text:'Clinical entry submitted for supervisor review.'});setProcedure('');setArea('');setReflection('');setEvidence('');setObjectiveId('');setEntryDate(today());await data.refresh();
