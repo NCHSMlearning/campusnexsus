@@ -19835,3 +19835,32 @@ html body #dashboard .quick-actions-card .nchsm-action-grid>.action-teal{backgro
   }
 }
 </style>
+
+<style id="cn-student-dashboard-footer-gap-v2">
+/* Root cause: the handset dashboard and main region each reserved 150px+
+   below their content for the fixed bottom navigation. The two reservations
+   stacked and created the large blank area before the footer. */
+@media (max-width:760px){
+  html.cn-touch-device-layout-v2 body #dashboard,
+  html body #dashboard{
+    padding-bottom:12px!important;
+    margin-bottom:0!important;
+    min-height:0!important;
+    height:auto!important;
+  }
+  html.cn-touch-device-layout-v2 body #main-content.main,
+  html body #main-content.main{
+    padding-bottom:16px!important;
+    margin-bottom:0!important;
+    min-height:0!important;
+    height:auto!important;
+  }
+  html body #main-content.main>.tab-content.active:not([hidden]){
+    padding-bottom:0!important;
+    margin-bottom:0!important;
+  }
+  html body .cn-student-footer-v2{
+    margin-top:0!important;
+  }
+}
+</style>
