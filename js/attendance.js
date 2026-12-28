@@ -735,40 +735,41 @@
             return;
         }
 
+        const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+            '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+        }[ch]));
         container.innerHTML = activeSessions.map(session => {
-            const sessionType = (session.session_type || 'class').toLowerCase();
+            const sessionType = String(session.session_type || 'class').toLowerCase();
             const icon = sessionType === 'clinical' ? '🏥' : sessionType === 'lab' ? '🔬' : sessionType === 'tutorial' ? '📖' : '📚';
-            const unit = session.unit_name || session.session_title || session.title || 'Session';
-            const safeUnit = unit.replace(/'/g, "\\'");
-            const safeLoc = (session.location_name || '').replace(/'/g, "\\'");
-            const displayDate = session.session_date
-                ? new Date(session.session_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-                : '';
-            const displayTime = session.session_time || '09:00';
-            const blockDisplay = session.block_display || session.block_term || '';
+            const details = [
+                session.session_date
+                    ? new Date(session.session_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+                    : '',
+                String(session.session_time || '09:00').slice(0, 5),
+                session.location_name || 'Lecture Hall',
+                session.block_display || session.block_term || ''
+            ].filter(Boolean);
 
             return `
-                <div style="background: white; border: 1px solid #e2e8f0; border-left: 4px solid #10b981; border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); flex-wrap: wrap;">
+                <div class="att-session">
                     <div style="flex: 1; min-width: 200px;">
-                        <div style="font-weight: 600; color: #1e293b; font-size: 15px;">
-                            ${icon} ${unit}
-                        </div>
-                        <div style="font-size: 12px; color: #64748b; margin-top: 4px; display: flex; gap: 10px; flex-wrap: wrap;">
-                            <span><i class="fas fa-layer-group" style="color: #4C1D95;"></i> ${blockDisplay}</span>
-                            <span><i class="fas fa-calendar"></i> ${displayDate}</span>
-                            <span><i class="fas fa-clock"></i> ${displayTime}</span>
-                            <span><i class="fas fa-map-marker-alt"></i> ${session.location_name || 'Lecture Hall'}</span>
-                        </div>
+                        <div class="att-session-title">${icon} ${escapeHtml(session.unit_name || session.session_title || session.title || 'Session')}</div>
+                        <div class="att-session-meta">${details.map(text => `<span>${escapeHtml(text)}</span>`).join('')}</div>
                     </div>
-                    <button onclick="quickCheckIn('${session.id}', '${sessionType}', '${safeUnit}', '${safeLoc}')"
-                            onmouseout="this.style.background='linear-gradient(135deg, #4f46e5, #7c3aed)'; this.style.transform='none';"
-                            onmouseover="this.style.background='linear-gradient(135deg, #4338ca, #6d28d9)'; this.style.transform='translateY(-1px)';"
-                            style="background: linear-gradient(135deg, #4f46e5, #7c3aed); color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 13px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; box-shadow: 0 2px 8px rgba(79,70,229,0.3);">
-                        <i class="fas fa-fingerprint"></i> Check In
-                    </button>
+                    <button type="button" data-session-id="${escapeHtml(session.id)}">Check in</button>
                 </div>
             `;
         }).join('');
+        container.querySelectorAll('[data-session-id]').forEach(button => {
+            const session = activeSessions.find(item => String(item.id) === button.dataset.sessionId);
+            if (!session) return;
+            button.addEventListener('click', () => quickCheckIn(
+                session.id,
+                String(session.session_type || 'class').toLowerCase(),
+                session.unit_name || session.session_title || session.title || 'Session',
+                session.location_name || ''
+            ));
+        });
     }
 
     // ============================================
@@ -2218,8 +2219,8 @@
 
         if (blockDisplay) blockDisplay.textContent = block || '--';
         if (periodCaption) periodCaption.textContent =
-            periodType === 'Semester' ? 'Semester:' : periodType === 'Term' ? 'Term:' :
-            periodType === 'Block' ? 'Block:' : 'Academic period:';
+            periodType === 'Semester' ? 'Semester' : periodType === 'Term' ? 'Term' :
+            periodType === 'Block' ? 'Block' : 'Academic period';
         if (yearDisplay) yearDisplay.textContent = yearOfStudy || '--';
         if (intakeDisplay) intakeDisplay.textContent = intakeYear || '--';
         if (regDisplay) regDisplay.textContent = regNumber || 'Not assigned';
@@ -2387,7 +2388,7 @@
         currentLocation = null;
         const initialGpsStatus = document.getElementById('gps-status');
         if (initialGpsStatus) {
-            initialGpsStatus.innerHTML = '<i class="fas fa-location-dot" style="color:#64748b;"></i> <span>Ready — GPS starts when you check in</span>';
+            initialGpsStatus.innerHTML = '<i class="fas fa-location-dot" style="color:#64748b;"></i> <span>GPS starts when you check in</span>';
             initialGpsStatus.style.background = '#f1f5f9';
             initialGpsStatus.style.color = '#475569';
         }
