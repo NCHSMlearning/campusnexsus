@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as r from '../src/data/rules.ts';
+import * as a from '../src/data/actions.ts';
 import { joinChunks, splitChunks } from '../src/lib/chunks.ts';
 import { totpAt, verifyTotp } from '../src/lib/totp.ts';
 
@@ -122,4 +123,50 @@ test('attendance status prefers an explicit absence over a verified flag', () =>
   assert.equal(status({ attendance_status: 'Pending' }), 'pending');
   assert.equal(status({ attendance_status: 'Verified' }), 'present');
   assert.equal(status({ is_verified: true }), 'present');
+});
+
+test('M-Pesa numbers and amounts are checked before a payment starts', () => {
+  for (const v of ['0712345678', '712345678', '+254 712 345 678', '254712345678']) assert.equal(a.mpesaPhone(v), '+254712345678');
+  assert.equal(a.mpesaPhone('0112345678'), '+254112345678');
+  for (const v of ['', '0812345678', '071234567', '07123456789']) assert.equal(a.mpesaPhone(v), null);
+  assert.equal(a.paymentProblem('500', '0712345678', 500), null);
+  for (const v of ['0', '', '12.5', '-5', '1e3', '501']) assert.ok(a.paymentProblem(v, '0712345678', 500), v);
+});
+
+test('registration offers only unregistered units of the student period and year', () => {
+  const row = (id: number, code: string, term: string | null, year: number) => ({ id, unit_code: code, unit_name: code, term, year, block: term, program: 'KRCHN' });
+  const catalog = [row(1, 'A', 'Semester 2', 2), row(2, 'B', 'Semester 2', 2), row(3, 'C', 'Semester 1', 2), row(4, 'D', 'Semester 2', 1), row(5, 'E', null, 2), row(6, 'A', 'Semester 2', 2)];
+  const me = { current_block: 'Semester 2', year_of_study: 'Year 2' };
+  assert.deepEqual(a.openUnits(catalog, ['B'], me).map(u => u.code), ['A']);
+  assert.deepEqual(a.openUnits(catalog, [], { ...me, year_of_study: null }).map(u => u.code), ['A', 'B', 'D']);
+  assert.deepEqual(a.openUnits(catalog, [], {}), []);
+  assert.equal(a.academicYear(new Date(2026, 7, 31), 9), 2025);
+  assert.equal(a.academicYear(new Date(2026, 8, 1), 9), 2026);
+});
+
+test('notifications announce only what is new, and never the first look', () => {
+  const list = ['1', '2', '3', '4', '5'].map(id => ({ id, title: id, body: '' }));
+  assert.deepEqual(a.freshAlerts(undefined, list), []);
+  assert.deepEqual(a.freshAlerts([], list).length, 5);
+  assert.deepEqual(a.freshAlerts(['1', '2', '3', '4'], list).map(x => x.id), ['5']);
+  assert.equal(a.condense(list.slice(0, 3), 'results').length, 3);
+  assert.deepEqual(a.condense(list, 'results').map(x => x.title), ['5 new results']);
+});
+
+test('an update is offered only for a higher build number', () => {
+  assert.equal(a.newerUpdate({ versionCode: 312, version: '3.1.0', notes: ['x'] }, 300)?.version, '3.1.0');
+  for (const m of [null, {}, { versionCode: 300 }, { versionCode: 299 }, { versionCode: 'abc' }]) assert.equal(a.newerUpdate(m, 300), null);
+  assert.equal(a.newerUpdate({ versionCode: 312 }, NaN), null);
+});
+
+test('assignments can be sent only before the deadline and with an attempt left', () => {
+  const now = at('2026-12-28T12:00:00Z');
+  const send = (x: object, subs: object[] = []) => r.toAssignments({ assignments: [{ id: 'a', questions: [], ...x }], submissions: subs }, now)[0].canSubmit;
+  const sent = { assignment_id: 'a', attempt_number: 1 };
+  assert.equal(send({}), true);
+  assert.equal(send({ due_at: '2026-12-28T11:59:00Z' }), false);
+  assert.equal(send({}, [sent]), false);
+  assert.equal(send({ allow_resubmission: true, max_attempts: 2 }, [sent]), true);
+  assert.equal(send({ allow_resubmission: true, max_attempts: 1 }, [sent]), false);
+  assert.equal(send({ allow_resubmission: true, max_attempts: 5 }, [{ ...sent, result_released: true }]), false);
 });

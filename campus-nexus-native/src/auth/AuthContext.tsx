@@ -6,11 +6,10 @@ import { secureStorage } from '../lib/secureStorage';
 import { clearCache } from '../lib/cache';
 import { UserError } from '../lib/errors';
 import { verifyTotp } from '../lib/totp';
+import { stopNotifications } from '../notify/notify';
 import { Institution, passwordSignIn, Profile, Verified, verifyAccount } from './account';
+import { readJson, Saved, SAVED_KEY } from './saved';
 
-/** What this phone remembers about the last completed sign-in. Two-factor secrets are never stored. */
-type Saved = { institution: Institution; profile: Profile; lock: boolean };
-const SAVED_KEY = 'cn.auth.account';
 const INSTITUTION_KEY = 'cn.auth.institution';
 const RELOCK_AFTER_MS = 2 * 60 * 1000;
 
@@ -40,13 +39,9 @@ export function useAccount(): Saved {
   return state.saved;
 }
 
-async function readJson<T>(key: string): Promise<T | null> {
-  try { const raw = await secureStorage.getItem(key); return raw ? JSON.parse(raw) as T : null; }
-  catch { return null; }
-}
-
 /** Ends the session on this phone only, even when the server cannot be reached. */
 async function endSession() {
+  await stopNotifications();
   try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* removed below */ }
   await secureStorage.removeItem(SESSION_KEY);
   await secureStorage.removeItem(SAVED_KEY);

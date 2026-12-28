@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { UserError } from '../lib/errors';
 import type { Profile } from '../auth/account';
+import { academicYear, mpesaPhone, OpenUnit, openUnits, studentPeriod } from './actions';
 import {
   addDays, announcementMatches, dateKey, isPublishedMark, legacyEntry, norm, resourceMatches, Row,
   sessionMatchesStudent, sortSessions, toAssignments, toAttendance, toExam, toFinance, toMark, toSession,
@@ -193,4 +194,124 @@ export async function submitTicket(subject: string, description: string, categor
   });
   if (error) throw error;
   return data?.[0]?.ticket_number ?? '';
+}
+
+/** Refusals raised by the database's own rules (fees, deadlines, session reports) are written for students. */
+function explain(error: { code?: string; message: string }): Error {
+  return error.code === 'P0001' ? new UserError(error.message) : Object.assign(new Error(error.message), error);
+}
+
+// ---------------------------------------------------------------- messages
+export type Message = { id: string; title: string; body: string; at: string };
+export async function fetchMessages(profile: Profile): Promise<Message[]> {
+  const items = await rows(supabase.from('notifications').select('id,title,subject,message,message_content,created_at')
+    .or(`user_id.eq.${profile.user_id},recipient_id.eq.${profile.user_id}`)
+    .order('created_at', { ascending: false }).limit(50));
+  return items.map(n => ({ id: String(n.id), title: n.title || n.subject || 'Message', body: n.message || n.message_content || '', at: n.created_at }));
+}
+
+// ---------------------------------------------------------------- assignments
+export type PickedFile = { uri: string; name: string; size: number; type: string };
+export async function submitAssignment(profile: Profile, assignmentId: string, answers: Record<string, string>, questionIds: string[], file: PickedFile | null) {
+  let path: string | null = null;
+  const store = supabase.storage.from('assignment-submissions');
+  if (file) {
+    path = `${profile.user_id}/${assignmentId}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    const bytes = await (await fetch(file.uri)).arrayBuffer();
+    if (!bytes.byteLength) throw new UserError('That file is empty or could not be read. Choose it again.');
+    const { error } = await store.upload(path, bytes, { upsert: false, contentType: file.type });
+    if (error) throw error;
+  }
+  // The database sets the attempt number, status and marks itself.
+  const { error } = await supabase.from('online_submissions').insert({
+    assignment_id: assignmentId, student_id: profile.user_id, institution_id: profile.institution_id,
+    status: 'submitted', submitted_at: new Date().toISOString(),
+    answers: questionIds.map(id => ({ question_id: id, answer_text: answers[id] ?? '' })),
+    file_path: path, file_name: file?.name ?? null, file_type: file?.type ?? null, file_size: file?.size ?? null,
+  });
+  if (error) {
+    // Without a code the reply was lost and the work may have been saved, so its file must stay.
+    if (path && error.code) await store.remove([path]).catch(() => undefined);
+    throw explain(error);
+  }
+}
+
+// ---------------------------------------------------------------- unit registration
+export type Registration = { open: boolean; message: string; closesAt: string | null; period: string; units: OpenUnit[]; startMonth: number };
+async function findProgram(institutionId: string, code: string) {
+  const programs = await rows(supabase.from('programs').select('program_code,program_type,status').eq('institution_id', institutionId));
+  const named = (wanted: string) => programs.find(p => norm(p.program_code) === norm(wanted));
+  const active = programs.filter(p => p.status === 'active');
+  // KCHN is an older name for KRCHN on some student records.
+  return named(code) ?? (norm(code) === 'kchn' ? named('KRCHN') : undefined) ?? (active.length === 1 ? active[0] : null);
+}
+export async function fetchRegistration(profile: Profile): Promise<Registration> {
+  const student = await fetchStudent(profile);
+  const { data: control, error } = await supabase.rpc('get_my_unit_registration_control');
+  if (error) throw error;
+  const [program, configs] = await Promise.all([
+    findProgram(profile.institution_id, String(student.program ?? '')),
+    rows(supabase.from('program_config').select('program_type,academic_year_start_month,is_active').eq('institution_id', profile.institution_id)),
+  ]);
+  if (!program) throw new UserError('Your programme is not set up for registration yet. Contact your institution administrator.');
+  const [catalog, mine] = await Promise.all([
+    rows(supabase.from('units_catalog').select('id,unit_code,unit_name,year,credits,block,program,term')
+      .eq('institution_id', profile.institution_id).eq('program', String(program.program_code).trim().toUpperCase())
+      .eq('status', 'active').order('unit_code').limit(1000)),
+    rows(supabase.from('student_unit_registrations').select('unit_code').eq('student_id', profile.user_id).eq('institution_id', profile.institution_id)),
+  ]);
+  const active = configs.filter(c => c.is_active !== false);
+  const config = active.find(c => norm(c.program_type) === norm(program.program_type)) ?? (active.length === 1 ? active[0] : null);
+  return {
+    open: control?.is_open === true, message: control?.closed_message ?? '', closesAt: control?.closes_at ?? null,
+    period: studentPeriod(student), units: openUnits(catalog, mine.map(r => r.unit_code), student),
+    startMonth: Number(config?.academic_year_start_month) || 1,
+  };
+}
+export async function registerUnits(profile: Profile, units: OpenUnit[], startMonth: number): Promise<number> {
+  const student = await fetchStudent(profile);
+  const now = new Date();
+  const { data, error } = await supabase.from('student_unit_registrations').insert(units.map(u => ({
+    student_id: profile.user_id, institution_id: profile.institution_id, unit_code: u.code, unit_name: u.name,
+    program: u.program, block: u.block, reg_type: 'Normal', status: 'pending', submitted_date: now.toISOString(),
+    credits: u.credits, intake_year: student.intake_year ?? null, academic_year: academicYear(now, startMonth), term: u.term,
+  }))).select('id');
+  if (error?.code === '23505') throw new UserError('One of these units is already registered. Pull down to refresh, then try again.');
+  if (error) throw explain(error);
+  return data?.length ?? 0;
+}
+
+// ---------------------------------------------------------------- M-Pesa
+export type PaymentStart = { id: string; sent: boolean };
+/** Creates the payment record and asks the payment service to send the M-Pesa prompt, as the portal does. */
+export async function startPayment(profile: Profile, amount: number, phone: string): Promise<PaymentStart> {
+  const student = await fetchStudent(profile);
+  const [account] = await rows(supabase.from('finance_student_accounts').select('*').eq('institution_id', profile.institution_id)
+    .in('student_id', [...new Set([student.id, profile.user_id].map(String))]).order('updated_at', { ascending: false }).limit(1));
+  if (!account) throw new UserError('Your finance office has not opened a fee account for you yet.');
+  const number = mpesaPhone(phone);
+  if (!number) throw new UserError('Enter a Safaricom number such as 0712345678.');
+  const reference = `STU-${Date.now()}`;
+  const period = account.current_period || studentPeriod(student) || 'General';
+  const { data: saved, error } = await supabase.from('finance_payments').insert({
+    student_id: account.student_id, institution_id: profile.institution_id, student_name: profile.full_name || 'Student',
+    student_email: profile.email, program: profile.program, amount, payment_method: 'M-Pesa', reference_number: reference,
+    payment_date: dateKey(Date.now()), period, status: 'pending', phone_number: number,
+    notes: `${period} Tuition Fees - M-Pesa Payment`, metadata: { source: 'payhero', original_period: period, channel: 'native-app' },
+  }).select('id').single();
+  if (error) throw explain(error);
+  const id = String(saved.id);
+  const { data, error: failed } = await supabase.functions.invoke('payhero', { body: {
+    action: 'stk_push', phone: number, amount, order_id: reference, payment_id: id, customer_name: profile.full_name || 'Student',
+  } });
+  if (data?.success) return { id, sent: true };
+  const reply = data ?? await (failed as any)?.context?.json?.().catch(() => null);
+  // No clear answer means the prompt may still arrive: the payment stays pending instead of inviting a second one.
+  if (!reply || reply.status === 'pending') return { id, sent: false };
+  throw new UserError(reply.message || reply.error || 'M-Pesa did not accept the request. No money was taken.');
+}
+export async function paymentStatus(id: string): Promise<'paid' | 'pending' | 'failed'> {
+  const { data, error } = await supabase.from('finance_payments').select('id,status,amount').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data ? toFinance(null, [data]).payments[0].status : 'pending';
 }

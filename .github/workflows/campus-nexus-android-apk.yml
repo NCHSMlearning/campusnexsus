@@ -16,6 +16,9 @@ concurrency:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    env:
+      # Always above the first preview (300), so every new build installs over the previous one.
+      BUILD_OFFSET: 300
     defaults:
       run:
         working-directory: campus-nexus-native
@@ -33,6 +36,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Number this build
+        run: echo "APP_VERSION_CODE=$((BUILD_OFFSET + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
       - name: Install JavaScript dependencies
         run: npm ci --no-audit --no-fund
       - name: Validate TypeScript
@@ -45,7 +50,8 @@ jobs:
       # The release build is self-contained. It is the preview app, signed with the template test key.
       - name: Build self-contained APK
         working-directory: campus-nexus-native/android
-        run: ./gradlew assembleRelease --no-daemon
+        # Phones only: leaving out the emulator processors nearly halves the download.
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
       - name: Stage APK
         run: |
           mkdir -p app-package
@@ -71,4 +77,8 @@ jobs:
               --title "Campus Nexus Preview (Android)" \
               --notes "Test build of the new native app. It installs beside the published Campus Nexus app."
           fi
+          # The manifest goes last: installed apps read it to learn that the APK above is newer than they are.
+          jq -n --argjson code "$APP_VERSION_CODE" --arg version "$(jq -r .version package.json)" --slurpfile notes release-notes.json \
+            '{versionCode: $code, version: $version, notes: $notes[0]}' > app-package/update.json
           gh release upload campus-nexus-preview app-package/Campus-Nexus-Preview.apk --clobber
+          gh release upload campus-nexus-preview app-package/update.json --clobber

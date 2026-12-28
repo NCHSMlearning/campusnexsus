@@ -1,0 +1,285 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { useAccount } from '../auth/AuthContext';
+import { mpesaPhone, OpenUnit, paymentProblem } from '../data/actions';
+import {
+  fetchAssignments, fetchFinance, fetchMessages, fetchRegistration, fetchStudent, paymentStatus, PickedFile, registerUnits, startPayment, submitAssignment,
+} from '../data/api';
+import { Assignment, clock, dateKey, money, relativeDay } from '../data/rules';
+import { describeError, UserError } from '../lib/errors';
+import { useResource } from '../lib/useResource';
+import { Button, Card, Empty, Field, Icon, Loaded, Notice, Page, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
+import { openLink, portalUrl } from '../ui/links';
+import { useTheme } from '../ui/theme';
+
+const explain = (cause: unknown, fallback: string) => cause instanceof UserError ? cause.message : describeError(cause, fallback);
+type Message = { tone: Tone; text: string } | null;
+const Result = ({ message }: { message: Message }) => message
+  && <Notice tone={message.tone} icon={message.tone === 'good' ? 'checkmark-circle' : message.tone === 'warn' ? 'time' : 'alert-circle'}>{message.text}</Notice>;
+
+/** A tappable line with a radio button or checkbox. */
+function Choice({ label, detail, on, many, onPress }: { label: string; detail?: string; on: boolean; many?: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  const icon = many ? (on ? 'checkbox' : 'square-outline') : on ? 'radio-button-on' : 'radio-button-off';
+  return (
+    <Pressable accessibilityRole={many ? 'checkbox' : 'radio'} accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={onPress} style={a.choice}>
+      <Icon name={icon} size={23} color={on ? c.brand : c.faint} />
+      <View style={s.grow}><Text>{label}</Text>{!!detail && <Text variant="small" color={c.soft}>{detail}</Text>}</View>
+    </Pressable>
+  );
+}
+
+// ---------------------------------------------------------------- assignment
+const PDF = 'application/pdf';
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const MAX_BYTES = 10 * 1024 * 1024;
+
+export function AssignmentScreen() {
+  const { profile } = useAccount();
+  const { id } = useRoute().params as { id: string };
+  const work = useResource(`${profile.user_id}.assignments`, fetchAssignments, 'This assignment could not be loaded.');
+  return (
+    <Page refresh={work}>
+      <Loaded from={work}>{list => {
+        const item = list.find(x => x.id === id);
+        return item ? <AssignmentForm key={item.id} item={item} onSent={work.refresh} />
+          : <Empty icon="document" title="Not available" detail="Your lecturer has removed or changed this assignment." />;
+      }}</Loaded>
+    </Page>
+  );
+}
+
+function AssignmentForm({ item, onSent }: { item: Assignment; onSent: () => Promise<void> }) {
+  const { profile } = useAccount();
+  const { c } = useTheme();
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [file, setFile] = useState<PickedFile | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [message, setMessage] = useState<Message>(null);
+  const answer = (id: string, value: string) => setAnswers(old => ({ ...old, [id]: value }));
+  const missing = item.questions.filter(q => !answers[q.id]?.trim()).length;
+  const ready = item.questions.length ? missing < item.questions.length || !!file : !!file;
+
+  async function pick() {
+    setMessage(null);
+    try {
+      const chosen = await DocumentPicker.getDocumentAsync({ type: [PDF, DOCX], copyToCacheDirectory: true });
+      if (chosen.canceled) return;
+      const picked = chosen.assets[0];
+      const type = /\.pdf$/i.test(picked.name) ? PDF : /\.docx$/i.test(picked.name) ? DOCX : null;
+      if (!type) { setMessage({ tone: 'bad', text: 'Choose a PDF or a Word (.docx) document.' }); return; }
+      if ((picked.size ?? 0) > MAX_BYTES) { setMessage({ tone: 'bad', text: 'That file is larger than 10 MB.' }); return; }
+      setFile({ uri: picked.uri, name: picked.name, size: picked.size ?? 0, type });
+    } catch { setMessage({ tone: 'bad', text: 'That file could not be opened.' }); }
+  }
+  async function send() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await submitAssignment(profile, item.id, answers, item.questions.map(q => q.id), file);
+      setSent(true);
+      setMessage({ tone: 'good', text: 'Your work was sent to your lecturer.' });
+      void onSent();
+    } catch (cause) {
+      setMessage({ tone: 'bad', text: explain(cause, 'Your work was not sent. Pull down to refresh, then try again.') });
+    } finally { setBusy(false); }
+  }
+  const confirm = () => Alert.alert('Send your work?', missing
+    ? `${missing} of ${item.questions.length} questions have no answer.` : 'You may not be able to change it afterwards.', [
+    { text: 'Keep working', style: 'cancel' }, { text: 'Send', onPress: () => void send() },
+  ]);
+  const open = item.canSubmit && !sent;
+  return (
+    <>
+      <Card style={{ gap: 8 }}>
+        <Text variant="heading">{item.title}</Text>
+        <Text variant="small" color={c.soft}>{[item.unit, item.maxMarks && `${item.maxMarks} marks`,
+          item.due !== null && `Due ${relativeDay(dateKey(item.due), Date.now())} at ${clock(item.due)}`].filter(Boolean).join(' · ')}</Text>
+        <Text>{item.instructions || 'No instructions were added.'}</Text>
+      </Card>
+      {open && item.questions.map((q, i) => (
+        <Card key={q.id} style={{ gap: 10 }}>
+          <Text variant="strong">{`${i + 1}. ${q.text}`}</Text>
+          {q.marks !== null && <Text variant="small" color={c.soft}>{`${q.marks} marks`}</Text>}
+          {q.choices.length
+            ? q.choices.map(v => <Choice key={v} label={v} on={answers[q.id] === v} onPress={() => answer(q.id, v)} />)
+            : <Field label="Your answer" accessibilityLabel={`Answer ${i + 1}`} value={answers[q.id] ?? ''} onChangeText={v => answer(q.id, v)} multiline style={a.area} />}
+        </Card>
+      ))}
+      {open && item.allowUpload && (
+        <Card style={{ gap: 12 }}>
+          <Text variant="heading">Your document</Text>
+          <Text variant="small" color={c.soft}>{file ? file.name : 'PDF or Word (.docx), up to 10 MB'}</Text>
+          <Button kind="quiet" icon="document-attach" label={file ? 'Choose another file' : 'Choose a file'} disabled={busy} onPress={() => void pick()} />
+        </Card>
+      )}
+      <Result message={message} />
+      {open ? <Button icon="send" label="Send to lecturer" busy={busy} disabled={!ready} onPress={confirm} />
+        : !sent && <Notice tone="neutral" icon="information-circle">{item.state === 'overdue' ? 'The deadline has passed, so this can no longer be sent.' : item.state === 'released' ? 'This work has been marked.' : 'You have already sent this work.'}</Notice>}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- unit registration
+export function RegisterScreen() {
+  const { profile } = useAccount();
+  const { c } = useTheme();
+  const form = useResource(`${profile.user_id}.registration`, () => fetchRegistration(profile), 'Registration could not be loaded.');
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [year, setYear] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message>(null);
+  async function send(units: OpenUnit[], startMonth: number) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const count = await registerUnits(profile, units, startMonth);
+      setChosen([]);
+      setMessage({ tone: 'good', text: `${count} ${count === 1 ? 'unit' : 'units'} sent for approval.` });
+      void form.refresh();
+    } catch (cause) {
+      setMessage({ tone: 'bad', text: explain(cause, 'Your units were not registered. Pull down to refresh, then try again.') });
+    } finally { setBusy(false); }
+  }
+  return (
+    <Page refresh={form}>
+      <Result message={message} />
+      <Loaded from={form}>{r => {
+        if (!r.open) return <Empty icon="lock-closed" title="Registration is closed" detail={r.message || 'Your institution will announce when it opens.'} />;
+        if (!r.units.length) return <Empty icon="checkmark-done" title="No units to register" detail={r.period ? `There are no more units open to you in ${r.period}.` : 'Your current period is not set. Contact your institution administrator.'} />;
+        // One year at a time: periods such as "Semester 1" repeat in every study year.
+        const years = [...new Set(r.units.map(u => String(u.year ?? 'Other')))].sort();
+        const shown = years.includes(year) ? year : years[0];
+        const units = r.units.filter(u => String(u.year ?? 'Other') === shown);
+        const picked = units.filter(u => chosen.includes(u.id));
+        const all = picked.length === units.length;
+        return (
+          <>
+            {years.length > 1 && <Segments value={shown} onChange={v => { setYear(v); setChosen([]); }} options={years.map(y => ({ value: y, label: /^\d$/.test(y) ? `Year ${y}` : y }))} />}
+            <Section title={r.period} action={all ? 'Clear' : 'Select all'} onAction={() => setChosen(all ? [] : units.map(u => u.id))}>
+              <Card style={s.list}>{units.map(u => (
+                <Choice key={u.id} many label={u.name} detail={`${u.code} · ${u.credits} credits`} on={chosen.includes(u.id)}
+                  onPress={() => setChosen(old => old.includes(u.id) ? old.filter(x => x !== u.id) : [...old, u.id])} />
+              ))}</Card>
+            </Section>
+            {r.closesAt && <Text variant="small" color={c.soft}>{`Registration closes ${relativeDay(dateKey(Date.parse(r.closesAt)), Date.now())} at ${clock(Date.parse(r.closesAt))}.`}</Text>}
+            <Button icon="send" busy={busy} disabled={!picked.length} label={picked.length ? `Register ${picked.length} ${picked.length === 1 ? 'unit' : 'units'}` : 'Choose units'}
+              onPress={() => Alert.alert('Register these units?', picked.map(u => u.name).join('\n'), [
+                { text: 'Cancel', style: 'cancel' }, { text: 'Register', onPress: () => void send(picked, r.startMonth) }])} />
+          </>
+        );
+      }}</Loaded>
+      <Button kind="quiet" icon="open-outline" label="Retakes and session reports" onPress={() => void openLink(portalUrl(profile.role))} />
+    </Page>
+  );
+}
+
+// ---------------------------------------------------------------- M-Pesa
+const WAIT_MS = 3 * 60 * 1000;
+export function PayScreen() {
+  const { profile } = useAccount();
+  const { c } = useTheme();
+  const nav = useNavigation<any>();
+  const fees = useResource(`${profile.user_id}.finance`, () => fetchFinance(profile), 'Your balance could not be loaded.');
+  const [amount, setAmount] = useState('');
+  const [phone, setPhone] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState<string | null>(null);
+  const [message, setMessage] = useState<Message>(null);
+  const [paid, setPaid] = useState(false);
+  const refresh = useRef(fees.refresh);
+  refresh.current = fees.refresh;
+
+  useEffect(() => {
+    void fetchStudent(profile).then(d => setPhone(old => old || (mpesaPhone(String(d.phone ?? '')) ?? '').replace('+254', '0'))).catch(() => undefined);
+  }, [profile]);
+
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const started = Date.now();
+    let checking = false;
+    const check = async () => {
+      if (checking) return;
+      checking = true;
+      // A failed check says nothing about the payment, so keep waiting.
+      const status = await paymentStatus(waiting).catch(() => 'pending' as const);
+      checking = false;
+      if (status === 'paid') { setPaid(true); setMessage({ tone: 'good', text: 'Payment received. Thank you.' }); }
+      else if (status === 'failed') setMessage({ tone: 'bad', text: 'The payment was not completed. You can try again.' });
+      else if (Date.now() - started > WAIT_MS) {
+        setMessage({ tone: 'warn', text: 'M-Pesa has not confirmed this payment yet. If you received an M-Pesa message, do not pay again: it will show under Fees once confirmed.' });
+      } else return;
+      setWaiting(null);
+      void refresh.current();
+    };
+    const timer = setInterval(() => void check(), 4000);
+    // Entering the PIN covers this app; check at once on return.
+    const back = AppState.addEventListener('change', state => { if (state === 'active') void check(); });
+    return () => { clearInterval(timer); back.remove(); };
+  }, [waiting]);
+
+  async function pay() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const { id, sent } = await startPayment(profile, Number(amount), phone);
+      setMessage({ tone: 'warn', text: sent ? 'Check your phone and enter your M-Pesa PIN.' : 'We are not sure the M-Pesa prompt was sent. If it arrives, enter your PIN. Please wait before trying again.' });
+      setWaiting(id);
+    } catch (cause) {
+      setMessage({ tone: 'bad', text: explain(cause, 'The payment could not be started. No money was taken.') });
+    } finally { setBusy(false); }
+  }
+  return (
+    <Page refresh={fees}>
+      <Loaded from={fees}>{f => {
+        if (paid) return <><Result message={message} /><Button label="Back to fees" onPress={() => nav.goBack()} /></>;
+        if (!f.hasAccount || f.outstanding <= 0) return <Empty icon="checkmark-circle" title="Nothing to pay" detail="You have no fee balance at the moment." />;
+        const recent = f.payments.some(p => p.status === 'pending' && p.date === dateKey(Date.now()));
+        const problem = paymentProblem(amount, phone, f.outstanding);
+        const lock = busy || !!waiting;
+        return (
+          <>
+            <Card style={{ gap: 14 }}>
+              <View><Text variant="small" color={c.soft}>Balance to pay</Text><Text variant="display">{money(f.outstanding)}</Text></View>
+              {recent && !waiting && <Notice tone="warn" icon="time">A payment from today is still waiting for confirmation. Check your M-Pesa messages before paying again.</Notice>}
+              <Field label="Amount (KSh)" value={amount} onChangeText={setAmount} keyboardType="number-pad" editable={!lock} placeholder="5000" />
+              <Field label="M-Pesa number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" editable={!lock} placeholder="0712345678" />
+              {!!amount && !!problem && <Text variant="small" color={c.bad}>{problem}</Text>}
+              <Result message={message} />
+              <Button icon="phone-portrait" label={waiting ? 'Waiting for M-Pesa' : 'Pay with M-Pesa'} busy={busy} disabled={!!problem || !!waiting}
+                onPress={() => Alert.alert(`Pay ${money(Number(amount))}?`, `An M-Pesa prompt will be sent to ${phone}.`, [
+                  { text: 'Cancel', style: 'cancel' }, { text: 'Pay', onPress: () => void pay() }])} />
+            </Card>
+            <Button kind="quiet" icon="open-outline" label="Report a bank transfer" onPress={() => void openLink(portalUrl(profile.role))} />
+          </>
+        );
+      }}</Loaded>
+    </Page>
+  );
+}
+
+// ---------------------------------------------------------------- messages
+export function MessagesScreen() {
+  const { profile } = useAccount();
+  const { c } = useTheme();
+  const inbox = useResource(`${profile.user_id}.messages`, () => fetchMessages(profile), 'Your messages could not be loaded.');
+  return (
+    <Page refresh={inbox}>
+      <Loaded from={inbox}>{list => list.length ? list.map(n => (
+        <Card key={n.id} style={{ gap: 6 }}>
+          <Text variant="strong">{n.title}</Text>
+          <Text selectable>{n.body}</Text>
+          <Text variant="small" color={c.faint}>{`${relativeDay(dateKey(Date.parse(n.at)), Date.now())} at ${clock(Date.parse(n.at))}`}</Text>
+        </Card>
+      )) : <Empty icon="mail-open" title="No messages" detail="Messages sent to you personally will appear here." />}</Loaded>
+    </Page>
+  );
+}
+
+const a = StyleSheet.create({
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 8 },
+  area: { minHeight: 110, paddingTop: 14, textAlignVertical: 'top' },
+});
