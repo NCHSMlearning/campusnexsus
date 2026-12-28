@@ -1,0 +1,209 @@
+/* Student dashboard: single source of truth for the dashboard tab.
+   ---------------------------------------------------------------------------
+   Everything lives in one cascade layer. An !important rule inside a layer
+   beats every un-layered !important rule whatever its specificity, so change
+   the dashboard HERE. Do not add another "final fix" <style> block to
+   platform/student.html: it will lose to this file.
+   Colours come from the signed-in institution, never from a fixed brand. */
+@layer student-dashboard {
+  :root {
+    /* --cn-brand-readable is set by portal-theme.js: the institution's primary
+       colour, darkened when needed so white text is legible on it. */
+    --sd-brand: var(--cn-brand-readable, var(--cn-institution-primary, #0b3552));
+    --sd-deep: color-mix(in srgb, var(--sd-brand) 58%, #120c18);
+    --sd-tint: color-mix(in srgb, var(--sd-brand) 7%, #fff);
+    --sd-line: color-mix(in srgb, var(--sd-brand) 20%, #e4e7ee);
+    --sd-panel: linear-gradient(115deg, var(--sd-deep), var(--sd-brand));
+    --sd-header: 68px;
+  }
+
+  /* The URL is #dashboard, so browsers scroll to the section on load. Leave
+     room for the fixed header or the greeting ends up behind it. */
+  #main-content > .tab-content { scroll-margin-top: calc(var(--sd-header) + 24px) !important; }
+
+  /* ---------- Institution colour ---------- */
+  #dashboard .nchsm-hero { background: var(--sd-panel) !important; box-shadow: 0 8px 24px color-mix(in srgb, var(--sd-deep) 18%, transparent) !important; }
+  #cn-student-bottom-nav { background: var(--sd-panel) !important; box-shadow: 0 8px 24px color-mix(in srgb, var(--sd-deep) 26%, transparent) !important; }
+  body:not(.dark-mode) #dashboard .nchsm-announcement { background: var(--sd-tint) !important; border-color: var(--sd-line) !important; border-left-color: var(--sd-brand) !important; }
+  body:not(.dark-mode) #dashboard .nchsm-announcement :is(strong, i, .nchsm-announcement-arrow) { color: var(--sd-deep) !important; }
+  body:not(.dark-mode) #dashboard .nchsm-announcement p { color: #475569 !important; }
+  body:not(.dark-mode) #dashboard .nchsm-card:not(#next-exam-widget) { border-color: var(--sd-line) !important; }
+  body:not(.dark-mode) #dashboard .nchsm-card:not(#next-exam-widget) > .nchsm-card-head { background: linear-gradient(100deg, var(--sd-tint), #fff) !important; border-bottom-color: var(--sd-line) !important; }
+  body:not(.dark-mode) #dashboard .nchsm-card:not(#next-exam-widget) .nchsm-card-title h2 { color: var(--sd-deep) !important; }
+  body:not(.dark-mode) #dashboard .nchsm-card:not(#next-exam-widget) .nchsm-card-title small { color: #566076 !important; }
+  body:not(.dark-mode) #dashboard .nchsm-card:not(#next-exam-widget) .nchsm-view-btn { background: var(--sd-tint) !important; color: var(--sd-deep) !important; border-color: var(--sd-line) !important; }
+  body:not(.dark-mode) #dashboard .nchsm-snapshot-item { background: var(--sd-tint) !important; border-color: var(--sd-line) !important; }
+  #dashboard .action-report { background: var(--sd-brand) !important; border-color: var(--sd-brand) !important; }
+  body:not(.dark-mode) #dashboard .course-code { background: var(--sd-tint) !important; color: var(--sd-deep) !important; }
+  body:not(.dark-mode) #dashboard .course-row-arrow { color: var(--sd-brand) !important; }
+
+  /* ---------- Card headers grow with their text ---------- */
+  #dashboard .nchsm-card:not(#next-exam-widget) > .nchsm-card-head { height: auto !important; min-height: 48px !important; max-height: none !important; padding-block: 8px !important; box-sizing: border-box !important; }
+  #dashboard .nchsm-card:not(#next-exam-widget) .nchsm-card-title h2 { line-height: 1.3 !important; }
+
+  /* ---------- Remaining fixed-brand accents ---------- */
+  #dashboard #dashboard-finance-metric { border-top: 0 !important; }
+  #dashboard :is(.ring-blue, .ring-purple) { stroke: var(--sd-brand) !important; }
+  body.dark-mode #dashboard :is(.ring-blue, .ring-purple) { stroke: color-mix(in srgb, var(--sd-brand) 60%, #fff) !important; }
+  #dashboard #streak-progress-fill { background: var(--sd-brand) !important; }
+  body:not(.dark-mode) #dashboard .streak-milestone { color: #475569 !important; }
+  body:not(.dark-mode) #dashboard .streak-milestone:is(.active, .reached) { background: var(--sd-tint) !important; border-color: var(--sd-line) !important; color: var(--sd-deep) !important; }
+
+  /* ---------- Next class + Next exam ---------- */
+  #dashboard .nchsm-class-exam-grid {
+    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: auto !important; grid-auto-rows: auto !important; align-items: stretch !important;
+    gap: 14px !important; width: 100% !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+  }
+  /* Cards grow with their content and match each other; nothing is cut off. */
+  #dashboard .nchsm-class-exam-grid > :is(#quick-next-class, #next-exam-widget) {
+    display: flex !important; flex-direction: column !important; align-self: stretch !important; box-sizing: border-box !important;
+    width: 100% !important; min-width: 0 !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+    margin: 0 !important; padding: 18px !important; gap: 14px !important; overflow: hidden !important;
+    background: var(--sd-panel) !important; border: 0 !important; border-radius: 14px !important; color: #fff !important;
+  }
+  #dashboard #quick-next-class > :is(.nc-top, .nc-main, .nc-meta, .nc-actions, .nc-then, .nc-progress, .nc-empty) {
+    flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 0 !important;
+  }
+  #dashboard #quick-next-class .nc-meta > div { height: auto !important; min-height: 0 !important; }
+  #dashboard #quick-next-class > .nc-actions { margin-top: auto !important; }
+  #dashboard #quick-next-class .nc-time { width: 92px !important; min-width: 92px !important; padding: 10px 6px !important; box-sizing: border-box !important; }
+  #dashboard #quick-next-class .nc-main { grid-template-columns: 92px minmax(0, 1fr) !important; gap: 14px !important; }
+  #dashboard #quick-next-class .nc-time small { color: #fff !important; font-size: 12px !important; letter-spacing: 0 !important; white-space: normal !important; text-align: center !important; max-width: 100% !important; }
+  #dashboard :is(#quick-next-class .nc-tag, #next-exam-widget .ne-tag, #quick-next-class .nc-tag.gold, #next-exam-widget .ne-tag.gold) { background: rgb(255 255 255 / .16) !important; border-color: rgb(255 255 255 / .3) !important; color: #fff !important; }
+  #dashboard #quick-next-class > .nc-then { display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 8px !important; padding-top: 12px !important; border-top: 1px solid rgb(255 255 255 / .25) !important; color: #fff !important; }
+  #dashboard #quick-next-class .nc-then :is(span, b) { color: #fff !important; }
+  #dashboard #quick-next-class .nc-then button { margin: 0 0 0 auto !important; padding: 6px 10px !important; background: transparent !important; box-shadow: none !important; color: #fff !important; text-decoration: underline !important; text-underline-offset: 3px !important; }
+
+  #dashboard #next-exam-widget > .nchsm-card-head {
+    display: flex !important; flex: 0 0 auto !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important;
+    position: static !important; height: auto !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important;
+  }
+  #dashboard #next-exam-widget > .nchsm-card-head .nchsm-card-title { flex: 1 1 auto !important; min-width: 0 !important; }
+  /* The chip already says when the exam is; Exams & Results is in the menu. */
+  #dashboard #next-exam-widget > .nchsm-card-head > .nchsm-view-btn { display: none !important; }
+  #dashboard #next-exam-widget:not(:has(.ne-reference-chip)) > .nchsm-card-head > .nchsm-view-btn { display: inline-flex !important; background: #fff !important; color: var(--sd-deep) !important; border-color: #fff !important; }
+  #dashboard #next-exam-widget > .nchsm-card-head > .ne-reference-chip {
+    display: inline-flex !important; flex: 0 0 auto !important; width: auto !important; margin: 0 !important; padding: 6px 13px !important;
+    border-radius: 999px !important; background: #fff !important; color: var(--sd-deep) !important; font-size: 14px !important; font-weight: 700 !important; white-space: nowrap !important;
+  }
+  #dashboard #next-exam-widget .nchsm-card-title i { background: rgb(255 255 255 / .16) !important; color: #fff !important; }
+  #dashboard #next-exam-widget > .next-exam-body {
+    display: flex !important; flex: 1 1 auto !important; flex-direction: column !important; justify-content: flex-start !important; gap: 12px !important;
+    height: auto !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important;
+  }
+  #dashboard #next-exam-widget .next-exam-body > :is(.ne-main, .ne-countdown, .ne-meta, .ne-actions) { flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; }
+  #dashboard #next-exam-widget .ne-main { padding: 0 !important; align-items: center !important; }
+  #dashboard #next-exam-widget .ne-what { background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; }
+  #dashboard #next-exam-widget .ne-date .m { background: var(--sd-tint) !important; color: var(--sd-deep) !important; }
+  #dashboard #next-exam-widget .ne-countdown { background: rgb(10 12 24 / .32) !important; }
+  #dashboard #next-exam-widget .ne-meta { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+  #dashboard #next-exam-widget .ne-meta b { overflow-wrap: anywhere !important; }
+  #dashboard #next-exam-widget .ne-actions { padding: 0 !important; margin-top: auto !important; }
+  #dashboard #next-exam-widget .ne-date-placeholder { display: grid !important; place-items: center !important; align-content: center !important; gap: 4px !important; background: rgb(255 255 255 / .16) !important; color: #fff !important; box-shadow: none !important; }
+  #dashboard #next-exam-widget .ne-date-placeholder :is(svg, span) { color: #fff !important; stroke: currentColor !important; }
+  #dashboard #next-exam-widget .ne-date-placeholder span { stroke: none !important; font-size: 11px !important; }
+  #dashboard #next-exam-widget .ne-empty { display: flex !important; flex-direction: row !important; align-items: center !important; gap: 14px !important; margin: 0 !important; }
+  #dashboard #next-exam-widget .ne-alert { display: flex !important; align-items: center !important; gap: 10px !important; margin: 0 !important; padding: 10px 12px !important; background: #fff6dd !important; color: #3a2400 !important; border-radius: 10px !important; }
+  #dashboard #next-exam-widget .ne-alert svg { flex: 0 0 24px !important; stroke: #8a5a00 !important; color: #8a5a00 !important; }
+  #dashboard #next-exam-widget .ne-alert > span { flex: 1 1 auto !important; min-width: 0 !important; color: #3a2400 !important; }
+  #dashboard #next-exam-widget .ne-alert b { display: block !important; color: #3a2400 !important; }
+  #dashboard #next-exam-widget .ne-alert a { flex: 0 0 auto !important; padding: 9px 12px !important; border-radius: 8px !important; background: var(--sd-brand) !important; color: #fff !important; font-size: 14px !important; font-weight: 700 !important; text-decoration: none !important; }
+  #dashboard #next-exam-widget .ne-ready[hidden] { display: none !important; }
+  #dashboard :is(.nc-btn.primary, .ne-btn.primary) { color: var(--sd-deep) !important; }
+
+  /* ---------- My progress ---------- */
+  #dashboard .nchsm-snapshot-progress-grid { height: auto !important; min-height: 0 !important; max-height: none !important; align-items: stretch !important; }
+  #dashboard .nchsm-snapshot-progress-grid > .nchsm-card { height: auto !important; min-height: 0 !important; max-height: none !important; }
+  #dashboard .nchsm-progress-grid { height: auto !important; min-height: 0 !important; max-height: none !important; align-items: start !important; }
+  #dashboard .nchsm-progress-item { height: auto !important; min-height: 0 !important; max-height: none !important; }
+  #dashboard .nchsm-ring { margin-inline: auto !important; }
+  #dashboard .nchsm-ring > .nchsm-ring-value { inset: 0 !important; width: 100% !important; max-width: none !important; min-width: 0 !important; height: 100% !important; margin: 0 !important; padding: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; text-align: center !important; box-sizing: border-box !important; }
+
+  /* ---------- Upcoming events ---------- */
+  #dashboard .events-card .event-date { display: flex !important; flex: 0 0 48px !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; gap: 0 !important; width: 48px !important; min-width: 48px !important; height: auto !important; min-height: 46px !important; max-height: none !important; padding: 0 !important; overflow: hidden !important; box-sizing: border-box !important; }
+  #dashboard .events-card .event-date > :is(b, strong) { display: block !important; width: 100% !important; margin: 0 !important; text-align: center !important; box-sizing: border-box !important; }
+  #dashboard .events-card .event-date > b { padding: 2px 0 !important; font-size: 11px !important; line-height: 1.4 !important; }
+  #dashboard .events-card .event-date > strong { padding: 3px 0 !important; font-size: 17px !important; line-height: 1.3 !important; }
+
+  #dashboard .nchsm-streak-events-grid > .nchsm-card { height: auto !important; min-height: 0 !important; max-height: none !important; }
+  #dashboard .events-card .nchsm-events { height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; }
+  #dashboard .events-card .nchsm-event { height: auto !important; min-height: 0 !important; max-height: none !important; align-items: center !important; padding-block: 8px !important; }
+  #dashboard .events-card .event-info { height: auto !important; max-height: none !important; overflow: visible !important; }
+  #dashboard .events-card .event-info > :is(strong, span) { display: block !important; height: auto !important; max-height: none !important; line-height: 1.4 !important; }
+  #dashboard .events-card .nchsm-events-empty { height: auto !important; min-height: 0 !important; max-height: none !important; margin-top: 8px !important; }
+
+  /* ---------- My units ---------- */
+  #dashboard .course-row > .course-subject-icon { display: grid !important; place-items: center !important; align-self: center !important; }
+  #dashboard .course-row > strong { text-align: left !important; justify-self: start !important; }
+
+  /* ---------- Leaderboard ---------- */
+  #dashboard #leaderboard-container > .leader-head { display: none !important; }
+  #dashboard #leaderboard-container > .leader-row:nth-child(n+7) { display: none !important; }
+  /* A student always sees their own row, whatever their rank. */
+  #dashboard #leaderboard-container > .leader-row.leader-current { display: grid !important; }
+
+  /* ---------- Footer ---------- */
+  .cn-student-footer-v2 .cn-footer-status { background: #f1f5f9 !important; border-color: #dbe3ec !important; color: #475569 !important; }
+  .cn-student-footer-v2 .cn-footer-status span:not(.cn-footer-status-dot) { color: inherit !important; }
+  .cn-student-footer-v2 .cn-footer-powered strong { color: var(--sd-deep) !important; }
+  body.dark-mode .cn-student-footer-v2 .cn-footer-status { background: #17243a !important; border-color: #2b3b55 !important; color: #cbd5e1 !important; }
+  body.dark-mode .cn-student-footer-v2 .cn-footer-powered strong { color: #e8eef7 !important; }
+
+  /* ---------- Floating buttons ----------
+     Refresh is already in the sidebar and in pull-to-refresh. */
+  body:has(#dashboard.active) .nchsm-refresh-button { display: none !important; }
+  body:has(#dashboard.active) #cnStudentAiToggle { width: 48px !important; height: 48px !important; padding: 0 !important; background: var(--sd-brand) !important; }
+
+  /* ---------- Dark dashboard ---------- */
+  body.dark-mode #dashboard { background: transparent !important; }
+  body.dark-mode #dashboard .nchsm-ring-value { color: #f1f5f9 !important; }
+  body.dark-mode #dashboard .nchsm-progress-item { background: transparent !important; border-color: #2b3b55 !important; box-shadow: none !important; }
+  body.dark-mode #dashboard .nchsm-progress-item > strong { color: #f1f5f9 !important; }
+  body.dark-mode #dashboard .nchsm-progress-item > span, body.dark-mode #dashboard .nchsm-progress-item > div:not(.nchsm-ring) span { color: #a9b8cc !important; }
+  body.dark-mode #dashboard .course-subject-icon { background: #1f2f49 !important; color: #dbeafe !important; }
+  body.dark-mode #dashboard .course-subject-icon i { color: #dbeafe !important; }
+  body.dark-mode #dashboard #leaderboard-container > .leader-row { background: #17243a !important; border-color: #2b3b55 !important; }
+  body.dark-mode #dashboard #leaderboard-container > .leader-row > strong { color: #f1f5f9 !important; }
+  body.dark-mode #dashboard #leaderboard-container > .leader-row > b:last-child { color: #93c5fd !important; }
+  body.dark-mode #dashboard #leaderboard-container > .leader-current { border-color: #f5b83d !important; }
+  body.dark-mode .cn-student-footer-v2 { background: #101a2b !important; border-top-color: #24324a !important; }
+  body.dark-mode .cn-student-footer-v2 :is(.cn-footer-copyright, .cn-footer-powered) { color: #a9b8cc !important; }
+  body.dark-mode .cn-student-footer-v2 .cn-footer-links a { color: #dbeafe !important; }
+  #cn-student-bottom-nav > button, #cn-student-bottom-nav > button :is(span, i, svg) { color: #fff !important; }
+
+  /* ---------- Dark sidebar ---------- */
+  body.dark-mode #sidebar { background: #101a2b !important; color: #e8eef7 !important; border-right-color: #24324a !important; }
+  body.dark-mode #sidebar :is(.nav-section, .nav-section-label, .menu-label) { color: #a9b8cc !important; }
+  body.dark-mode #sidebar :is(ul, nav) a:not(.active) { color: #cbd5e1 !important; }
+  body.dark-mode #sidebar :is(ul, nav) a:not(.active):hover { background: #1b2940 !important; color: #fff !important; }
+  body.dark-mode #sidebar input { background: #17243a !important; color: #e8eef7 !important; border-color: #2b3b55 !important; }
+  body.dark-mode #sidebar .sidebar-search-results { background: #17243a !important; border-color: #2b3b55 !important; }
+  body.dark-mode #sidebar :is(button.footer-btn, #sidebarSearchClear, .sidebar-search-results button) { background: #17243a !important; color: #e8eef7 !important; }
+  body.dark-mode #sidebar :is(.lt-power-row, .sidebar-header, .sidebar-header-premium) { border-color: #24324a !important; color: #cbd5e1 !important; }
+
+  @media (max-width: 1023px) {
+    #dashboard .nchsm-class-exam-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  }
+  @media (max-width: 640px) {
+    :root { --sd-header: 64px; }
+    #dashboard .nchsm-class-exam-grid > :is(#quick-next-class, #next-exam-widget) { padding: 15px !important; }
+    #dashboard #next-exam-widget .ne-meta { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    #dashboard #next-exam-widget .ne-meta > :last-child:nth-child(odd) { grid-column: 1 / -1 !important; }
+    /* Notices carry instructions, so show them in full. */
+    #dashboard .nchsm-announcement { height: auto !important; max-height: none !important; }
+    #dashboard .nchsm-announcement p { display: block !important; height: auto !important; max-height: none !important; overflow: visible !important; white-space: normal !important; -webkit-line-clamp: unset !important; font-size: 13px !important; line-height: 1.45 !important; }
+  }
+  @media (max-width: 1023px) {
+    /* Sit above the bottom navigation, not on its Menu button. */
+    body:has(#dashboard.active) #cnStudentAiToggle { bottom: calc(100px + env(safe-area-inset-bottom)) !important; }
+    #dashboard .courses-card .course-row > strong { overflow-wrap: break-word !important; word-break: normal !important; }
+  }
+  @media (min-width: 1024px) {
+    #dashboard #leaderboard-container { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important; gap: 8px !important; overflow: visible !important; }
+    #dashboard #leaderboard-container > .leader-row { width: auto !important; min-width: 0 !important; max-width: none !important; }
+  }
+  @media (max-width: 359px) {
+    #dashboard .nchsm-progress-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  }
+}

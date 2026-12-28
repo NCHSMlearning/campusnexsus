@@ -363,7 +363,7 @@ class UIModule {
         
         this.navLinks.forEach(link => {
             link.classList.remove('active');
-            if (link.getAttribute('data-tab') === tabId) link.classList.add('active');
+            if (link.getAttribute('data-tab') === tabId && !link.classList.contains('nchsm-leaderboard-nav')) link.classList.add('active');
         });
         
         localStorage.setItem(this.storageKey, tabId);

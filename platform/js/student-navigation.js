@@ -58,7 +58,8 @@
         
         document.querySelectorAll('.sidebar-nav-premium a[data-tab], .dropdown-submenu a[data-tab]').forEach(link => {
             link.classList.remove('active');
-            if (link.getAttribute('data-tab') === tabId) {
+            // Leaderboard is a shortcut into the dashboard, not a page of its own.
+            if (link.getAttribute('data-tab') === tabId && !link.classList.contains('nchsm-leaderboard-nav')) {
                 link.classList.add('active');
             }
         });

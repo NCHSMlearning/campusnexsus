@@ -22,6 +22,9 @@
   function paint() {
     const brand = (root.style.getPropertyValue('--cn-institution-primary') ||
                    root.style.getPropertyValue('--institution-primary')).trim();
+    /* Any institution's colour, dark enough for white text on it. */
+    const safe = /^#[0-9a-f]{6}$/i.test(brand) ? readable(brand) : '';
+    if (safe && root.style.getPropertyValue('--cn-brand-readable') !== safe) root.style.setProperty('--cn-brand-readable', safe);
     if (isNyanchwa() && /^#[0-9a-f]{6}$/i.test(brand)) root.style.setProperty('--lt-brand', readable(brand));
     else if (root.style.getPropertyValue('--lt-brand')) root.style.removeProperty('--lt-brand');
   }
