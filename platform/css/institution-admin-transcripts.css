@@ -1,0 +1,113 @@
+/* Transcripts & certificates workspace.
+   Two ids and !important are needed to win over the shared institution-admin themes. */
+#iaApp #view-transcripts-certificates{
+ --docs-brand:var(--cn-institution-primary,#1a237e);--docs-surface:#fff;--docs-soft:#f7f9fc;--docs-line:#e2e8f0;
+ --docs-text:#172b43;--docs-muted:#5b6b80;--docs-tint:color-mix(in srgb,var(--docs-brand) 8%,var(--docs-surface));
+ --docs-link:var(--docs-brand);color:var(--docs-text)}
+html[data-cn-dashboard-theme="dark"] #iaApp #view-transcripts-certificates,
+#iaApp[data-theme="dark"] #view-transcripts-certificates{
+ --docs-surface:#111c2e;--docs-soft:#172438;--docs-line:#2a3a52;--docs-text:#e5edf8;--docs-muted:#9aabc1;
+ --docs-tint:color-mix(in srgb,var(--docs-brand) 30%,var(--docs-surface));--docs-link:#e5edf8}
+
+/* Heading and totals */
+#iaApp #view-transcripts-certificates>.ia-page-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:0;margin:0 0 16px;padding:20px 24px!important;border:1px solid var(--docs-line)!important;border-radius:14px!important;background:var(--docs-surface)!important;box-shadow:none!important}
+#iaApp #view-transcripts-certificates>.ia-page-heading::before,#iaApp #view-transcripts-certificates>.ia-page-heading::after{display:none!important}
+#iaApp #view-transcripts-certificates>.ia-page-heading h1{margin:4px 0;color:var(--docs-text)!important;font-size:24px}
+#iaApp #view-transcripts-certificates>.ia-page-heading p{margin:0;color:var(--docs-muted)!important;font-size:14px}
+#iaApp #view-transcripts-certificates>.ia-page-heading .ia-eyebrow{color:var(--docs-link)!important;font-size:11px}
+#iaApp #view-transcripts-certificates>.ia-page-heading button{flex:none}
+#iaApp #view-transcripts-certificates>.ia-stat-grid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important;margin:0 0 16px!important}
+#iaApp #view-transcripts-certificates>.ia-stat-grid .ia-stat-card{display:block;min-height:0!important;padding:14px 16px!important;border:1px solid var(--docs-line)!important;border-radius:12px!important;background:var(--docs-surface)!important;box-shadow:none!important}
+#iaApp #view-transcripts-certificates>.ia-stat-grid .ia-stat-card::before,#iaApp #view-transcripts-certificates>.ia-stat-grid .ia-stat-card::after{display:none!important}
+#iaApp #view-transcripts-certificates>.ia-stat-grid small{display:block;color:var(--docs-muted)!important;font-size:13px;font-weight:600}
+#iaApp #view-transcripts-certificates>.ia-stat-grid strong{display:block;margin-top:4px;color:var(--docs-text)!important;font-size:26px;font-variant-numeric:tabular-nums}
+
+/* Buttons take the school's own colour */
+#iaApp #view-transcripts-certificates.ia-view[id] button:is(.ia-primary-btn,.ia-secondary-btn){min-height:40px;padding:8px 14px!important;font-size:13.5px!important;font-weight:650;box-shadow:none!important}
+#iaApp #view-transcripts-certificates.ia-view[id] button.ia-primary-btn{border-color:var(--docs-brand)!important;background:var(--docs-brand)!important;color:#fff!important}
+#iaApp #view-transcripts-certificates.ia-view[id] button.ia-primary-btn:hover{filter:brightness(1.12)}
+#iaApp #view-transcripts-certificates.ia-view[id] .docs-actions button{min-height:36px;padding:6px 10px!important;font-size:13px!important}
+
+/* Tabs */
+#iaApp #iaAcademicDocsTabs{display:flex;gap:4px;margin:0 0 16px;padding:0 8px;overflow-x:auto;scrollbar-width:none;border:1px solid var(--docs-line);border-radius:12px;background:var(--docs-surface);box-shadow:none}
+#iaApp #iaAcademicDocsTabs button{flex:none;min-height:44px;padding:10px 16px;border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--docs-muted)!important;font-size:14px!important;font-weight:600;white-space:nowrap;transform:none!important}
+#iaApp #iaAcademicDocsTabs button:hover{color:var(--docs-text)!important}
+#iaApp #iaAcademicDocsTabs button[aria-pressed="true"]{border-bottom-color:var(--docs-brand)!important;color:var(--docs-link)!important;font-weight:750}
+
+/* Panels, filters and forms */
+#iaApp #view-transcripts-certificates>[data-doc-section]{margin:0 0 16px!important;padding:20px!important;border:1px solid var(--docs-line)!important;border-radius:14px!important;background:var(--docs-surface)!important;box-shadow:none!important}
+#iaApp #view-transcripts-certificates>[data-doc-section][hidden]{display:none!important}
+#iaApp #view-transcripts-certificates .ia-panel-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px;padding:0!important;border:0!important;background:none!important}
+#iaApp #view-transcripts-certificates .ia-panel-head h2{margin:0 0 4px;color:var(--docs-text)!important;font-size:18px!important}
+#iaApp #view-transcripts-certificates .ia-panel-head p{margin:0;color:var(--docs-muted)!important;font-size:14px!important}
+#iaApp #view-transcripts-certificates .ia-panel-head>input{flex:0 1 300px}
+#iaApp #view-transcripts-certificates .docs-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+#iaApp #view-transcripts-certificates .docs-fields .docs-wide{grid-column:span 2}
+#iaApp #view-transcripts-certificates .docs-fields label{display:flex;flex-direction:column;gap:6px;min-width:0;margin:0;color:var(--docs-muted);font-size:13px;font-weight:600}
+#iaApp #view-transcripts-certificates :is(.ia-module-search,.docs-more){width:100%;min-width:0;min-height:42px;margin:0;padding:8px 12px;border:1px solid var(--docs-line);border-radius:9px;background-color:var(--docs-surface)!important;color:var(--docs-text)!important;font-size:14px!important;font-weight:500}
+#iaApp #view-transcripts-certificates :is(input,select,button):focus-visible{outline:3px solid color-mix(in srgb,var(--docs-brand) 45%,transparent);outline-offset:1px}
+#iaApp #view-transcripts-certificates .ia-docs-bulkbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px;padding:12px;border:1px solid var(--docs-line);border-radius:10px;background:var(--docs-soft)}
+#iaApp #view-transcripts-certificates .ia-docs-bulkbar label{display:inline-flex;align-items:center;gap:8px;margin:0;color:var(--docs-text);font-size:14px;font-weight:600}
+#iaApp #view-transcripts-certificates .ia-docs-bulkbar select{flex:0 1 260px;width:auto}
+#iaApp #view-transcripts-certificates #iaDocsSelectedCount{color:var(--docs-muted);font-size:13px;font-weight:600}
+#iaApp #view-transcripts-certificates .docs-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+#iaApp #view-transcripts-certificates .docs-chips button{min-height:36px;padding:6px 14px;border-radius:999px!important;font-size:13px}
+#iaApp #view-transcripts-certificates .docs-chips .docs-export{margin-left:auto;border-radius:9px!important}
+#iaApp #view-transcripts-certificates input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--docs-brand)}
+
+/* Tables */
+#iaApp #view-transcripts-certificates .ia-table-scroll{width:100%;overflow-x:auto;border:1px solid var(--docs-line);border-radius:10px;background:var(--docs-surface)!important}
+#iaApp #view-transcripts-certificates .ia-table-scroll table{width:100%;min-width:0!important;border-collapse:collapse}
+#iaApp #view-transcripts-certificates .ia-table-scroll th{padding:11px 10px!important;letter-spacing:.03em!important;background:var(--docs-tint)!important;color:var(--docs-link)!important;font-size:12px;text-align:left;white-space:nowrap}
+#iaApp #view-transcripts-certificates .ia-table-scroll td{padding:10px!important;border:0!important;border-bottom:1px solid var(--docs-line)!important;background:none!important;color:var(--docs-text)!important;font-size:14px;vertical-align:middle;white-space:normal!important;overflow-wrap:break-word}
+#iaApp #view-transcripts-certificates .ia-table-scroll tbody tr{background:var(--docs-surface)!important}
+#iaApp #view-transcripts-certificates .ia-table-scroll tbody tr:hover{background:var(--docs-soft)!important}
+#iaApp #view-transcripts-certificates .ia-table-scroll tbody tr:last-child td{border-bottom:0!important}
+#iaApp #view-transcripts-certificates td small{display:block;margin-top:2px;color:var(--docs-muted)!important;font-size:12.5px}
+#iaApp #view-transcripts-certificates .docs-check{width:44px}
+#iaApp #view-transcripts-certificates td.docs-num{font-variant-numeric:tabular-nums;white-space:nowrap!important}
+#iaApp #view-transcripts-certificates .docs-actions>div{display:flex;flex-wrap:nowrap;gap:6px}
+#iaApp #view-transcripts-certificates .docs-actions button{min-height:36px;padding:6px 11px;font-size:13px;white-space:nowrap}
+#iaApp #view-transcripts-certificates .docs-actions .docs-more{width:92px;min-height:36px;padding:5px 8px;font-size:13px}
+#iaApp #view-transcripts-certificates .docs-actions .docs-danger{border-color:#f3c5c0!important;color:#b42318!important}
+#iaApp #view-transcripts-certificates .docs-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:650;white-space:nowrap}
+#iaApp #view-transcripts-certificates .docs-badge.ok{background:#dcfce7;color:#166534}
+#iaApp #view-transcripts-certificates .docs-badge.off{background:#e8edf3;color:#475569}
+#iaApp #view-transcripts-certificates .docs-badge.bad{background:#fee4e2;color:#b42318}
+#iaApp #view-transcripts-certificates #iaDocsPagination{color:var(--docs-muted);font-size:14px}
+
+/* Preview */
+#iaApp #iaDocsPreviewDialog{color:var(--docs-text);background:var(--docs-surface)}
+#iaApp #iaDocsPreviewDialog[open]{display:flex;flex-direction:column;overflow:hidden}
+#iaApp #iaDocsPreviewDialog::backdrop{background:rgba(15,23,42,.6)}
+#iaApp #iaDocsPreviewBody{flex:1;min-height:0;max-height:none!important;background:#e8edf3}
+
+@media(max-width:1200px){
+ #iaApp #view-transcripts-certificates>.ia-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #iaApp #view-transcripts-certificates .docs-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Rows become cards, so nothing needs sideways scrolling. */
+@media(max-width:900px){
+ #iaApp #view-transcripts-certificates .ia-table-scroll{border:0;background:none!important}
+ #iaApp #view-transcripts-certificates .ia-table-scroll :is(table,tbody,tr,td){display:block;width:auto}
+ #iaApp #view-transcripts-certificates .ia-table-scroll thead{display:none}
+ #iaApp #view-transcripts-certificates .ia-table-scroll tbody tr{position:relative;margin:0 0 10px;padding:12px 14px;border:1px solid var(--docs-line)!important;border-radius:12px}
+ #iaApp #view-transcripts-certificates .ia-table-scroll td{display:flex;justify-content:space-between;gap:16px;padding:5px 0!important;border:0!important;text-align:right}
+ #iaApp #view-transcripts-certificates .ia-table-scroll td[data-label]::before{content:attr(data-label);flex:none;color:var(--docs-muted);font-size:13px;text-align:left}
+ #iaApp #view-transcripts-certificates .ia-table-scroll td.docs-title{display:block;padding-right:36px!important;font-size:16px;text-align:left}
+ #iaApp #view-transcripts-certificates .ia-table-scroll td.docs-title::before{display:none}
+ #iaApp #view-transcripts-certificates .ia-table-scroll td.docs-check{position:absolute;top:12px;right:14px;z-index:1;width:auto;padding:4px!important}
+ #iaApp #view-transcripts-certificates .ia-table-scroll td.docs-actions{display:block;padding-top:10px!important}
+ #iaApp #view-transcripts-certificates .docs-actions>div{flex-wrap:wrap}
+ #iaApp #view-transcripts-certificates .docs-actions :is(button,.docs-more){flex:1 1 auto;min-height:44px}
+}
+@media(max-width:640px){
+ #iaApp #view-transcripts-certificates>.ia-page-heading{flex-direction:column;align-items:stretch;padding:16px!important}
+ #iaApp #view-transcripts-certificates>.ia-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #iaApp #view-transcripts-certificates>.ia-stat-grid .ia-stat-card:last-child{grid-column:1/-1}
+ #iaApp #view-transcripts-certificates>[data-doc-section]{padding:14px!important}
+ #iaApp #view-transcripts-certificates .ia-panel-head{flex-direction:column;align-items:stretch}
+ #iaApp #view-transcripts-certificates .ia-panel-head>input{flex:none}
+ #iaApp #view-transcripts-certificates .ia-docs-bulkbar{justify-content:space-between}
+ #iaApp #view-transcripts-certificates .ia-docs-bulkbar :is(select,button){flex:1 1 100%;margin:0}
+}

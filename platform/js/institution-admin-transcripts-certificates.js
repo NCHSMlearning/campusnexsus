@@ -390,8 +390,28 @@ function fillPeriodFilter(){
  const title=types.length===1?structures[0].singular:'Academic period';
  const labelEl=el.closest('label')?.querySelector('[data-academic-period-label]');if(labelEl)labelEl.textContent=title;
 }
-function filters(){const p=$('iaDocsProgram').value,y=$('iaDocsIntake').value,b=$('iaDocsBlock').value,exam=$('iaDocsExam')?.value||'all',ay=$('iaDocsAcademicYear')?.value||'all',q=$('iaDocsSearch').value.toLowerCase();filtered=students.filter(s=>(p==='all'||(s.course||s.program)===p)&&(y==='all'||String(s.intake_year)===y)&&(!q||[s.full_name,s.admission_number,s.course].join(' ').toLowerCase().includes(q))&&(b==='all'||s.units.some(m=>normalizePeriod(m.block)===normalizePeriod(b)))&&(exam==='all'||s.units.some(m=>selectedExamMatches(m,exam)))&&(ay==='all'||s.units.some(m=>markAcademicYear(m)===ay)));page=1;renderStudents();}
-function renderStudents(){const rows=filtered.slice((page-1)*20,page*20);$('iaDocsStudentRows').innerHTML=rows.length?rows.map(s=>'<tr><td><input type="checkbox" class="ia-doc-check" value="'+esc(s.id)+'"></td><td><b>'+esc(s.full_name)+'</b><small style="display:block;color:#64748b">'+esc(s.eligibilityReason)+'</small></td><td>'+esc(s.admission_number)+'</td><td>'+esc(s.course||s.program)+'</td><td>'+esc(s.intake_year)+'</td><td>'+s.units.length+'</td><td>'+s.average.toFixed(2)+'%</td><td>'+s.grade+' · GPA '+s.gpa.toFixed(2)+'</td><td><span title="'+esc(s.eligibilityReason)+'">'+(s.eligible?'Eligible':'Not eligible')+'</span></td><td><button class="ia-secondary-btn" data-act="transcript" data-student="'+esc(s.id)+'">Academic transcript</button> <button class="ia-secondary-btn" data-act="provisional_transcript" data-student="'+esc(s.id)+'">Provisional</button> <button class="ia-secondary-btn" data-act="semester_report" data-student="'+esc(s.id)+'">Semester report</button> <button class="ia-secondary-btn" data-act="preview-certificate" data-student="'+esc(s.id)+'">Preview certificate</button> '+(s.eligible?'<button class="ia-primary-btn" data-act="certificate" data-student="'+esc(s.id)+'">Issue certificate</button>':'')+'</td></tr>').join(''):'<tr><td colspan="10" class="ia-empty">No students match these filters.</td></tr>';$('iaDocsPageLabel').textContent=filtered.length?'Showing '+((page-1)*20+1)+'–'+Math.min(page*20,filtered.length)+' of '+filtered.length:'0 students';$('iaDocsPrev').disabled=page===1;$('iaDocsNext').disabled=page*20>=filtered.length;setStats();}
+function filters(){const p=$('iaDocsProgram').value,y=$('iaDocsIntake').value,b=$('iaDocsBlock').value,exam=$('iaDocsExam')?.value||'all',ay=$('iaDocsAcademicYear')?.value||'all',q=$('iaDocsSearch').value.toLowerCase();filtered=students.filter(s=>(p==='all'||(s.course||s.program)===p)&&(y==='all'||String(s.intake_year)===y)&&(!q||[s.full_name,s.admission_number,s.course].join(' ').toLowerCase().includes(q))&&(b==='all'||s.units.some(m=>normalizePeriod(m.block)===normalizePeriod(b)))&&(exam==='all'||s.units.some(m=>selectedExamMatches(m,exam)))&&(ay==='all'||s.units.some(m=>markAcademicYear(m)===ay)));const ready=$('iaDocsReadiness')?.value||'all';if(ready!=='all')filtered=filtered.filter(s=>ready==='eligible'?s.eligible:s.units.length>0);filtered.sort((a,b)=>(b.units.length>0)-(a.units.length>0));page=1;renderStudents();}
+const DOC_LABELS={transcript:'Academic transcript',provisional_transcript:'Provisional transcript',semester_report:'Semester report',examination_statement:'Examination statement',certificate:'Certificate'};
+function updateSelectedCount(){const all=[...document.querySelectorAll('.ia-doc-check:not(:disabled)')],n=all.filter(x=>x.checked).length;$('iaDocsSelectedCount').textContent=n+' selected';$('iaDocsSelectAll').checked=all.length>0&&n===all.length;$('iaDocsSelectAll').disabled=!all.length;}
+function studentRow(s){
+ const has=s.units.length>0,pending=has&&s.units.some(m=>!Number.isFinite(getScore(m))),id=esc(s.id);
+ const more=(has?['provisional_transcript','semester_report','examination_statement'].map(t=>'<option value="'+t+'">'+DOC_LABELS[t]+'</option>').join(''):'')+'<option value="preview-certificate">Preview certificate</option>'+(s.eligible?'<option value="certificate">Issue certificate</option>':'');
+ return '<tr><td class="docs-check"><input type="checkbox" class="ia-doc-check" value="'+id+'" aria-label="Select '+esc(s.full_name)+'"'+(has?'':' disabled title="No published marks yet"')+'></td>'
+  +'<td class="docs-title"><b>'+esc(s.full_name)+'</b><small>'+esc(s.admission_number)+'</small></td>'
+  +'<td data-label="Programme"><span>'+esc(s.course||s.program)+'<small>Intake '+esc(s.intake_year||'—')+'</small></span></td>'
+  +'<td class="docs-num" data-label="Published units">'+s.units.length+'</td>'
+  +'<td class="docs-num" data-label="Average">'+(!has?'—':pending?'Pending':s.average.toFixed(2)+'%')+'</td>'
+  +'<td class="docs-num" data-label="Grade"><span>'+(!has||pending?'—':esc(s.grade)+'<small>GPA '+s.gpa.toFixed(2)+'</small>')+'</span></td>'
+  +'<td data-label="Certificate"><span><span class="docs-badge '+(s.eligible?'ok':'off')+'">'+(s.eligible?'Eligible':'Not eligible')+'</span>'+(s.eligible?'':'<small>'+esc(s.eligibilityReason)+'</small>')+'</span></td>'
+  +'<td class="docs-actions"><div>'+(has?'<button class="ia-primary-btn" data-act="transcript" data-student="'+id+'">Issue transcript</button>':'')+'<select class="docs-more" data-student="'+id+'" aria-label="More documents for '+esc(s.full_name)+'"><option value="">More…</option>'+more+'</select></div></td></tr>';
+}
+function renderStudents(){const rows=filtered.slice((page-1)*20,page*20);$('iaDocsStudentRows').innerHTML=rows.length?rows.map(studentRow).join(''):'<tr><td colspan="8" class="ia-empty">No students match these filters.</td></tr>';$('iaDocsPageLabel').textContent=filtered.length?'Showing '+((page-1)*20+1)+'–'+Math.min(page*20,filtered.length)+' of '+filtered.length:'0 students';$('iaDocsPrev').disabled=page===1;$('iaDocsNext').disabled=page*20>=filtered.length;updateSelectedCount();setStats();}
+function runStudentAction(s,act){
+ if(act==='preview-certificate')return previewGraduationCertificate(s);
+ const prior=docs.filter(d=>d.document_type===act&&d.status==='issued'&&String(d.student_uuid)===String(s.id)),name=DOC_LABELS[act].toLowerCase();
+ if(!confirm('Issue a new '+name+' for '+s.full_name+'?\n\nThis creates a permanent, numbered record.'+(prior.length?'\n\nThis student already has '+prior.length+' issued (latest: '+prior[0].document_number+'). To view or download it again, use the Issued register instead.':'')))return;
+ const cert=act==='certificate';return issue(s,act,true,cert?'all':$('iaDocsBlock').value,cert?'all':($('iaDocsExam')?.value||'all'),cert?'all':($('iaDocsAcademicYear')?.value||'all'));
+}
 function docHtml(d){
  const s=d.snapshot||{},units=s.units||[],isCert=d.document_type==='certificate',isProvisional=d.document_type==='provisional_transcript';
  const isExamStatement=d.document_type==='examination_statement';
@@ -478,13 +498,15 @@ async function previewGraduationCertificate(student){
  const snapshot={student_name:student.full_name,admission_number:student.admission_number,program:student.course||student.program,intake_year:student.intake_year,units:[],gpa:student.gpa,grade:student.grade,academic_structure_type:student.academicStructure?.type||null};
  const draft={document_type:'certificate',document_number:'',student_name:student.full_name,admission_number:student.admission_number,program:snapshot.program,intake_year:student.intake_year,status:'preview',issued_at:new Date().toISOString(),preview:true,snapshot};
  previewDoc=draft;$('iaDocsPreviewTitle').textContent='Graduation certificate design preview';
- $('iaDocsPreviewBody').innerHTML=docHtml(draft);
- const qrHost=$('iaDocsPreviewBody').querySelector('#docQr');
+ previewRoot().innerHTML=docHtml(draft);
+ const qrHost=previewRoot().querySelector('#docQr');
  try{const q=await qrUrl({...draft,document_number:'PREVIEW'});if(q&&qrHost){const img=document.createElement('img');img.src=q;img.alt='Draft QR preview — not a valid credential';img.style='display:block;width:92px;height:92px;object-fit:contain;margin:0 auto';qrHost.append(img);}}catch(err){console.error('[Institution documents] Preview QR generation failed:',err);if(qrHost)qrHost.textContent='QR added when issued';}
- previewHtml=$('iaDocsPreviewBody').innerHTML;
+ previewHtml=previewRoot().innerHTML;
  $('iaDocsPreviewDialog').showModal();
 }
-async function preview(d){previewDoc=d;$('iaDocsPreviewTitle').textContent=d.document_number;$('iaDocsPreviewBody').innerHTML=docHtml(d);const qrHost=$('iaDocsPreviewBody').querySelector('#docQr');try{const q=await qrUrl(d);if(q&&qrHost){const img=document.createElement('img');img.src=q;img.alt='Scan to verify credential';img.style='display:block;width:88px;height:88px;object-fit:contain;margin:8px auto';qrHost.append(img);}}catch(err){console.error('[Institution documents] QR generation failed:',err);if(qrHost)qrHost.innerHTML='<small style="color:#b42318">QR unavailable — use document number to verify.</small>';}previewHtml=$('iaDocsPreviewBody').innerHTML;$('iaDocsPreviewDialog').showModal();}
+// A shadow root keeps portal table styles out, so the preview matches the PDF.
+function previewRoot(){const body=$('iaDocsPreviewBody');return body.shadowRoot||body.attachShadow({mode:'open'});}
+async function preview(d){previewDoc=d;$('iaDocsPreviewTitle').textContent=d.document_number;previewRoot().innerHTML=docHtml(d);const qrHost=previewRoot().querySelector('#docQr');try{const q=await qrUrl(d);if(q&&qrHost){const img=document.createElement('img');img.src=q;img.alt='Scan to verify credential';img.style='display:block;width:88px;height:88px;object-fit:contain;margin:8px auto';qrHost.append(img);}}catch(err){console.error('[Institution documents] QR generation failed:',err);if(qrHost)qrHost.innerHTML='<small style="color:#b42318">QR unavailable — use document number to verify.</small>';}previewHtml=previewRoot().innerHTML;$('iaDocsPreviewDialog').showModal();}
 // Resolves true once the image is decoded and paintable, false if it failed or stalled.
 function printImageReady(img,ms){
  return new Promise(resolve=>{
@@ -594,7 +616,17 @@ async function downloadPdf(button,d,getHtml){
   alert('Could not create the PDF: '+err.message);
  }finally{frame.remove();button.disabled=false;button.textContent=label;}
 }
-function renderDocs(){const q=$('iaDocsRegisterSearch').value.toLowerCase(),list=docs.filter(d=>(docTypeFilter==='all'||(docTypeFilter==='revoked'?d.status==='revoked':d.document_type===docTypeFilter))&&[d.document_number,d.student_name,d.admission_number,d.program].join(' ').toLowerCase().includes(q));document.querySelectorAll('[data-doc-filter]').forEach(b=>{const active=b.dataset.docFilter===docTypeFilter;b.classList.toggle('ia-primary-btn',active);b.classList.toggle('ia-secondary-btn',!active);b.setAttribute('aria-pressed',String(active));});$('iaDocsRegisterRows').innerHTML=list.length?list.map(d=>'<tr><td><b>'+esc(d.document_number)+'</b></td><td>'+esc(d.student_name)+'<br>'+esc(d.admission_number)+'</td><td>'+esc(d.program)+'</td><td>'+esc(d.document_type)+'</td><td>'+new Date(d.issued_at).toLocaleDateString('en-KE')+'</td><td>'+esc(d.status)+'</td><td><button class="ia-secondary-btn" data-act="view" data-id="'+d.id+'">Preview / print</button> <button class="ia-secondary-btn" data-act="pdf" data-id="'+d.id+'">Download PDF</button> <button class="ia-secondary-btn" data-act="qr" data-id="'+d.id+'">Download QR</button> '+(d.status==='issued'?'<button class="ia-secondary-btn" data-act="revoke" data-id="'+d.id+'">Revoke</button>':'')+'</td></tr>').join(''):'<tr><td colspan="7" class="ia-empty">No issued documents.</td></tr>';setStats();}
+async function downloadQR(d){try{const a=document.createElement('a');a.href=await qrUrl(d);a.download='QR_'+String(d.document_number).replace(/[^\p{L}\p{N}]+/gu,'-')+'.png';a.click();await audit('QR downloaded',null,d);}catch(e){console.error('[Institution documents] QR download failed:',e);alert('QR code could not be generated: '+e.message);}}
+function registerRow(d){
+ const id=esc(d.id),issued=d.status==='issued',btn=(act,text,label,cls='ia-secondary-btn')=>'<button class="'+cls+'" data-act="'+act+'" data-id="'+id+'" aria-label="'+label+' '+esc(d.document_number)+'">'+text+'</button>';
+ return '<tr><td class="docs-title"><b>'+esc(d.document_number)+'</b><small>'+esc(DOC_LABELS[d.document_type]||d.document_type)+'</small></td>'
+  +'<td data-label="Student"><span>'+esc(d.student_name)+'<small>'+esc(d.admission_number)+'</small></span></td>'
+  +'<td data-label="Programme">'+esc(d.program)+'</td>'
+  +'<td class="docs-num" data-label="Issued">'+new Date(d.issued_at).toLocaleDateString('en-KE')+'</td>'
+  +'<td data-label="Status"><span class="docs-badge '+(issued?'ok':'bad')+'">'+esc(String(d.status||'').replace(/^./,c=>c.toUpperCase()))+'</span></td>'
+  +'<td class="docs-actions"><div>'+btn('view','View','View or print')+btn('pdf','Download PDF','Download PDF of','ia-primary-btn')+btn('qr','QR','Download QR code for')+(issued?btn('revoke','Revoke','Revoke','ia-secondary-btn docs-danger'):'')+'</div></td></tr>';
+}
+function renderDocs(){const q=$('iaDocsRegisterSearch').value.toLowerCase(),list=docs.filter(d=>(docTypeFilter==='all'||(docTypeFilter==='revoked'?d.status==='revoked':d.document_type===docTypeFilter))&&[d.document_number,d.student_name,d.admission_number,d.program].join(' ').toLowerCase().includes(q));document.querySelectorAll('[data-doc-filter]').forEach(b=>{const active=b.dataset.docFilter===docTypeFilter;b.classList.toggle('ia-primary-btn',active);b.classList.toggle('ia-secondary-btn',!active);b.setAttribute('aria-pressed',String(active));});$('iaDocsRegisterRows').innerHTML=list.length?list.map(registerRow).join(''):'<tr><td colspan="6" class="ia-empty">No documents match.</td></tr>';setStats();}
 async function loadAudit(){const body=$('iaDocsAuditRows');if(!body||!ctx?.db||!ctx.institutionId)return;const {data,error}=await ctx.db.from('institution_academic_document_audit').select('*').eq('institution_id',ctx.institutionId).order('created_at',{ascending:false}).limit(300);if(error){body.innerHTML='<tr><td colspan="5">'+esc(error.message)+'</td></tr>';return;}body.innerHTML=(data||[]).map(r=>'<tr><td>'+esc(r.created_at||'—')+'</td><td>'+esc(r.action||'—')+'</td><td>'+esc(r.student_name||'—')+'</td><td>'+esc(r.document_number||'—')+'</td><td>'+esc(r.actor_id||'—')+'</td></tr>').join('')||'<tr><td colspan="5">No audit records.</td></tr>';}
 async function loadGraduationAudit(){const body=$('iaGradAuditRows');if(!body||!ctx?.db||!ctx.institutionId)return;const {data,error}=await ctx.db.from('institution_graduation_clearance_audit').select('*').eq('institution_id',ctx.institutionId).order('created_at',{ascending:false}).limit(300);if(error){body.innerHTML='<tr><td colspan="8">'+esc(error.message)+'</td></tr>';return;}const rows=data||[],ids=[...new Set(rows.map(r=>r.student_id).filter(Boolean))],names=new Map();if(ids.length){const q=await ctx.db.from('students').select('id,full_name').eq('institution_id',ctx.institutionId).in('id',ids);if(!q.error)(q.data||[]).forEach(r=>names.set(String(r.id),r.full_name));}body.innerHTML=rows.map(r=>'<tr><td>'+esc(r.created_at||'—')+'</td><td>'+esc(names.get(String(r.student_id))||'—')+'</td><td>'+esc(r.action||'—')+'</td><td>'+esc(r.field_name||'—')+'</td><td>'+esc(r.old_value||'—')+'</td><td>'+esc(r.new_value||'—')+'</td><td>'+esc(r.reason||'—')+'</td><td>'+esc(r.actor_id||'—')+'</td></tr>').join('')||'<tr><td colspan="8">No graduation decisions yet.</td></tr>';}
 async function loadGraduationStaffOptions(){
@@ -715,7 +747,9 @@ async function bulkIssueDocuments(type){
  if(!selectedIds.length){alert('Select at least one student first.');return;}
  const selectedStudents=selectedIds.map(id=>students.find(s=>String(s.id)===id)).filter(Boolean);
  if(!selectedStudents.length){alert('The selected student records are no longer available. Refresh the list and try again.');return;}
- const label=type==='certificate'?'certificates':'academic transcripts';
+ const scoped=['semester_report','examination_statement'].includes(type),scope=scoped?[$('iaDocsBlock').value,$('iaDocsExam')?.value||'all',$('iaDocsAcademicYear')?.value||'all']:['all','all','all'];
+ if(type==='semester_report'&&scope[0]==='all'){alert('Choose a semester, block or term in the filters first, then generate the semester reports.');return;}
+ const label=DOC_LABELS[type].toLowerCase()+'s';
  if(!confirm('Generate '+label+' for '+selectedStudents.length+' selected student(s)? Each document will be checked against the institution’s current academic records and eligibility rules.'))return;
  const button=$(type==='certificate'?'iaDocsBulkCertificate':'iaDocsBulkTranscript');
  const original=button?.textContent;
@@ -724,7 +758,7 @@ async function bulkIssueDocuments(type){
  try{
   for(const student of selectedStudents){
    try{
-    const documentRecord=await issue(student,type,false,'all','all','all');
+    const documentRecord=await issue(student,type,false,...scope);
     if(documentRecord){issued++;if(!firstIssued)firstIssued=documentRecord;}else failed++;
    }catch(error){failed++;console.error('[Institution documents] Bulk '+type+' failed for student',student.id,error);}
   }
@@ -734,7 +768,7 @@ async function bulkIssueDocuments(type){
   if(button){button.disabled=false;button.removeAttribute('aria-busy');button.textContent=original|| (type==='certificate'?'Generate selected certificates':'Generate selected transcripts');}
  }
 }
-async function bulkTranscript(){return bulkIssueDocuments('transcript');}
+async function bulkTranscript(){return bulkIssueDocuments($('iaDocsTranscriptType')?.value||'transcript');}
 async function bulkCert(){return bulkIssueDocuments('certificate');}
 
 
@@ -827,89 +861,7 @@ async function scanImage(file){
 }
 
 
-function applyAcademicDocsLayout(){
- if(document.getElementById('ia-academic-docs-premium-layout'))return;
- const style=document.createElement('style');
- style.id='ia-academic-docs-premium-layout';
- style.textContent=`
- #view-transcripts-certificates{--docs-navy:#0c1445;--docs-indigo:#1a237e;--docs-gold:#fdb913;--docs-line:#e2e8f0;--docs-muted:#64748b}
- #view-transcripts-certificates>.ia-page-heading{
-  position:relative;isolation:isolate;overflow:hidden;align-items:center;
-  min-height:154px;padding:clamp(22px,3vw,32px);margin:0 0 20px;border-radius:18px;
-  background:linear-gradient(115deg,#0c1445 0%,#17256f 58%,#263c91 100%);
-  box-shadow:0 16px 34px rgba(12,20,69,.17)
- }
- #view-transcripts-certificates>.ia-page-heading:after{
-  content:"";position:absolute;z-index:-1;width:250px;height:250px;right:-65px;top:-150px;
-  border:1px solid rgba(255,255,255,.17);border-radius:50%;
-  box-shadow:0 0 0 30px rgba(255,255,255,.035),0 0 0 65px rgba(255,255,255,.025)
- }
- #view-transcripts-certificates>.ia-page-heading>div{min-width:0}
- #view-transcripts-certificates>.ia-page-heading .ia-eyebrow{color:#fbd66b;font-size:11px;letter-spacing:.14em}
- #view-transcripts-certificates>.ia-page-heading h1{margin:8px 0 7px;color:#fff;font-size:clamp(23px,2.6vw,31px);letter-spacing:-.04em}
- #view-transcripts-certificates>.ia-page-heading p{max-width:720px;color:rgba(239,243,255,.78);font-size:13px;line-height:1.55}
- #view-transcripts-certificates>.ia-page-heading button{position:relative;z-index:1;min-height:40px;border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.1);color:#fff;backdrop-filter:blur(8px)}
- #view-transcripts-certificates>.ia-stat-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 18px}
- #view-transcripts-certificates>.ia-stat-grid .ia-stat-card{min-height:112px;padding:17px;border:1px solid #e2e8f0;border-radius:15px;background:linear-gradient(155deg,#fff,#f8faff);box-shadow:0 7px 20px rgba(18,34,74,.055)}
- #view-transcripts-certificates>.ia-stat-grid .ia-stat-card:before{content:"";display:block;width:28px;height:3px;margin-bottom:12px;border-radius:8px;background:linear-gradient(90deg,#1a237e,#fdb913)}
- #view-transcripts-certificates>.ia-stat-grid .ia-stat-card small{font-size:11px;color:#64748b;font-weight:750}
- #view-transcripts-certificates>.ia-stat-grid .ia-stat-card strong{margin:6px 0 0;color:#111b50;font-size:clamp(22px,2.2vw,29px);font-weight:850;font-variant-numeric:tabular-nums}
- #view-transcripts-certificates>#iaAcademicDocsTabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px!important;padding:5px!important;margin:0 0 14px!important;border:1px solid #e1e7f0;border-radius:13px;background:#fff;box-shadow:0 5px 16px rgba(18,34,74,.04)}
- #view-transcripts-certificates>#iaAcademicDocsTabs button{min-height:43px!important;border-radius:9px!important;font-size:12px!important;font-weight:750!important;transition:background .18s,border-color .18s,transform .18s}
- #view-transcripts-certificates>#iaAcademicDocsTabs button:hover{transform:translateY(-1px)}
- #view-transcripts-certificates>[data-doc-section]{padding:clamp(15px,2vw,22px)!important;margin:0 0 15px!important;border:1px solid #e0e7f0!important;border-radius:16px!important;background:#fff!important;box-shadow:0 8px 24px rgba(18,34,74,.055)!important}
- #view-transcripts-certificates>[data-doc-section][hidden]{display:none!important}
- #view-transcripts-certificates>[data-doc-section] .ia-panel-head{align-items:flex-start;margin-bottom:18px}
- #view-transcripts-certificates>[data-doc-section] .ia-panel-head h2{color:#111b50;font-size:17px;font-weight:850;letter-spacing:-.025em}
- #view-transcripts-certificates>[data-doc-section] .ia-panel-head p{max-width:780px;color:#718096;font-size:12px;line-height:1.55}
- #view-transcripts-certificates>[data-doc-section="generator"]>div:nth-of-type(2){
-  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px!important;
-  padding:15px;margin:0 0 14px!important;border:1px solid #e5eaf2;border-radius:12px;background:#f6f8fc
- }
- #view-transcripts-certificates>[data-doc-section="generator"]>div:nth-of-type(2) label,
- #view-transcripts-certificates>[data-doc-section="settings"] label{display:flex;flex-direction:column;gap:6px;min-width:0;color:#586b82;font-size:11px;font-weight:750}
- #view-transcripts-certificates .ia-module-search{width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid #d8e0eb;border-radius:9px;background:#fff;color:#172554;font:500 12px Inter,system-ui,sans-serif}
- #view-transcripts-certificates .ia-module-search:focus{outline:3px solid rgba(37,99,235,.12);border-color:#647bd5}
- #view-transcripts-certificates .ia-docs-bulkbar{padding:12px;border:1px solid #e3e8f0;border-radius:12px;background:#fbfcff}
- #view-transcripts-certificates .ia-docs-bulkbar>label{display:inline-flex;align-items:center;gap:7px;color:#53647a;font-size:11px;font-weight:750}
- #view-transcripts-certificates .ia-docs-bulkbar>select{max-width:220px!important}
- #view-transcripts-certificates .ia-docs-bulkbar button{min-height:39px;padding:9px 12px;font-size:11px}
- #view-transcripts-certificates #iaDocsSelectedCount{margin-left:auto;color:#263b77;font-size:11px;font-weight:800}
- #view-transcripts-certificates .ia-table-scroll{width:100%;max-width:100%;overflow:auto;border:1px solid #e2e8f0;border-radius:11px;background:#fff;-webkit-overflow-scrolling:touch}
- #view-transcripts-certificates .ia-table-scroll table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0}
- #view-transcripts-certificates .ia-table-scroll thead th{position:sticky;top:0;z-index:1;padding:12px 11px;background:#111b50;color:#fff;font-size:10px;letter-spacing:.055em;white-space:nowrap}
- #view-transcripts-certificates .ia-table-scroll tbody td{padding:12px 11px;border-bottom:1px solid #edf1f6;color:#42546b;font-size:11px}
- #view-transcripts-certificates .ia-table-scroll tbody tr:nth-child(even){background:#f8faff}
- #view-transcripts-certificates .ia-table-scroll tbody tr:hover{background:#eef3ff}
- #view-transcripts-certificates #iaDocsPagination{margin-top:12px!important;color:#64748b;font-size:11px}
- #view-transcripts-certificates #iaDocsPagination button{min-height:36px}
- #view-transcripts-certificates>[data-doc-section="verification"]>div:nth-of-type(2),
- #view-transcripts-certificates>[data-doc-section="verification"]>div:nth-of-type(3){align-items:center}
- #view-transcripts-certificates>[data-doc-section="settings"]>div:nth-of-type(2){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:15px;border:1px solid #e5eaf2;border-radius:12px;background:#f7f9fc}
- #view-transcripts-certificates>[data-doc-section="settings"] label input{width:100%;min-height:40px;padding:9px 11px;border:1px solid #d8e0eb;border-radius:9px;background:#fff;color:#172554;font:500 12px Inter,system-ui,sans-serif}
- #view-transcripts-certificates #iaDocsSaveSettings{margin-top:14px!important}
- #view-transcripts-certificates #iaDocsPreviewDialog{max-width:900px;box-shadow:0 24px 80px rgba(12,20,69,.25)}
- @media(max-width:1100px){#view-transcripts-certificates>.ia-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
- @media(max-width:760px){
-  #view-transcripts-certificates>.ia-page-heading{align-items:flex-start;flex-direction:column;gap:15px;min-height:0;padding:21px;border-radius:15px}
-  #view-transcripts-certificates>.ia-page-heading button{width:100%}
-  #view-transcripts-certificates>.ia-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-  #view-transcripts-certificates>.ia-stat-grid .ia-stat-card{min-height:100px;padding:13px;border-radius:12px}
-  #view-transcripts-certificates>#iaAcademicDocsTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #view-transcripts-certificates>#iaAcademicDocsTabs button:last-child{grid-column:1/-1}
-  #view-transcripts-certificates>[data-doc-section="generator"]>div:nth-of-type(2){grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important;padding:11px}
-  #view-transcripts-certificates .ia-docs-bulkbar{align-items:stretch!important}
-  #view-transcripts-certificates .ia-docs-bulkbar>*{flex:1 1 100%;max-width:100%!important}
-  #view-transcripts-certificates .ia-docs-bulkbar>label{flex:1 1 100%}
-  #view-transcripts-certificates #iaDocsSelectedCount{margin-left:0}
-  #view-transcripts-certificates>[data-doc-section="settings"]>div:nth-of-type(2){grid-template-columns:1fr}
- }
- @media(max-width:390px){#view-transcripts-certificates>[data-doc-section="generator"]>div:nth-of-type(2){grid-template-columns:1fr}}
- `;
- document.head.appendChild(style);
-}
-
-function bind(){if(window.__iaDocsBound)return;applyAcademicDocsLayout();window.__iaDocsBound=true;const setDocSection=key=>{document.querySelectorAll('[data-doc-section]').forEach(p=>p.hidden=p.dataset.docSection!==key);document.querySelectorAll('[data-doc-section-tab]').forEach(b=>{const active=b.dataset.docSectionTab===key;b.classList.toggle('ia-primary-btn',active);b.classList.toggle('ia-secondary-btn',!active);b.setAttribute('aria-pressed',String(active));});};document.querySelectorAll('[data-doc-section-tab]').forEach(b=>b.addEventListener('click',()=>setDocSection(b.dataset.docSectionTab)));setDocSection('generator');$('iaAcademicDocsRefresh').onclick=load;$('iaGraduationRefresh')?.addEventListener('click',async()=>{
+function bind(){if(window.__iaDocsBound)return;window.__iaDocsBound=true;const setDocSection=key=>{document.querySelectorAll('[data-doc-section]').forEach(p=>p.hidden=p.dataset.docSection!==key);document.querySelectorAll('[data-doc-section-tab]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.docSectionTab===key));});};document.querySelectorAll('[data-doc-section-tab]').forEach(b=>b.addEventListener('click',()=>setDocSection(b.dataset.docSectionTab)));setDocSection('generator');$('iaAcademicDocsRefresh').onclick=load;$('iaGraduationRefresh')?.addEventListener('click',async()=>{
  const button=$('iaGraduationRefresh');if(!button||button.dataset.refreshing==='true')return;
  const original=button.innerHTML;button.dataset.refreshing='true';button.disabled=true;button.setAttribute('aria-busy','true');
  button.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Refreshing…';
@@ -917,7 +869,7 @@ function bind(){if(window.__iaDocsBound)return;applyAcademicDocsLayout();window.
  say('Refreshing graduation records from the database…');
  try{await load();}
  finally{button.innerHTML=original;button.disabled=false;button.removeAttribute('aria-busy');button.dataset.refreshing='false';button.style.opacity='';button.style.cursor='';}
-});$('iaGradAssignAuthority')?.addEventListener('click',assignGraduationAuthority);$('iaGradAuditRefresh')?.addEventListener('click',loadGraduationAudit);$('iaGradForecastSearch')?.addEventListener('input',()=>{graduationRegisterPage=1;renderGraduationForecast();});$('iaGradForecastIntake')?.addEventListener('change',()=>{graduationRegisterPage=1;renderGraduationForecast();});$('iaGradForecastPrev')?.addEventListener('click',()=>{if(graduationRegisterPage>1){graduationRegisterPage--;renderGraduationForecast();}});$('iaGradForecastNext')?.addEventListener('click',()=>{graduationRegisterPage++;renderGraduationForecast();});['iaDocsProgram','iaDocsIntake','iaDocsBlock','iaDocsExam','iaDocsAcademicYear','iaDocsSearch'].forEach(id=>$(id)?.addEventListener('input',filters));$('iaDocsProgram')?.addEventListener('change',()=>{fillPeriodFilter();filters();});$('iaDocsPrev').onclick=()=>{if(page>1){page--;renderStudents();}};$('iaDocsNext').onclick=()=>{if(page*20<filtered.length){page++;renderStudents();}};$('iaDocsStudentRows').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const s=students.find(x=>x.id===b.dataset.student);if(s&&b.dataset.act==='preview-certificate'){previewGraduationCertificate(s);return;}if(s)issue(s,b.dataset.act,true,b.dataset.act==='certificate'?'all':$('iaDocsBlock').value,b.dataset.act==='certificate'?'all':($('iaDocsExam')?.value||'all'),b.dataset.act==='certificate'?'all':($('iaDocsAcademicYear')?.value||'all'));};$('iaDocsRegisterRows').onclick=e=>{const b=e.target.closest('[data-act]'),d=docs.find(x=>x.id===b?.dataset.id);if(!d)return;if(b.dataset.act==='view')preview(d);if(b.dataset.act==='revoke')revoke(d);if(b.dataset.act==='qr')downloadQR(d);if(b.dataset.act==='pdf')downloadPdf(b,d,()=>documentHtmlWithQr(d));};$('iaDocsRegisterSearch').oninput=renderDocs;$('iaGraduationClearanceRows')?.addEventListener('click',async e=>{const b=e.target.closest('[data-clearance-act]');if(!b)return;try{if(b.dataset.clearanceAct==='toggle')await updateClearance(b.dataset.student,b.dataset.field,b.dataset.value);if(b.dataset.clearanceAct==='recommend')await recommendGraduation(b.dataset.student);if(b.dataset.clearanceAct==='finalise')await finaliseGraduation(b.dataset.student);}catch(err){alert(err.message);}});document.querySelectorAll('[data-doc-filter]').forEach(b=>b.addEventListener('click',()=>{docTypeFilter=b.dataset.docFilter;renderDocs();}));$('iaDocsVerifyBtn').onclick=()=>verify();$('iaDocsPreviewClose').onclick=()=>$('iaDocsPreviewDialog').close();$('iaDocsPreviewPrint').onclick=printPreview;$('iaDocsPreviewDownload').onclick=e=>downloadPdf(e.currentTarget,previewDoc,()=>previewHtml);$('iaDocsBulkTranscript').onclick=bulkTranscript;$('iaDocsBulkCertificate').onclick=bulkCert;$('iaDocsSaveSettings').onclick=saveSettings;$('iaDocsExportStudents').onclick=()=>csv('institution-students.csv',[['Admission','Name','Programme','Intake','Published units','Average','Grade','GPA','Eligibility'],...filtered.map(s=>[s.admission_number,s.full_name,s.course,s.intake_year,s.units.length,s.average,s.grade,s.gpa,s.eligibilityReason])]);$('iaDocsExportDocuments').onclick=()=>csv('academic-documents.csv',[['Document','Student','Admission','Programme','Type','Status','Issued'],...docs.map(d=>[d.document_number,d.student_name,d.admission_number,d.program,d.document_type,d.status,d.issued_at])]);$('iaDocsSelectAll').onchange=e=>document.querySelectorAll('.ia-doc-check').forEach(x=>x.checked=e.target.checked);$('iaDocsQrStart').onclick=startScanner;$('iaDocsQrStop').onclick=stopScanner;$('iaDocsQrImage').onchange=e=>scanImage(e.target.files?.[0]);}
+});$('iaGradAssignAuthority')?.addEventListener('click',assignGraduationAuthority);$('iaGradAuditRefresh')?.addEventListener('click',loadGraduationAudit);$('iaGradForecastSearch')?.addEventListener('input',()=>{graduationRegisterPage=1;renderGraduationForecast();});$('iaGradForecastIntake')?.addEventListener('change',()=>{graduationRegisterPage=1;renderGraduationForecast();});$('iaGradForecastPrev')?.addEventListener('click',()=>{if(graduationRegisterPage>1){graduationRegisterPage--;renderGraduationForecast();}});$('iaGradForecastNext')?.addEventListener('click',()=>{graduationRegisterPage++;renderGraduationForecast();});['iaDocsProgram','iaDocsIntake','iaDocsBlock','iaDocsExam','iaDocsAcademicYear','iaDocsReadiness','iaDocsSearch'].forEach(id=>$(id)?.addEventListener('input',filters));$('iaDocsProgram')?.addEventListener('change',()=>{fillPeriodFilter();filters();});$('iaDocsPrev').onclick=()=>{if(page>1){page--;renderStudents();}};$('iaDocsNext').onclick=()=>{if(page*20<filtered.length){page++;renderStudents();}};$('iaDocsStudentRows').onclick=e=>{const b=e.target.closest('button[data-act]'),s=b&&students.find(x=>String(x.id)===b.dataset.student);if(s)runStudentAction(s,b.dataset.act);};$('iaDocsStudentRows').onchange=e=>{if(e.target.matches('.ia-doc-check'))return updateSelectedCount();if(!e.target.matches('.docs-more')||!e.target.value)return;const act=e.target.value,s=students.find(x=>String(x.id)===e.target.dataset.student);e.target.value='';if(s)runStudentAction(s,act);};$('iaDocsRegisterRows').onclick=e=>{const b=e.target.closest('[data-act]'),d=docs.find(x=>x.id===b?.dataset.id);if(!d)return;if(b.dataset.act==='view')preview(d);if(b.dataset.act==='revoke')revoke(d);if(b.dataset.act==='qr')downloadQR(d);if(b.dataset.act==='pdf')downloadPdf(b,d,()=>documentHtmlWithQr(d));};$('iaDocsRegisterSearch').oninput=renderDocs;$('iaGraduationClearanceRows')?.addEventListener('click',async e=>{const b=e.target.closest('[data-clearance-act]');if(!b)return;try{if(b.dataset.clearanceAct==='toggle')await updateClearance(b.dataset.student,b.dataset.field,b.dataset.value);if(b.dataset.clearanceAct==='recommend')await recommendGraduation(b.dataset.student);if(b.dataset.clearanceAct==='finalise')await finaliseGraduation(b.dataset.student);}catch(err){alert(err.message);}});document.querySelectorAll('[data-doc-filter]').forEach(b=>b.addEventListener('click',()=>{docTypeFilter=b.dataset.docFilter;renderDocs();}));$('iaDocsVerifyBtn').onclick=()=>verify();$('iaDocsPreviewClose').onclick=()=>$('iaDocsPreviewDialog').close();$('iaDocsPreviewPrint').onclick=printPreview;$('iaDocsPreviewDownload').onclick=e=>downloadPdf(e.currentTarget,previewDoc,()=>previewHtml);$('iaDocsBulkTranscript').onclick=bulkTranscript;$('iaDocsBulkCertificate').onclick=bulkCert;$('iaDocsSaveSettings').onclick=saveSettings;$('iaDocsExportStudents').onclick=()=>csv('institution-students.csv',[['Admission','Name','Programme','Intake','Published units','Average','Grade','GPA','Eligibility'],...filtered.map(s=>[s.admission_number,s.full_name,s.course,s.intake_year,s.units.length,s.average,s.grade,s.gpa,s.eligibilityReason])]);$('iaDocsExportDocuments').onclick=()=>csv('academic-documents.csv',[['Document','Student','Admission','Programme','Type','Status','Issued'],...docs.map(d=>[d.document_number,d.student_name,d.admission_number,d.program,d.document_type,d.status,d.issued_at])]);$('iaDocsSelectAll').onchange=e=>{document.querySelectorAll('.ia-doc-check:not(:disabled)').forEach(x=>x.checked=e.target.checked);updateSelectedCount();};$('iaDocsQrStart').onclick=startScanner;$('iaDocsQrStop').onclick=stopScanner;$('iaDocsQrImage').onchange=e=>scanImage(e.target.files?.[0]);}
 window.addEventListener('campus:institution-context-ready',e=>{ctx={...(window.CampusInstitutionAdmin||{}),...e.detail};ctx.institutionId=ctx.institutionId||window.CURRENT_INSTITUTION_ID||document.documentElement.dataset.institutionId;bind();if($('view-transcripts-certificates')?.classList.contains('active')||$('view-graduation-management')?.classList.contains('active'))load();});
 document.addEventListener('DOMContentLoaded',()=>{bind();if(window.CampusInstitutionAdmin){ctx=window.CampusInstitutionAdmin;ctx.institutionId=ctx.institutionId||window.CURRENT_INSTITUTION_ID||document.documentElement.dataset.institutionId;if($('view-transcripts-certificates')?.classList.contains('active'))load();}});
 document.addEventListener('click',e=>{if(e.target.closest('#iaNav [data-view="transcripts-certificates"],#iaNav [data-view="graduation-management"]'))setTimeout(load,100);});
