@@ -1020,6 +1020,8 @@ function Livestock({ farmId, animals, reload }: any) {
 function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
   const [selected, setSelected] = useState<string | null>(null);
   const [session, setSession] = useState<'morning' | 'midday' | 'evening'>('morning');
+  const [recordedOn, setRecordedOn] = useState(farmDate());
+  const [showMilkDatePicker, setShowMilkDatePicker] = useState(false);
   const [quantity, setQuantity] = useState(''); const [sold,setSold]=useState(''); const [retained,setRetained]=useState(''); const [rejected,setRejected]=useState('');
   const [busy, setBusy] = useState(false);
   const [milkSellingPrice,setMilkSellingPrice] = useState(0);
@@ -1061,6 +1063,7 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
   async function save() {
     const amount = Number(quantity);
     if (!farmId || !selected) return Alert.alert('Select an animal', 'Choose the cow whose milk you are recording.');
+    if (!recordedOn || recordedOn > farmDate()) return Alert.alert('Check production date', 'Choose today or an earlier date. Future milk records are not allowed.');
     if (!Number.isFinite(amount) || amount <= 0) return Alert.alert('Enter quantity', 'Milk quantity must be greater than zero litres.');
     const allocation=Number(sold||0)+Number(retained||0)+Number(rejected||0);if(allocation>amount)return Alert.alert('Check milk allocation','Sold, retained and rejected litres cannot exceed total milk.');
     const soldLitres=Number(sold||0);
@@ -1068,7 +1071,7 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
     setBusy(true);
     const { data: auth } = await supabase.auth.getUser();
     const milkSaleNotes='Automatically generated from milk production · '+session+' session · '+animalTag(selected);
-    const payload = { farm_id: farmId, animal_id: selected, recorded_on: farmDate(), session, quantity_litres: amount, sold_litres:soldLitres, retained_litres:Number(retained||0), rejected_litres:Number(rejected||0), recorded_by: auth.user?.id ?? null };
+    const payload = { farm_id: farmId, animal_id: selected, recorded_on: recordedOn, session, quantity_litres: amount, sold_litres:soldLitres, retained_litres:Number(retained||0), rejected_litres:Number(rejected||0), recorded_by: auth.user?.id ?? null };
     const network = await NetInfo.fetch();
     if (!network.isConnected || network.isInternetReachable === false) {
       await queueMilk({ ...payload, __milk_selling_price: milkSellingPrice, __milk_sale_notes: milkSaleNotes });
@@ -1111,6 +1114,9 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
     <Text style={s.fieldLabel}>SELECT ANIMAL</Text>
     <View style={s.animalGrid}>{animals.filter((a: Animal) => a.status === 'active').map((a: Animal) => <TouchableOpacity key={a.id} onPress={() => setSelected(a.id)} style={[s.animalChoice, selected === a.id && s.animalChoiceActive]}><Text style={[s.animalChoiceTag, selected === a.id && s.choiceWhite]}>{a.tag_number}</Text><Text style={[s.animalChoiceName, selected === a.id && s.choiceWhite]}>{a.name || 'Cow'}</Text></TouchableOpacity>)}</View>
     {!animals.length && <Text style={s.muted}>Register livestock first to record milk.</Text>}
+    <DateField label="MILK PRODUCTION DATE" value={recordedOn} onPress={() => setShowMilkDatePicker(true)} placeholder="Choose production date" />
+    {showMilkDatePicker && <DateTimePicker value={parseDateInput(recordedOn)} mode="date" display={Platform.OS === 'ios' ? 'compact' : 'calendar'} maximumDate={new Date()} onChange={(event:any,date?:Date) => { if (Platform.OS !== 'ios') setShowMilkDatePicker(false); if (event.type === 'set' && date) setRecordedOn(formatDateInput(date)); }} />}
+    <Text style={s.listSub}>Choose the day the milk was actually produced. This date is saved with the record and any linked milk sale.</Text>
     <Text style={s.fieldLabel}>MILKING SESSION</Text><View style={s.choiceRow}>{(['morning', 'midday', 'evening'] as const).map(x => <Choice key={x} label={x[0].toUpperCase() + x.slice(1)} active={session === x} onPress={() => setSession(x)} />)}</View>
     <Field label="TOTAL MILK (LITRES)" value={quantity} onChangeText={setQuantity} placeholder="0.0" keyboardType="decimal-pad" /><View style={s.formCard}><Text style={s.fieldLabel}>MILK ALLOCATION</Text><Field label="SOLD (LITRES)" value={sold} onChangeText={setSold} placeholder="0.0" keyboardType="decimal-pad" /><Text style={s.listSub}>Selling price: KES {milkSellingPrice.toLocaleString('en-KE',{maximumFractionDigits:2})} per litre · Estimated sale: KES {(Math.max(0,Number(sold)||0)*milkSellingPrice).toLocaleString('en-KE',{maximumFractionDigits:2})}</Text><Text style={s.listSub}>Sold litres are automatically added to Sales & Customers and Financial Reports. The sale is recorded as unpaid until a payment is entered.</Text><Field label="RETAINED FOR HOUSEHOLD / CALVES" value={retained} onChangeText={setRetained} placeholder="0.0" keyboardType="decimal-pad" /><Field label="REJECTED / WITHHELD" value={rejected} onChangeText={setRejected} placeholder="0.0" keyboardType="decimal-pad" /></View>
     <PrimaryButton title={busy ? 'Saving…' : 'Save milk record'} onPress={save} disabled={busy} />
