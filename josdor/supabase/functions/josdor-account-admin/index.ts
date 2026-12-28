@@ -83,9 +83,11 @@ Deno.serve(async (req) => {
     }
     if (action === "get_vendor_dashboard") {
       let resolvedVendorProfile: any = callerProfile;
-      let { data: vendor, error: vendorError } = await admin.from("josdor_vendors")
+      let vendor: any = null;
+      const { data: initialVendor, error: vendorError } = await admin.from("josdor_vendors")
         .select("id,farm_id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status")
         .eq("user_id", callerData.user.id).eq("status", "active").maybeSingle();
+      vendor = initialVendor;
       if (vendorError) return json({ error: "Could not load your vendor record: " + vendorError.message }, 500);
       // Legacy invitations may have created the Auth login but left user_id empty on the vendor.
       // Link only an unclaimed active vendor record whose email exactly matches this signed-in account.
