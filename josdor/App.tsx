@@ -202,7 +202,15 @@ async function pendingCount() {
   const row = await db.getFirstAsync<{ count: number }>('SELECT COUNT(*) as count FROM pending_operations');
   return row?.count ?? 0;
 }
+let syncQueueInFlight: Promise<{ synced: number; pending: number }> | null = null;
 async function syncQueue() {
+  if (syncQueueInFlight) return syncQueueInFlight;
+  const run = syncQueueInternal();
+  syncQueueInFlight = run;
+  try { return await run; }
+  finally { if (syncQueueInFlight === run) syncQueueInFlight = null; }
+}
+async function syncQueueInternal() {
   const network = await NetInfo.fetch();
   if (!network.isConnected || network.isInternetReachable === false) return { synced: 0, pending: await pendingCount() };
   await initOffline();
@@ -318,6 +326,11 @@ export default function App() {
           headers: { Accept: 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
         });
         if (!response.ok) return;
+        // GitHub releases currently publish an Android APK. Never offer that APK to iOS users.
+        if (Platform.OS !== 'android') {
+          if (active) { setAppUpdate(null); setUpdateDismissed(false); setUpdateCenterOpen(false); }
+          return;
+        }
         const releases = await response.json();
         const release = Array.isArray(releases) ? releases.find((item: any) => /^josdor-farm-v\\d+\\.\\d+\\.\\d+$/i.test(String(item.tag_name || '')) && !item.draft && !item.prerelease) : null;
         if (!release) return;
@@ -348,6 +361,9 @@ export default function App() {
     initOffline().catch(() => undefined);
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
+      setAuthReady(true);
+    }).catch(error => {
+      console.warn('JOSDOR session restore:', error);
       setAuthReady(true);
     });
     const { data } = supabase.auth.onAuthStateChange((_event, next) => { if (!next) clearScheduledFarmNotifications().catch(() => undefined); setSession(next); });
@@ -696,13 +712,19 @@ function AuthScreen({ appUpdate, dismissed, onDismiss, onUpdate, downloading, pr
   const [busy, setBusy] = useState(false);
   async function submit() {
     if (!email.trim() || password.length < 6) return Alert.alert('Check your details', 'Enter a valid email and a password of at least six characters.');
+    if (busy) return;
     setBusy(true);
-    const result = register
-      ? await supabase.auth.signUp({ email: email.trim(), password, options: { data: { account_type: 'employer', full_name: email.trim().split('@')[0] } } })
-      : await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
-    if (result.error) return Alert.alert(register ? 'Registration failed' : 'Sign in failed', result.error.message);
-    if (register && !result.data.session) Alert.alert('Confirm your email', 'Check your inbox, confirm your account, then sign in.');
+    try {
+      const result = register
+        ? await supabase.auth.signUp({ email: email.trim(), password, options: { data: { account_type: 'employer', full_name: email.trim().split('@')[0] } } })
+        : await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (result.error) return Alert.alert(register ? 'Registration failed' : 'Sign in failed', result.error.message);
+      if (register && !result.data.session) Alert.alert('Confirm your email', 'Check your inbox, confirm your account, then sign in.');
+    } catch (error: any) {
+      Alert.alert(register ? 'Registration failed' : 'Sign in failed', error?.message || 'The request could not be completed. Check your internet connection and try again.');
+    } finally {
+      setBusy(false);
+    }
   }
   return <SafeAreaView style={s.authPage}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
