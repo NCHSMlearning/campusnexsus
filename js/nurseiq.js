@@ -1720,7 +1720,7 @@ async recordPracticeAttempt(stats) {
             ? this.escapeReviewHtml(courseName)
             : String(courseName || '').replace(/[&<>\'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
         const course = questions[0]?.unit || {};
-        const unitCode = this.escapeReviewHtml(course.unit_code || 'UNIT CATALOG');
+        const unitCode = this.escapeReviewHtml(questions[0]?.unit_code || course.unit_code || 'UNIT CATALOG');
         const questionCount = questions.length;
         const userStats = this.getCourseUserStats(this.currentCourseForTest.id, questions);
 
