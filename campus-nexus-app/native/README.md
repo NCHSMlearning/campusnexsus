@@ -9,7 +9,7 @@ This is the React Native / Expo client for the existing Campus Nexus mobile prod
 - Secure Supabase session persistence using Expo SecureStore.
 - Session, user, role and institution revalidation before workspace access.
 - Student home, profile and native bottom navigation.
-- Native LMS workspace for approved units, published resources, assignments, announcements and timetable entries.
+- Native LMS workspace for approved units, protected view-only PDF/image resources, assignments with question and document submission, announcements and timetable entries.
 - Native examination dashboard with published schedule, attempt history and institution-gated examination login.
 - Native Nurse IQ FQE question-bank practice, institution-published clinical objectives, scoring and attempt persistence.
 
