@@ -7,7 +7,7 @@ import NativeLearningScreen from './NativeLearningScreen';
 import NativeExamScreen from './NativeExamScreen';
 import type { NativeInstitution, NativeProfile } from './NativeLoginScreen';
 
-type Props = { user: User; profile: NativeProfile; institution: NativeInstitution; onSignOut: () => void };
+type Props = { user: User; profile: NativeProfile; institution: NativeInstitution; initialTab?: 'home'|'lms'|'exams'|'nurseiq'; onSignOut: () => void };
 type Tab = 'home' | 'lms' | 'exams' | 'nurseiq' | 'profile';
 type ModuleItem = { id: string; icon: string; title: string; description: string; url?: string };
 const normalizeRole = (value: unknown) => String(value || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
@@ -56,14 +56,14 @@ const moduleSets: Record<string,ModuleItem[]> = {
 };
 const number = (value: unknown) => Number(value || 0).toLocaleString();
 
-export default function NativeWorkspaceScreen({user,profile,institution,onSignOut}:Props) {
+export default function NativeWorkspaceScreen({user,profile,institution,initialTab='home',onSignOut}:Props) {
  const [verifiedProfile,setVerifiedProfile]=useState<NativeProfile>(profile);
  const [dashboard,setDashboard]=useState<any>(null);
  const [busy,setBusy]=useState(true);
  const [refreshing,setRefreshing]=useState(false);
  const [error,setError]=useState('');
  const [notice,setNotice]=useState('');
- const [tab,setTab]=useState<Tab>('home');
+ const [tab,setTab]=useState<Tab>(initialTab);
  const role=normalizeRole(verifiedProfile.role);
  const modules=useMemo(()=>moduleSets[role]||[],[role]);
  const name=String(verifiedProfile.full_name||user.email||'Campus Nexus user').trim();
