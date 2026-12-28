@@ -64,7 +64,8 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
         .select('id,unit_code,unit_name,description,program,block,term,year')
         .eq('institution_id', profile.institution_id).ilike('program', program).ilike('status', 'active');
       if (unitError) throw unitError;
-      // Revision is cumulative: students can revisit all published units in their programme, not only the current block.\n      const eligible = (unitRows || []) as Unit[];
+      // Revision is cumulative: students can revisit all published units in their programme, not only the current block.
+      const eligible = (unitRows || []) as Unit[];
       const allowed = new Set(eligible.map(u => Number(u.id)));
       if (!allowed.size) { setUnits([]); setQuestions([]); setObjectives([]); setSelectedUnit(null); return; }
       const { data: rows, error: questionError } = await supabase.from('medical_assessments')
