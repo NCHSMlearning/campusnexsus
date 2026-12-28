@@ -7,7 +7,7 @@
   const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
   const FACE_API_URL = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
   let stream = null, modal = null, detectorTimer = null, detectorBusy = false;
-  let faceApiReady = null, ssdModelReady = false, rafId = null, lastFaceCount = 0, stableFaceFrames = 0, detectionCanvas = null;
+  let faceApiReady = null, ssdModelReady = false, rafId = null, lastFaceCount = 0, stableFaceFrames = 0, missedFrames = 0, detectionCanvas = null;
 
   function stopCamera() {
     if (detectorTimer) clearInterval(detectorTimer);
@@ -23,6 +23,22 @@
     stopCamera();
     if (modal) modal.remove();
     modal = null;
+  }
+
+  // Keep one box per face: the strongest box wins over any box that mostly
+  // overlaps it, including a small box nested inside a large one.
+  function mergeOverlapping(detections) {
+    const kept = [];
+    [...detections].sort((a, b) => b.score - a.score).forEach(candidate => {
+      const c = candidate.box;
+      const duplicate = kept.some(({ box: k }) => {
+        const ix = Math.max(0, Math.min(c.x + c.width, k.x + k.width) - Math.max(c.x, k.x));
+        const iy = Math.max(0, Math.min(c.y + c.height, k.y + k.height) - Math.max(c.y, k.y));
+        return ix * iy > 0.6 * Math.min(c.width * c.height, k.width * k.height);
+      });
+      if (!duplicate) kept.push(candidate);
+    });
+    return kept;
   }
 
   function loadScript(src) {
@@ -70,6 +86,8 @@
 
     return new Promise(resolve => {
       let settled = false;
+      stableFaceFrames = 0;
+      missedFrames = 0;
       let autoAdvanceScheduled = false;
       const finish = value => {
         if (settled) return;
@@ -190,34 +208,28 @@
               pixels[p + 2] = lut[pixels[p + 2]];
             }
             detectCtx.putImageData(frame, 0, 0);
-            // Run the fast detector on every frame. In dim scenes, also run SSD
-            // even when TinyFaceDetector returns a weak candidate: low-light noise can
-            // produce a box without reliably locating the face. Merge overlapping boxes
-            // so one real person is never counted twice.
-            let detections = await faceapi.detectAllFaces(
-              detectionCanvas,
-              new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.16 })
-            );
-            if (ssdModelReady && (!detections.length || averageLuminance < 105)) {
-              const robustDetections = await faceapi.detectAllFaces(
+            // 320 is the most reliable input size for a webcam-distance face in a dim,
+            // grainy picture; larger sizes amplify the grain and miss the face. Try the
+            // other sizes only when it finds nothing.
+            let detections = [];
+            for (const inputSize of [320, 224, 416]) {
+              detections = await faceapi.detectAllFaces(
                 detectionCanvas,
-                new faceapi.SsdMobilenetv1Options({ minConfidence: 0.18, maxResults: 5 })
+                new faceapi.TinyFaceDetectorOptions({ inputSize, scoreThreshold: 0.16 })
               );
-              const combined = [...detections];
-              robustDetections.forEach(candidate => {
-                const cb = candidate.box;
-                const overlaps = combined.some(existing => {
-                  const eb = existing.box;
-                  const ix = Math.max(0, Math.min(cb.x + cb.width, eb.x + eb.width) - Math.max(cb.x, eb.x));
-                  const iy = Math.max(0, Math.min(cb.y + cb.height, eb.y + eb.height) - Math.max(cb.y, eb.y));
-                  const intersection = ix * iy;
-                  const union = cb.width * cb.height + eb.width * eb.height - intersection;
-                  return union > 0 && intersection / union > 0.45;
-                });
-                if (!overlaps) combined.push(candidate);
-              });
-              detections = combined;
+              if (detections.length) break;
             }
+            missedFrames = detections.length ? 0 : missedFrames + 1;
+            // The slower SSD model is a last resort. Its weak results can be large
+            // boxes around the head and shoulders, so only confident ones are used.
+            if (ssdModelReady && missedFrames >= 3) {
+              detections = await faceapi.detectAllFaces(
+                detectionCanvas,
+                new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5, maxResults: 5 })
+              );
+            }
+            detections = mergeOverlapping(detections);
+            if (settled) return;
 
             ctx.clearRect(0, 0, videoWidth, videoHeight);
             // The video uses object-fit:cover and is mirrored in the preview.
@@ -303,7 +315,7 @@
                 (!largeEnough ? 'Move a little closer' :
                 (!plausibleShape ? 'Face the camera directly' : 'Hold still and improve lighting'));
               stableFaceFrames = good ? stableFaceFrames + 1 : 0;
-              if (stableFaceFrames >= 7) {
+              if (stableFaceFrames >= 5) {
                 status.textContent = '✓ Face confirmed and correctly positioned.';
                 status.style.background = '#e9f9ef'; status.style.color = '#166534';
                 proceed.disabled = true; proceed.style.opacity = '.75';
@@ -319,7 +331,9 @@
                 proceed.disabled = true; proceed.style.opacity = '.45';
               }
             } else {
-              stableFaceFrames = 0;
+              // A single frame with no detection is normal in dim light, so step back
+              // instead of restarting. A misplaced or second face restarts the count.
+              stableFaceFrames = detections.length ? 0 : Math.max(0, stableFaceFrames - 1);
               guide.style.borderColor = 'rgba(255,255,255,.82)';
               guide.style.borderStyle = 'dashed';
               guide.style.boxShadow = '0 0 0 999px rgba(0,0,0,.12)';
@@ -328,13 +342,15 @@
                 quality.textContent = 'Only one face may be inside the circle';
                 status.textContent = 'Multiple faces are inside the circular guide. Leave only one face in the circle.';
               } else if (partialFaces.length || candidates.some(f => f.visibleInGuide)) {
-                quality.textContent = 'Move your whole face inside the circle';
+                const face = partialFaces[0];
+                quality.textContent = face && face.height * 0.72 > circle.r * 1.9
+                  ? 'Move back a little' : 'Move your whole face inside the circle';
                 status.textContent = 'Face detected. Centre your face in the circle; keep your forehead, cheeks and chin inside the guide.';
               } else {
                 quality.textContent = 'Position your face inside the circle';
                 status.textContent = detections.length
                   ? 'Faces outside the circular guide are ignored. Move your face fully into the circle.'
-                  : 'No face detected. Place your face inside the circular guide and improve lighting.';
+                  : 'No face detected. Face a window or lamp so light falls on your face, and avoid bright light behind you.';
               }
               status.style.background = '#fff7e6'; status.style.color = '#92400e';
             }

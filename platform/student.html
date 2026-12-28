@@ -8319,6 +8319,21 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
  #attendance #attendanceStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  #attendance #geo-attendance-history{min-width:720px}
 }
+/* Institutions choose their own palette, so colours 2-6 may be light or close
+   to the primary. Text here relies only on white and the primary colour. */
+#attendance{--att-deep:color-mix(in srgb,var(--att-primary) 82%,var(--att-secondary))}
+#attendance>div:first-of-type{background:linear-gradient(115deg,var(--att-primary),var(--att-deep))!important}
+#attendance .att-gps-badge{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.3)!important}
+#attendance .att-gps-badge span,#attendance>div:first-of-type h2 i{color:#fff!important}
+#attendance #student-info-badge span{color:rgba(255,255,255,.85)!important}
+#attendance #student-info-badge span[id$="-display"]{color:#fff!important}
+#attendance .att-header-export{background:#fff!important;color:var(--att-primary)!important}
+#attendance #active-sessions-count,#attendance #history-count,#attendance .att-history-refresh{background:var(--att-primary)!important;color:#fff!important}
+#attendance #check-in-button:not(:disabled){background:linear-gradient(110deg,var(--att-primary),var(--att-deep))!important}
+#attendance #totalCount,#attendance .distance-verified{color:var(--att-primary)!important}
+#attendance #attendanceStats>div:nth-child(2){border-top-color:#f59e0b!important}
+#attendance #attendanceStats>div:nth-child(4){border-top-color:var(--att-primary)!important}
+body.dark-mode #attendance h3,body.dark-mode #attendance #active-sessions-container h3,body.dark-mode #attendance #presentCount,body.dark-mode #attendance #totalCount,body.dark-mode #attendance .distance-verified{color:color-mix(in srgb,var(--att-primary) 25%,white)!important}
 </style>
 
 <!-- ========== HEADER ========== -->
@@ -8328,7 +8343,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
             <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px; font-size: clamp(1.2rem, 2.5vw, 1.8rem);">
                 <i class="fas fa-calendar-check" style="color: var(--cn-institution-color-3,#D9A62E);"></i> Daily Attendance Check-in
             </h2>
-            <div style="background: rgba(253,185,19,0.15); padding: 4px 14px; border-radius: 20px; border: 1px solid rgba(253,185,19,0.2);">
+            <div class="att-gps-badge" style="background: rgba(253,185,19,0.15); padding: 4px 14px; border-radius: 20px; border: 1px solid rgba(253,185,19,0.2);">
                 <span style="color: var(--cn-institution-color-3,#D9A62E); font-size: 13.5px; font-weight: 600;">
                     <i class="fas fa-robot"></i> Ultra-Accurate GPS
                 </span>
@@ -8360,7 +8375,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
         <button onclick="window.loadAttendanceHistory?.()" onmouseout="this.style.background='rgba(255,255,255,0.12)'" onmouseover="this.style.background='rgba(255,255,255,0.25)'" style="background: rgba(255,255,255,0.12); color: white; border: 1px solid rgba(255,255,255,0.15); padding: 8px 18px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 15px; transition: all 0.3s ease; display: flex; align-items: center; gap: 6px;">
             <i class="fas fa-sync-alt"></i> Refresh
         </button>
-        <button onclick="window.exportAttendanceHistory?.()" onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 8px rgba(253,185,19,0.25)'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(253,185,19,0.35)'" style="background: var(--cn-institution-color-3,#D9A62E); color: var(--cn-institution-color-1,#7A113E); border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; transition: all 0.3s ease; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(253,185,19,0.25);">
+        <button class="att-header-export" onclick="window.exportAttendanceHistory?.()" onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 8px rgba(253,185,19,0.25)'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(253,185,19,0.35)'" style="background: var(--cn-institution-color-3,#D9A62E); color: var(--cn-institution-color-1,#7A113E); border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; transition: all 0.3s ease; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(253,185,19,0.25);">
             <i class="fas fa-file-export"></i> Export
         </button>
     </div>
@@ -8557,9 +8572,9 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
                 <option value="today">📅 Today</option>
                 <option value="week">📆 This Week</option>
                 <option value="month">📆 This Month</option>
-                <option value="all">📅 All Time</option>
+                <option value="all" selected>📅 All Time</option>
             </select>
-            <button onclick="window.loadAttendanceHistory?.()" onmouseout="this.style.transform='none'; this.style.boxShadow='none'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(76,29,149,0.3)'" style="padding: 6px 14px; background: var(--cn-institution-color-2,#9D0D4B); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 14.5px; display: flex; align-items: center; gap: 4px; transition: all 0.3s ease;">
+            <button class="att-history-refresh" onclick="window.loadAttendanceHistory?.()" onmouseout="this.style.transform='none'; this.style.boxShadow='none'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(76,29,149,0.3)'" style="padding: 6px 14px; background: var(--cn-institution-color-2,#9D0D4B); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 14.5px; display: flex; align-items: center; gap: 4px; transition: all 0.3s ease;">
                 <i class="fas fa-redo" style="font-size: 13.5px;"></i> Refresh
             </button>
             <button onclick="window.exportAttendanceHistory?.()" onmouseout="this.style.transform='none'; this.style.boxShadow='none'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(5,150,105,0.3)'" style="padding: 6px 14px; background: #059669; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 14.5px; display: flex; align-items: center; gap: 4px; transition: all 0.3s ease;">
@@ -13396,8 +13411,8 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 })();
 </script>
 <script src="/js/finance-clearance.js?v=20261221-finance-clearance-v4"></script>
-<script src="/js/attendance.js?v=20261228-wait-for-signin-v4"></script>
-<script src="/js/face-attendance-camera.js?v=20261218-guide-only-v12"></script>
+<script src="/js/attendance.js?v=20261228-history-totals-v5"></script>
+<script src="/js/face-attendance-camera.js?v=20261228-dim-light-v13"></script>
 <script src="/js/courses.js?v=20261127-student-context-gate-v2"></script>
 <script src="/js/exams.js?v=20261202-exam-gps-gate-v1"></script>
 <script src="/js/unit-registration.js?v=20261225-session-gated-initial-v2"></script>
