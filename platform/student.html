@@ -19797,3 +19797,41 @@ html body #dashboard .quick-actions-card .nchsm-action-grid>.action-teal{backgro
   html body #hub-timetable .tt-hero-actions{grid-template-columns:1fr!important}
 }
 </style>
+
+<style id="cn-student-footer-natural-flow-v1">
+/* Short mobile tabs must end at their content. The old viewport min-height on
+   #main-content was creating a large blank region before the footer. */
+@media (max-width:760px){
+  html body #app-content{
+    height:auto!important;min-height:0!important;max-height:none!important;
+    display:block!important;overflow:visible!important;
+  }
+  html body #app-content>.container{
+    height:auto!important;min-height:0!important;max-height:none!important;
+    display:block!important;overflow:visible!important;
+    padding-bottom:0!important;margin-bottom:0!important;
+  }
+  html body #main-content.main,
+  html body main#main-content.main{
+    height:auto!important;min-height:0!important;max-height:none!important;
+    display:block!important;flex:0 0 auto!important;
+    margin-bottom:0!important;padding-bottom:18px!important;
+    overflow:visible!important;
+  }
+  html body #main-content.main>.tab-content.active:not([hidden]),
+  html body #main-content.main>#dashboard.tab-content.active:not([hidden]){
+    height:auto!important;min-height:0!important;max-height:none!important;
+    margin-bottom:0!important;overflow:visible!important;
+  }
+  html body .cn-student-footer-v2{
+    position:relative!important;display:block!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    margin:0!important;padding-top:0!important;
+    clear:both!important;
+  }
+  html body .cn-student-footer-v2 .cn-footer-inner{
+    height:auto!important;min-height:0!important;
+    padding-top:16px!important;padding-bottom:16px!important;
+  }
+}
+</style>
