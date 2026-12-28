@@ -5,6 +5,7 @@ import type { User } from '@supabase/supabase-js';
 import InstitutionGateScreen from './src/screens/InstitutionGateScreen';
 import NativeLoginScreen, { NativeInstitution, NativeProfile } from './src/screens/NativeLoginScreen';
 import NativeWorkspaceScreen from './src/screens/NativeWorkspaceScreen';
+import NativePortalSelectionScreen, { NativeDestination } from './src/screens/NativePortalSelectionScreen';
 import { supabase } from './src/lib/supabase';
 
 type Account = { user: User; profile: NativeProfile };
@@ -12,12 +13,14 @@ type Account = { user: User; profile: NativeProfile };
 export default function App() {
   const [institution, setInstitution] = useState<NativeInstitution | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
+  const [destination, setDestination] = useState<NativeDestination | null>(null);
 
   async function signOut() {
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw error;
     setAccount(null);
     setInstitution(null);
+    setDestination(null);
   }
 
   return (
@@ -29,6 +32,7 @@ export default function App() {
             user={account.user}
             profile={account.profile}
             institution={institution!}
+            initialTab={destination || 'home'}
             onSignOut={() => { void signOut().catch(() => undefined); }}
           />
         ) : institution ? (
