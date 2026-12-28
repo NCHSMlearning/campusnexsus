@@ -86,6 +86,44 @@
     host.appendChild(notice);
     window.setTimeout(() => notice.remove(), 6500);
   };
+  let institutionConfirmDialog = null;
+  function confirmInstitutionAction(message, title = "Confirm action") {
+    return new Promise(resolve => {
+      if (!institutionConfirmDialog) {
+        const dialog = document.createElement("div");
+        dialog.id = "cnInstitutionConfirmDialog";
+        dialog.setAttribute("role","dialog");
+        dialog.setAttribute("aria-modal","true");
+        dialog.setAttribute("aria-labelledby","cnInstitutionConfirmTitle");
+        dialog.hidden = true;
+        dialog.style.cssText = "position:fixed;inset:0;z-index:21000;align-items:center;justify-content:center;padding:18px;background:rgba(8,20,38,.62);backdrop-filter:blur(3px)";
+        dialog.innerHTML = '<div style="width:min(440px,100%);padding:22px;border-radius:16px;background:#fff;box-shadow:0 22px 70px rgba(0,0,0,.25)"><h3 id="cnInstitutionConfirmTitle" style="margin:0 0 9px;color:#102b46;font-size:17px"></h3><p id="cnInstitutionConfirmMessage" style="margin:0;color:#526579;font-size:13px;line-height:1.55"></p><div style="display:flex;justify-content:flex-end;gap:9px;margin-top:20px"><button type="button" data-cn-confirm-cancel style="min-height:40px;padding:9px 15px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#334155;font-weight:700">Cancel</button><button type="button" data-cn-confirm-accept style="min-height:40px;padding:9px 15px;border:0;border-radius:9px;background:#0f766e;color:#fff;font-weight:800">Continue</button></div></div>';
+        document.body.appendChild(dialog);
+        const finish = accepted => {
+          const done = dialog.__resolve;
+          dialog.__resolve = null;
+          dialog.hidden = true;
+          dialog.style.display = "none";
+          if (done) done(accepted);
+        };
+        dialog.querySelector("[data-cn-confirm-cancel]").addEventListener("click",() => finish(false));
+        dialog.querySelector("[data-cn-confirm-accept]").addEventListener("click",() => finish(true));
+        dialog.addEventListener("click",event => { if (event.target === dialog) finish(false); });
+        dialog.addEventListener("keydown",event => {
+          if (event.key === "Escape") { event.preventDefault(); finish(false); }
+        });
+        institutionConfirmDialog = dialog;
+      }
+      const dialog = institutionConfirmDialog;
+      dialog.querySelector("#cnInstitutionConfirmTitle").textContent = title;
+      dialog.querySelector("#cnInstitutionConfirmMessage").textContent = String(message || "");
+      dialog.__resolve = resolve;
+      dialog.hidden = false;
+      dialog.style.display = "flex";
+      dialog.querySelector("[data-cn-confirm-accept]").focus();
+    });
+  }
+
   const setBusy = (busy) => {
     const button = $("cnInstitutionSave");
     if (button) { button.disabled = busy; button.textContent = busy ? "Saving…" : (editingId ? "Update institution" : "Add institution"); }
@@ -1009,6 +1047,7 @@
     if ($("cnInstitutionSubscriptionStart")) $("cnInstitutionSubscriptionStart").value = "";
     if ($("cnInstitutionSubscriptionEnd")) $("cnInstitutionSubscriptionEnd").value = "";
     if ($("cnInstitutionSubscriptionStatus")) $("cnInstitutionSubscriptionStatus").value = "active";
+    if ($("cnInstitutionSchoolCode")) $("cnInstitutionSchoolCode").value = "";
     applyBrandColors();
     if ($("cnInstitutionPortalMode")) $("cnInstitutionPortalMode").value = "campus_nexus";
     document.querySelectorAll('input[name="cnInstitutionPortalModeChoice"]').forEach(input => { input.checked = input.value === "campus_nexus"; });
@@ -1026,7 +1065,7 @@
   function fillForm(item) {
     editingId = item.id;
     const fields = {
-      cnInstitutionName:item.name, cnInstitutionCode:item.short_code, cnInstitutionSlug:item.slug,
+      cnInstitutionName:item.name, cnInstitutionCode:item.short_code, cnInstitutionSchoolCode:item.school_code, cnInstitutionSlug:item.slug,
       cnInstitutionType:item.institution_type, cnInstitutionCountry:item.country,
       cnInstitutionCounty:item.county, cnInstitutionRegistrationNumber:item.registration_number,
       cnInstitutionPhysicalAddress:item.physical_address, cnInstitutionPostalAddress:item.postal_address,
@@ -1091,7 +1130,7 @@
       const registrationUrl = safeWebUrl(i._registrationUrl);
       const portalUrl = safeWebUrl(i._portalUrl);
       const setupState = i.onboarding_status || "configuring";
-      const adminState = i._adminUserId ? "Admin assigned" : "Admin pending";
+      const adminState = i._adminUserId ? "Admin assigned" : "Administrator setup required";
       return '<tr><td><div class="cn-school"><span class="cn-school-mark" style="background:' + esc(i.primary_color || "#082f49") + '">' +
         (safeWebUrl(i.logo_url,true) ? '<img src="' + esc(safeWebUrl(i.logo_url,true)) + '" alt="" onerror="this.style.display=\'none\'">' : '<i class="fas fa-school"></i>') +
         '</span><span><strong>' + esc(i.name) + '</strong><small>' + esc(i.short_code) + ' · ' + esc(i.country || "") + (i.county ? ' · ' + esc(i.county) : '') + (i.registration_number ? ' · Reg: ' + esc(i.registration_number) : '') + ' · 3-digit school code: ' + esc(i.school_code || "Not assigned") + '</small>' +
@@ -1118,7 +1157,7 @@
         '</div></td>' +
         '<td>' + esc(i.contact_email || "—") + '</td><td>' + (portalUrl ? '<a href="' + esc(portalUrl) + '" target="_blank" rel="noopener">' + (i.portal_mode === "custom_website" ? "Open institution portal" : "Campus Nexus login") + '</a>' : 'Login portal not configured') +
         (registrationUrl ? '<br><a href="' + esc(registrationUrl) + '" target="_blank" rel="noopener">Registration</a><button class="cn-row-action" type="button" data-copy-registration="' + esc(i.id) + '">Copy</button>' : '') + '</td>' +
-        '<td><div class="cn-row-actions"><button class="cn-row-action" type="button" data-edit="' + esc(i.id) + '">Manage</button>' +
+        '<td><div class="cn-row-actions">' + (!i._adminUserId ? '<button class="cn-row-action" type="button" data-setup-admin="' + esc(i.id) + '">Set up admin</button>' : '') + '<button class="cn-row-action" type="button" data-edit="' + esc(i.id) + '">Manage</button>' +
         (i.status !== "active" ? '<button class="cn-row-action" type="button" data-status="' + esc(i.id) + '" data-next="active" aria-label="Activate ' + esc(i.name) + '">Activate</button>' :
         '<button class="cn-row-action cn-row-secondary" type="button" data-status="' + esc(i.id) + '" data-next="suspended" aria-label="Suspend ' + esc(i.name) + '">Suspend</button>') +
         '</div></td></tr>';
@@ -1142,7 +1181,7 @@
       const enabled = button.dataset.enabled !== "true";
       const productName = kind === "exams" ? "Exam Login" : kind === "lms" ? "LMS Login" : "Finance Module";
       const action = enabled ? "enable" : "disable";
-      if (!window.confirm(action.charAt(0).toUpperCase() + action.slice(1) + " " + productName + " for " + item.name + "?")) return;
+      if (!(await confirmInstitutionAction(action.charAt(0).toUpperCase() + action.slice(1) + " " + productName + " for " + item.name + "?", "Change institution access"))) return;
       button.disabled = true;
       button.textContent = enabled ? "Enabling…" : "Disabling…";
       try {
@@ -1168,7 +1207,7 @@
       const role = button.dataset.role;
       const enabled = button.dataset.enabled !== "true";
       const label = role === "institution_admin" ? "Institution Admin" : role.charAt(0).toUpperCase()+role.slice(1);
-      if (!window.confirm((enabled ? "Enable " : "Disable ") + label + " login for " + item.name + "?")) return;
+      if (!(await confirmInstitutionAction((enabled ? "Enable " : "Disable ") + label + " login for " + item.name + "?", "Change login access"))) return;
       button.disabled = true;
       const previous = button.textContent;
       button.textContent = "Saving…";
@@ -1184,6 +1223,12 @@
         button.textContent = previous;
       }
     }));
+    host.querySelectorAll("[data-setup-admin]").forEach(button => button.addEventListener("click", () => {
+      const item = institutions.find(i => i.id === button.dataset.setupAdmin);
+      if (!item) return;
+      fillForm(item);
+      window.setTimeout(() => $("cnInstitutionAdminName")?.focus(), 80);
+    }));
     host.querySelectorAll("[data-edit]").forEach(button => button.addEventListener("click", () => {
       const item = institutions.find(i => i.id === button.dataset.edit);
       if (item) fillForm(item);
@@ -1193,7 +1238,7 @@
       if (!item) return;
       const nextStatus = button.dataset.next;
       const verb = nextStatus === "suspended" ? "suspend" : "activate";
-      if (!window.confirm("Are you sure you want to " + verb + " " + item.name + "?")) return;
+      if (!(await confirmInstitutionAction("Are you sure you want to " + verb + " " + item.name + "?", "Change institution status"))) return;
       button.disabled = true;
       try {
         const {data:statusResult,error} = await sb.rpc("platform_set_institution_status",{
@@ -1308,6 +1353,14 @@
     const slug = $("cnInstitutionSlug").value.trim().toLowerCase();
     if (!/^[A-Z0-9-]{2,12}$/.test(code)) return notify("Use 2–12 letters, numbers or hyphens for the institution code.", "error");
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return notify("Use a URL-friendly slug (lowercase letters, numbers and hyphens).", "error");
+    const requestedSchoolCode = $("cnInstitutionSchoolCode")?.value.trim() || "";
+
+    if (requestedSchoolCode && (!/^[0-9]{3}$/.test(requestedSchoolCode) || Number(requestedSchoolCode) < 101)) {
+
+      return notify("School code must be a three-digit number from 101 to 999.", "error");
+
+    }
+
     const adminEmail = $("cnInstitutionAdmin").value.trim().toLowerCase();
     const adminName = $("cnInstitutionAdminName")?.value.trim() || "";
     const adminPhone = $("cnInstitutionAdminPhone")?.value.trim() || "";
@@ -1368,6 +1421,9 @@
     const lmsSelected = $("cnProductLms")?.checked;
     setBusy(true);
     let institutionSaveConfirmed = false;
+
+    let savedInstitutionId = editingId;
+
     try {
       if (selectedLogoFile) {
         const ext = ({ "image/png":"png", "image/jpeg":"jpg", "image/webp":"webp", "image/svg+xml":"svg" })[selectedLogoFile.type];
@@ -1398,14 +1454,28 @@
       }
       // The institution record now owns this logo. Keep it if later recovery work fails.
       institutionSaveConfirmed = true;
+      savedInstitutionId = saved.id;
+      editingId = saved.id;
+      if (requestedSchoolCode && requestedSchoolCode !== String(saved.school_code || "")) {
+        const {data:schoolCodeResult,error:schoolCodeError} = await sb.rpc("platform_set_institution_school_code", {
+          p_institution_id:saved.id,
+          p_school_code:requestedSchoolCode
+        });
+        if (schoolCodeError) throw schoolCodeError;
+        if (!schoolCodeResult?.success || schoolCodeResult.institution_id !== saved.id || schoolCodeResult.school_code !== requestedSchoolCode) {
+          throw new Error("The institution was saved, but the new school code was not confirmed. Please retry the code update.");
+        }
+      }
       const adminAssignment = result?.admin_assignment;
       // The database assignment workflow is authoritative. If it has already
       // linked an administrator, or reports that an active administrator must
       // be reassigned, never try to create a second primary account.
       const administratorAlreadyAssigned = adminAssignment?.assigned === true;
-      const administratorReassignmentRequired = Boolean(
-        adminAssignment && adminAssignment.assigned !== true && adminAssignment.message
-      );
+      const adminAssignmentMessage = String(adminAssignment?.message || "").toLowerCase();
+      // Missing or unverified accounts are normal first-time provisioning states,
+      // not administrator reassignment conflicts.
+      const administratorReassignmentRequired = adminAssignment?.reassignment_required === true ||
+        /active administrator already exists|already has an active administrator|administrator reassignment is required/.test(adminAssignmentMessage);
       if (adminEmail && adminName && adminPassword &&
           !administratorAlreadyAssigned && !administratorReassignmentRequired) {
         const {data:provisioned,error:provisionError} = await sb.functions.invoke("provision-institution-admin",{
