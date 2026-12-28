@@ -2499,7 +2499,7 @@ class DashboardModule {
                 const text = `${course.code || ''} ${course.name || ''}`.toLowerCase();
                 if (/research|methodolog|statistics|biomedical|microbiology|immunology/.test(text)) return { icon: 'fa-microscope', tone: 'subject-research' };
                 if (/maternity|maternal|reproductive|obstetric|newborn|neonat|paediatric|pediatric|child health/.test(text)) return { icon: 'fa-baby', tone: 'subject-maternity' };
-                if (/community|public health|epidemiolog/.test(text)) return { icon: 'fa-heart-pulse', tone: 'subject-community' };
+                if (/community|public health|epidemiolog/.test(text)) return { icon: 'fa-heartbeat', tone: 'subject-community' };
                 if (/medical surgical|surgical|nursing|clinical|placement|ward|midwifery/.test(text)) return { icon: 'fa-stethoscope', tone: 'subject-clinical' };
                 if (/pharmac|drug|medicine/.test(text)) return { icon: 'fa-pills', tone: 'subject-pharmacy' };
                 if (/mental|psychiatr|psychology/.test(text)) return { icon: 'fa-brain', tone: 'subject-mental' };
