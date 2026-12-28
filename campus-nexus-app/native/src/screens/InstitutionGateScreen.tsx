@@ -71,9 +71,11 @@ export default function InstitutionGateScreen({ onVerified }: Props) {
             accessibilityLabel="Institution code"
             value={code}
             onChangeText={value => { setCode(value.replace(/[^a-zA-Z0-9-]/g, '').toUpperCase().slice(0, 12)); setMessage(''); setInstitution(null); }}
-            keyboardType="number-pad"
-            maxLength={3}
-            placeholder="e.g. 101"
+            keyboardType="default"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={12}
+            placeholder="Enter institution code"
             placeholderTextColor="#7892A9"
             style={styles.input}
             returnKeyType="done"
