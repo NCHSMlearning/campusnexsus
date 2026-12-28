@@ -332,7 +332,7 @@ export default function App() {
           return;
         }
         const releases = await response.json();
-        const release = Array.isArray(releases) ? releases.find((item: any) => /^josdor-farm-v\\d+\\.\\d+\\.\\d+$/i.test(String(item.tag_name || '')) && !item.draft && !item.prerelease) : null;
+        const release = Array.isArray(releases) ? releases.find((item: any) => /^josdor-farm-v\d+\.\d+\.\d+$/i.test(String(item.tag_name || '')) && !item.draft && !item.prerelease) : null;
         if (!release) return;
         const latest = String(release.tag_name || '').replace(/^josdor-farm-v/i, '');
         const current = Application.nativeApplicationVersion || '0.0.0';
@@ -343,6 +343,22 @@ export default function App() {
         if (active && newer && apk?.browser_download_url) {
           setAppUpdate({ version: latest, url: apk.browser_download_url, notes: cleanReleaseNotes(String(release.body || '')), size: Number(apk.size || 0) });
           setUpdateDismissed(false);
+          // Notify once per released version while the app is running. Remote delivery
+          // while the app is closed requires the separate Expo push dispatcher.
+          const notifiedKey = 'josdor_last_notified_app_version';
+          const lastNotified = await SecureStore.getItemAsync(notifiedKey).catch(() => null);
+          if (lastNotified !== latest) {
+            const permission = await Notifications.getPermissionsAsync();
+            const granted = permission.granted || (await Notifications.requestPermissionsAsync()).granted;
+            if (granted) {
+              if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('app-updates', { name: 'JOSDOR app updates', importance: Notifications.AndroidImportance.HIGH, sound: 'default' });
+              await Notifications.scheduleNotificationAsync({
+                content: { title: 'JOSDOR update available', body: 'Version ' + latest + ' is ready. Open JOSDOR to download and install the update.', data: { type: 'app_update', version: latest } },
+                trigger: null
+              });
+              await SecureStore.setItemAsync(notifiedKey, latest);
+            }
+          }
         } else if (active && !newer) { setAppUpdate(null); setUpdateDismissed(false); setUpdateCenterOpen(false); }
       } catch (error) {
         console.warn('JOSDOR update check:', error);
