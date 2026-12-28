@@ -16,17 +16,23 @@ const MIME_PDF='application/pdf';
 const MIME_DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export default function NativeAssignmentScreen({user,institution,assignment,existing,onClose,onSubmitted}:Props){
  const [questions,setQuestions]=useState<Question[]>([]);
+ const [submission,setSubmission]=useState<Submission|undefined>(existing);
  const [answers,setAnswers]=useState<Record<string,string>>({});
  const [file,setFile]=useState<DocumentPicker.DocumentPickerAsset|null>(null);
  const [loading,setLoading]=useState(true);const [submitting,setSubmitting]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');
- const locked=!!(existing&&(existing.result_released||['graded','released'].includes(String(existing.status||'').toLowerCase())));
+ const locked=!!(submission&&(submission.result_released||['graded','released'].includes(String(submission.status||'').toLowerCase())));
  const duePassed=!!(assignment.due_at&&new Date(assignment.due_at).getTime()<Date.now());
  useEffect(()=>{let active=true;(async()=>{setLoading(true);setError('');try{
-  const {data,error}=await supabase.rpc('get_online_assignment_questions',{p_assignment_id:assignment.id});
+  const [{data,error},{data:ownSubmission,error:submissionError}]=await Promise.all([
+   supabase.rpc('get_online_assignment_questions',{p_assignment_id:assignment.id}),
+   supabase.from('online_submissions').select('*').eq('assignment_id',assignment.id).eq('student_id',user.id).eq('institution_id',institution.institution_id).maybeSingle()
+  ]);
   if(error)throw error;
+  if(submissionError)throw submissionError;
   const rows=(Array.isArray(data)?data:[]) as Question[];
-  if(active){setQuestions(rows);const initial:Record<string,string>={};(existing?.answers||[]).forEach(a=>{initial[String(a.question_id)]=String(a.answer_text||'');});setAnswers(initial);}
- }catch(e){if(active)setError(e instanceof Error?e.message:'Assignment questions could not be loaded.');}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[assignment.id,existing?.id]);
+  const currentSubmission=(ownSubmission||existing) as Submission|undefined;
+  if(active){setQuestions(rows);setSubmission(currentSubmission);const initial:Record<string,string>={};(currentSubmission?.answers||[]).forEach(a=>{initial[String(a.question_id)]=String(a.answer_text||'');});setAnswers(initial);}
+ }catch(e){if(active)setError(e instanceof Error?e.message:'Assignment questions could not be loaded.');}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[assignment.id,user.id,institution.institution_id,existing?.id]);
 
  async function chooseDocument(){
   setError('');setNotice('');
@@ -44,12 +50,12 @@ export default function NativeAssignmentScreen({user,institution,assignment,exis
   setError('');setNotice('');
   if(duePassed&&!existing){setError('This assignment is past its due date. New submissions are closed.');return;}
   if(existing&&assignment.allow_resubmission===false){setError('Your institution has disabled resubmission for this assignment.');return;}
-  const attemptNumber=Number(existing?.attempt_number||1);
+  const attemptNumber=Number(submission?.attempt_number||1);
   if(assignment.max_attempts&&attemptNumber>assignment.max_attempts){setError('You have reached the maximum number of attempts.');return;}
   if(assignment.allow_document_upload!==false&&!file&&!existing?.file_path){setError('Please attach your completed PDF or Word document.');return;}
   setSubmitting(true);let newPath:string|null=null;
   try{
-   let filePath=existing?.file_path||null,fileName=existing?.file_name||null,fileType:string|null=null,fileSize:number|null=null;
+   let filePath=submission?.file_path||null,fileName=submission?.file_name||null,fileType:string|null=null,fileSize:number|null=null;
    if(file){
     const extension=file.name.split('.').pop()?.toLowerCase()||'pdf';
     const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
@@ -63,17 +69,17 @@ export default function NativeAssignmentScreen({user,institution,assignment,exis
     newPath=path;filePath=path;fileName=file.name;fileType=mime;fileSize=file.size||bytes.byteLength;
    }
    const answerRows=questions.map(q=>({question_id:q.id,answer_text:String(answers[q.id]||'')}));
-   const payload={assignment_id:assignment.id,student_id:user.id,institution_id:institution.institution_id,attempt_number:attemptNumber,status:'submitted',submitted_at:new Date().toISOString(),result_released:false,marks_obtained:null,percentage:null,feedback:null,answers:answerRows,file_path:filePath,file_name:fileName,file_type:fileType||existing?.file_type||null,file_size:fileSize||existing?.file_size||null,graded_by:null,graded_at:null,released_at:null,review_required:false};
+   const payload={assignment_id:assignment.id,student_id:user.id,institution_id:institution.institution_id,attempt_number:attemptNumber,status:'submitted',submitted_at:new Date().toISOString(),result_released:false,marks_obtained:null,percentage:null,feedback:null,answers:answerRows,file_path:filePath,file_name:fileName,file_type:fileType||submission?.file_type||null,file_size:fileSize||submission?.file_size||null,graded_by:null,graded_at:null,released_at:null,review_required:false};
    let saved:Submission;
-   if(existing){
-    const {data,error}=await supabase.from('online_submissions').update(payload).eq('id',existing.id).eq('student_id',user.id).eq('institution_id',institution.institution_id).select('*').single();
+   if(submission){
+    const {data,error}=await supabase.from('online_submissions').update(payload).eq('id',submission.id).eq('student_id',user.id).eq('institution_id',institution.institution_id).select('*').single();
     if(error)throw error;saved=data as Submission;
-    if(existing.file_path&&newPath&&existing.file_path!==newPath)await supabase.storage.from('assignment-submissions').remove([existing.file_path]);
+    if(submission.file_path&&newPath&&submission.file_path!==newPath)await supabase.storage.from('assignment-submissions').remove([submission.file_path]);
    }else{
     const {data,error}=await supabase.from('online_submissions').insert(payload).select('*').single();
     if(error)throw error;saved=data as Submission;
    }
-   onSubmitted(saved);setNotice('Your assignment has been submitted successfully.');
+   setSubmission(saved);onSubmitted(saved);setNotice('Your assignment has been submitted successfully.');
   }catch(e){if(newPath)await supabase.storage.from('assignment-submissions').remove([newPath]);setError(e instanceof Error?e.message:'Assignment submission failed.');}
   finally{setSubmitting(false);}
  }
@@ -85,10 +91,10 @@ export default function NativeAssignmentScreen({user,institution,assignment,exis
    {loading?<View style={styles.loading}><ActivityIndicator color="#6946C8"/><Text style={styles.meta}>Loading assignment questions…</Text></View>:null}
    {!!error?<View style={styles.error}><Text style={styles.errorText}>{error}</Text></View>:null}
    {!loading&&questions.map((q,i)=><View key={q.id} style={styles.questionCard}><View style={styles.questionTop}><Text style={styles.questionNumber}>QUESTION {i+1}</Text><Text style={styles.marks}>{q.marks||0} marks</Text></View><Text style={styles.question}>{q.question_text||q.text||'Question'}</Text>{q.question_type==='mcq'||q.question_type==='true_false'?(q.question_type==='true_false'?['True','False']:(q.options||[]).map(o=>typeof o==='object'?o.value:o)).map((option,index)=><Pressable key={index} onPress={()=>!locked&&setAnswer(q.id,String(option))} style={[styles.option,answers[q.id]===String(option)&&styles.optionSelected]}><Text style={styles.optionLetter}>{String.fromCharCode(65+index)}</Text><Text style={styles.optionText}>{String(option)}</Text>{answers[q.id]===String(option)?<Text style={styles.tick}>✓</Text>:null}</Pressable>):<TextInput multiline value={answers[q.id]||''} editable={!locked} onChangeText={v=>setAnswer(q.id,v)} placeholder="Write your answer here…" placeholderTextColor="#97A2B2" style={styles.answerInput}/>}</View>)}
-   {assignment.allow_document_upload!==false?<View style={styles.uploadCard}><Text style={styles.label}>Attach your completed work</Text><Text style={styles.uploadHint}>PDF or Word (.docx), maximum 10 MB.</Text><Pressable onPress={chooseDocument} disabled={locked||submitting} style={styles.pickButton}><Text style={styles.pickButtonText}>{file?'Choose a different document':'Choose document'}</Text></Pressable><Text style={styles.fileName}>{file?.name||existing?.file_name||'No document selected'}</Text></View>:null}
-   {locked?<View style={styles.locked}><Text style={styles.lockedTitle}>Submission locked</Text><Text style={styles.lockedText}>Your lecturer has graded or released this result. The submitted work can no longer be edited.</Text>{existing?.percentage!=null?<Text style={styles.score}>{existing.percentage}%</Text>:null}{!!existing?.feedback?<Text style={styles.feedback}>{existing.feedback}</Text>:null}</View>:null}
+   {assignment.allow_document_upload!==false?<View style={styles.uploadCard}><Text style={styles.label}>Attach your completed work</Text><Text style={styles.uploadHint}>PDF or Word (.docx), maximum 10 MB.</Text><Pressable onPress={chooseDocument} disabled={locked||submitting} style={styles.pickButton}><Text style={styles.pickButtonText}>{file?'Choose a different document':'Choose document'}</Text></Pressable><Text style={styles.fileName}>{file?.name||submission?.file_name||'No document selected'}</Text></View>:null}
+   {locked?<View style={styles.locked}><Text style={styles.lockedTitle}>Submission locked</Text><Text style={styles.lockedText}>Your lecturer has graded or released this result. The submitted work can no longer be edited.</Text>{submission?.percentage!=null?<Text style={styles.score}>{submission.percentage}%</Text>:null}{!!submission?.feedback?<Text style={styles.feedback}>{submission.feedback}</Text>:null}</View>:null}
    {!!notice?<View style={styles.success}><Text style={styles.successText}>{notice}</Text></View>:null}
-   {!locked?<Pressable disabled={submitting||loading} onPress={submit} style={[styles.submit,(submitting||loading)&&styles.disabled]}>{submitting?<ActivityIndicator color="#fff"/>:<Text style={styles.submitText}>{existing?'Replace & submit again':'Submit assignment'}</Text>}</Pressable>:null}
+   {!locked?<Pressable disabled={submitting||loading} onPress={submit} style={[styles.submit,(submitting||loading)&&styles.disabled]}>{submitting?<ActivityIndicator color="#fff"/>:<Text style={styles.submitText}>{submission?'Replace & submit again':'Submit assignment'}</Text>}</Pressable>:null}
    <Text style={styles.footer}>Your submission is stored in your institution's existing Campus Nexus learning records.</Text>
   </ScrollView>
  </View>;
