@@ -163,3 +163,12 @@ test('native LMS provides assignment questions and secure document submission', 
   assert.match(assignment, /result_released/);
   assert.doesNotMatch(assignment, /window\.alert|window\.confirm|Alert\.alert/);
 });
+
+
+test('Nurse IQ question bank migration removes anonymous and broad cross-tenant legacy access', () => {
+  const migration = fs.readFileSync(path.join(__dirname, '..', '..', 'platform', 'database', 'migrations', '20261228173000_secure_nurseiq_question_bank_tenant_access.sql'), 'utf8');
+  assert.match(migration, /DROP POLICY IF EXISTS legacy_anon_public_read/);
+  assert.match(migration, /DROP POLICY IF EXISTS legacy_authenticated_non_director_access/);
+  assert.match(migration, /REVOKE SELECT ON TABLE public\.medical_assessments FROM anon/);
+  assert.match(migration, /REVOKE SELECT ON TABLE public\.units_catalog FROM anon/);
+});
