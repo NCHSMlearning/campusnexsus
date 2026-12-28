@@ -90,7 +90,14 @@ export default function NativeWorkspaceScreen({user,profile,institution,onSignOu
  async function openModule(item:ModuleItem){
   if(item.id==='nurseiq'){setTab('nurseiq');return;}
   if(!item.url){setNotice('This service is not configured yet.');return;}
-  try{await Linking.openURL(item.url);}catch{setNotice('The service could not be opened. Check your connection and try again.');}
+  try{
+   if(item.id==='lms'||item.id==='exams'){
+    const {data,error:accessError}=await supabase.rpc('check_institution_portal_login',{p_school_code:String(institution.school_code),p_product:item.id});
+    if(accessError)throw new Error('Institution portal availability could not be verified. Please try again.');
+    if(!data?.enabled){setNotice(data?.message||(item.id==='lms'?'LMS login is currently disabled for this institution.':'Examination login is currently disabled for this institution.'));return;}
+   }
+   await Linking.openURL(item.url);
+  }catch(cause){setNotice(cause instanceof Error?cause.message:'The service could not be opened. Check your connection and try again.');}
  }
  const isStudent=role==='student';
  return <View style={styles.screen}>
