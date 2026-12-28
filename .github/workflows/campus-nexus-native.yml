@@ -27,11 +27,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: campus-nexus-native/package.json
+          cache-dependency-path: campus-nexus-native/package-lock.json
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: TypeScript validation
         run: npm run typecheck
+      - name: Data rule tests
+        run: npm test
       - name: Export Android native bundle
         run: npx expo export --platform android --output-dir ../campus-nexus-native-export-android
       - name: Export iOS native bundle

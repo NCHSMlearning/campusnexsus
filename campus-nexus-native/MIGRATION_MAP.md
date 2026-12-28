@@ -9,27 +9,39 @@ The native application is a parallel React Native implementation of the existing
 - Each native module must be mapped to its existing web route, data sources, RPCs, Edge Functions, role checks and tenant policies before implementation.
 - Do not mark a module complete until its read/write workflows, validation, errors, empty states and role/tenant isolation are tested.
 
+## Running it
+
+```bash
+npm ci
+npm run typecheck && npm test
+npx expo run:android
+```
+
+Builds default to a separate identity, "Campus Nexus Preview" (`co.ke.campusnexus.app.preview`), so they
+install beside the published app. `APP_VARIANT=production` selects the published identity and needs the release key.
+Every push touching this directory builds a self-contained APK; only `main` updates the
+preview download at `/app-preview`. The published app is never affected.
+
 ## Native implementation inventory
 
-| Native module | Existing web source | Status |
-|---|---|---|
-| Authentication and institution selection | platform/student-auth-boot.js and login scripts | Native foundation exists; parity audit ongoing |
-| Student overview | js/dashboard.js / get_student_dashboard | First native integration exists |
-| Student learning | platform/student.html | Backend/schema audit required |
-| Student timetable | platform/student.html and timetable services | Backend/schema audit required |
-| Student examinations | platform/student.html and exam services | Backend/schema audit required |
-| Student finance | platform/student.html and finance services | Backend/schema audit required |
-| Attendance | platform/student.html and attendance services | Backend/schema audit required |
-| Research | platform/student.html and research services | Backend/schema audit required |
-| Lecturer workspace | platform/lecturer.html | Backend/schema audit required |
-| HOD workspace | lecturer and HOD routes/services | Backend/schema audit required |
-| Institutional administration | platform/institution-admin.html | Backend/schema audit required |
-| Superadmin | existing superadmin routes/services | Backend/schema audit required |
+"Built" means implemented and exercised against a mocked backend. Acceptance with real test accounts on a phone is still required.
 
-## Migration sequence
-1. Inventory each existing portal workflow and its exact data contract.
-2. Implement native navigation and reusable UI primitives.
-3. Port one module at a time, preserving server-side permission checks and RLS.
-4. Test with institution-scoped test accounts and verify writes against existing services.
-5. Run typecheck and Android/iOS Expo exports on every change.
-6. Produce signed Android and iOS builds only after functional acceptance and signing setup.
+| Module | Web source | Status |
+|---|---|---|
+| Institution choice, sign-in, authenticator code, screen lock | js/login scripts | Built |
+| Student home, announcements | js/dashboard.js | Built |
+| Timetable (student and lecturer) | js/dashboard.js | Built |
+| Units, assignments, resources | js/resources.js | Built, read only |
+| Unit marks and exam results | js/exams.js, js/academic-reports.js | Built, released results only |
+| Fees and payments | js/student-finance.js | Built, read only |
+| Attendance history | js/attendance.js | Built, read only |
+| Support tickets | support RPC | Built |
+| Attendance check-in | js/attendance.js | Opens the web portal (camera, averaged GPS and device lock still to port) |
+| Paying fees, submitting work, sitting exams, unit registration | student portal | Opens the web portal |
+| Mark entry, HOD, finance office, institution admin, superadmin, research | staff portals | Opens the web portal |
+
+## Before replacing the published app
+
+1. Accept the preview on real Android and iOS phones with a test account for each role.
+2. Port attendance check-in, which students use daily.
+3. Build with `APP_VARIANT=production`, a version code above the published one, and the release key.
