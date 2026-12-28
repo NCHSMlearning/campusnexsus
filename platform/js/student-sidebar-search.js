@@ -245,5 +245,6 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSidebarFooterControls);
   else initSidebarFooterControls();
   document.addEventListener('appReady', initSidebarFooterControls);
-  new MutationObserver(initSidebarFooterControls).observe(document.body, { childList:true, subtree:true });
+  // Footer controls are static markup; no document-wide mutation observer is needed.
+
 })();
