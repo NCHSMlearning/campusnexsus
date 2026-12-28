@@ -23,7 +23,9 @@ export default function NativeExamScreen({user,profile,institution}:Props){
   if(examResult.error)throw new Error('Published examination schedules could not be loaded. '+examResult.error.message);
   if(attemptResult.error)throw new Error('Your examination history could not be loaded. '+attemptResult.error.message);
   const examRows=(examResult.data||[]) as Exam[];
-  setExams(examRows.filter(e=>{const target=e.target_program||e.program_type;const programMatch=!target||norm(target)===norm(program);const intakeMatch=!e.intake_year||!intake||norm(e.intake_year)===norm(intake);const blockMatch=(!e.block&&!e.block_term)||!block||[e.block,e.block_term].some(v=>norm(v)===norm(block));return programMatch&&intakeMatch&&blockMatch;}));
+  const {data:programRecord}=await supabase.from('programs').select('id,program_code,program_name').eq('institution_id',institution.institution_id).ilike('program_code',program).maybeSingle();
+  const programAliases=new Set([program,programRecord?.program_code,programRecord?.program_name,programRecord?.id].filter(Boolean).map(norm));
+  setExams(examRows.filter(e=>{const target=e.target_program||e.program_type;const programMatch=!target||programAliases.has(norm(target));const intakeMatch=!e.intake_year||!intake||norm(e.intake_year)===norm(intake);const blockMatch=(!e.block&&!e.block_term)||!block||[e.block,e.block_term].some(v=>norm(v)===norm(block));return programMatch&&intakeMatch&&blockMatch;}));
   setAttempts((attemptResult.data||[]) as Attempt[]);
  },[user.id,profile.institution_id,profile.program,profile.intake_year,profile.admission_year,profile.current_block,profile.block,profile.current_semester,profile.semester,institution.institution_id,program,intake,block]);
  useEffect(()=>{let active=true;setLoading(true);load().catch(e=>{if(active)setError(e instanceof Error?e.message:'Examination workspace could not be loaded.');}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[load]);
