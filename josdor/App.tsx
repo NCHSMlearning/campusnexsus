@@ -375,7 +375,7 @@ export default function App() {
     const { data: profile } = await supabase.from('josdor_user_profiles').select('account_type,full_name,is_active').eq('user_id', session.user.id).maybeSingle();
     const superAdmin = profile?.is_active !== false && (profile?.account_type === 'super_admin' || session.user.app_metadata?.josdor_role === 'super_admin' || session.user.app_metadata?.josdor_account_type === 'super_admin');
     setProfileName(profile?.full_name || String(session.user.user_metadata?.full_name || session.user.email || ''));
-    setAccountType(String(profile?.account_type || session.user.user_metadata?.josdor_account_type || ''));
+    setAccountType(String(profile?.account_type || session.user.user_metadata?.josdor_account_type || session.user.user_metadata?.account_type || ''));
     setIsSuperAdmin(!!superAdmin);
     if (superAdmin) {
       setFarmId(null);
@@ -717,7 +717,7 @@ function AuthScreen({ appUpdate, dismissed, onDismiss, onUpdate, downloading, pr
     setBusy(true);
     try {
       const result = register
-        ? await supabase.auth.signUp({ email: email.trim(), password, options: { data: { account_type: 'employer', full_name: email.trim().split('@')[0] } } })
+        ? await supabase.auth.signUp({ email: email.trim(), password, options: { data: { account_type: 'employer', josdor_account_type: 'employer', full_name: email.trim().split('@')[0] } } })
         : await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (result.error) return Alert.alert(register ? 'Registration failed' : 'Sign in failed', result.error.message);
       if (register && !result.data.session) Alert.alert('Confirm your email', 'Check your inbox, confirm your account, then sign in.');
