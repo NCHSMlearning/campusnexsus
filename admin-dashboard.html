@@ -2039,7 +2039,8 @@ async function sendReply() {
     if (!replyInput) return;
     
     const activeChat=allChats.find(c=>c.chat_id===currentChatId);
-    if(activeChat?.status==='closed'){alert('This conversation is closed.');return;}
+    if(!activeChat)return;
+    if(activeChat.status==='closed'){alert('This conversation is closed.');return;}
     const message = replyInput.value.trim();
     if (!message || !currentChatId) return;
 
@@ -2068,10 +2069,10 @@ async function sendReply() {
         if (historyEl) {
             const div = document.createElement('div');
             div.className = 'msg agent';
-            div.innerHTML = `
-                ${message}
-                <span class="time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-            `;
+            const messageText=document.createElement('span');messageText.textContent=message;
+            const timeText=document.createElement('span');timeText.className='time';
+            timeText.textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+            div.append(messageText,timeText);
             historyEl.appendChild(div);
             historyEl.scrollTop = historyEl.scrollHeight;
         }
