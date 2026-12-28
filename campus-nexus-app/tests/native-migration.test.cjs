@@ -109,3 +109,16 @@ test('native student workspace integrates native LMS and examination destination
   assert.match(exams, /from\('exam_attempts'\)/);
   assert.match(exams, /check_institution_portal_login/);
 });
+
+
+test('native app starts with institution verification and portal selection before sign-in', () => {
+  const app = fs.readFileSync(path.join(nativeRoot, 'App.tsx'), 'utf8');
+  const chooser = fs.readFileSync(path.join(nativeRoot, 'src', 'screens', 'NativePortalSelectionScreen.tsx'), 'utf8');
+  assert.match(app, /InstitutionGateScreen/);
+  assert.match(app, /NativePortalSelectionScreen/);
+  assert.match(app, /NativeLoginScreen/);
+  assert.match(chooser, /LMS Login/);
+  assert.match(chooser, /Examination Login/);
+  assert.match(chooser, /Nurse IQ/);
+  assert.match(chooser, /check_institution_portal_login/);
+});
