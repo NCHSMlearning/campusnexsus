@@ -26,7 +26,7 @@ export default function NativeAssignmentScreen({user,institution,assignment,exis
  useEffect(()=>{let active=true;(async()=>{setLoading(true);setError('');try{
   const [{data,error},{data:ownSubmission,error:submissionError}]=await Promise.all([
    supabase.rpc('get_online_assignment_questions',{p_assignment_id:assignment.id}),
-   supabase.from('online_submissions').select('*').eq('assignment_id',assignment.id).eq('student_id',user.id).eq('institution_id',institution.institution_id).order('attempt_number',{ascending:false}).limit(1).maybeSingle()
+   supabase.from('online_submissions').select('*').eq('assignment_id',assignment.id).eq('student_id',user.id).eq('institution_id',institution.institution_id).order('attempt_number',{ascending:false}).order('submitted_at',{ascending:false}).limit(1).maybeSingle()
   ]);
   if(error)throw error;
   if(submissionError)throw submissionError;
