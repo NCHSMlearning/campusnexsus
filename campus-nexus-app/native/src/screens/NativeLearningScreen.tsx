@@ -57,7 +57,7 @@ export default function NativeLearningScreen({user,profile,institution}:Props){
   const approved=unitRows.filter(u=>['approved','completed'].includes(norm(u.status)));
   setUnits(approved);
   const resourceRows=(results[1].data||[]) as any[];
-  const studentYear=String(profile.year_of_study||profile.current_year_of_study||profile.current_year||profile.year||'').trim();
+  const studentYear=String(profile.year_of_study||'').trim();
   const studentYearNumber=Number((studentYear.match(/\d+/)||[])[0]||'')||null;
   const currentPeriod=block;
   const periodNumber=(v:unknown)=>{const m=String(v??'').match(/(\d+)/);return m?Number(m[1]):null;};
