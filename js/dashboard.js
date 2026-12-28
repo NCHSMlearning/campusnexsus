@@ -2345,63 +2345,56 @@ class DashboardModule {
     async loadLeaderboardData(period = 'all') {
         const container = this.elements?.dashboardLeaderboard || document.querySelector('.nchsm-leaderboard');
         if (!container) return;
+
         const normalizedPeriod = String(period || 'all').toLowerCase().replace(/[^a-z]/g, '');
         const isAllTime = ['all', 'alltime', 'lifetime'].includes(normalizedPeriod);
         container.querySelectorAll('.leader-row:not(.leader-head), .leaderboard-message').forEach(row => row.remove());
 
         if (!this.sb) {
-            container.insertAdjacentHTML('beforeend', '<div class="leader-row"><span>—</span><strong>Leaderboard connection unavailable</strong><b>—</b></div>');
+            container.insertAdjacentHTML('beforeend', '<div class="leaderboard-message">Leaderboard connection unavailable.</div>');
             return;
         }
         if (!isAllTime) {
             const label = normalizedPeriod.includes('week') ? 'Weekly' : (normalizedPeriod.includes('month') ? 'Monthly' : 'Selected-period');
             const message = document.createElement('div');
             message.className = 'leaderboard-message';
-            message.style.cssText = 'padding:14px;text-align:center;color:#64748b;font-size:12px;line-height:1.5;';
-            message.textContent = label + ' rankings require dated point history. The current profile source stores lifetime totals only, so no misleading period ranking is shown.';
+            message.textContent = label + ' rankings require dated point history. Lifetime totals are not substituted.';
             container.appendChild(message);
             return;
         }
 
+        const loading = document.createElement('div');
+        loading.className = 'leaderboard-message';
+        loading.setAttribute('role', 'status');
+        loading.textContent = 'Loading institution leaderboard…';
+        container.appendChild(loading);
+
         try {
-            const { data: profiles, error } = await this.sb
-                .from('consolidated_user_profiles_table')
-                .select('user_id, full_name, gamification_points, nurseiq_points, login_count, role')
-                .eq('role', 'student')
-                .eq('institution_id', this.userProfile?.institution_id)
-                .order('user_id', { ascending: true });
+            // Students must not read the full profile table to build a leaderboard.
+            // The tenant-scoped RPC returns only rank, display name and point total.
+            const { data, error } = await this.sb.rpc('get_student_leaderboard');
             if (error) throw error;
+            loading.remove();
 
-            // Calculate points from their source components instead of trusting
-            // total_points, which legacy clients may overwrite with partial totals.
-            const rankedUsers = (profiles || []).map(profile => ({
-                ...profile,
-                total_points:
-                    (Number(profile.gamification_points) || 0) +
-                    (Number(profile.nurseiq_points) || 0) +
-                    ((Number(profile.login_count) || 0) * 10)
-            })).sort((a, b) =>
-                b.total_points - a.total_points ||
-                String(a.user_id).localeCompare(String(b.user_id))
-            );
-            const users = rankedUsers.slice(0, 10);
-
-            if (!rankedUsers.length) {
-                container.insertAdjacentHTML('beforeend', '<div class="leader-row"><span>—</span><strong>No students found</strong><b>—</b></div>');
+            const rows = Array.isArray(data) ? data : [];
+            if (!rows.length) {
+                const message = document.createElement('div');
+                message.className = 'leaderboard-message';
+                message.textContent = 'No student leaderboard data is available for this institution yet.';
+                container.appendChild(message);
                 return;
             }
 
-            const currentUser = rankedUsers.find(user => String(user.user_id) === String(this.userId)) || null;
-            const currentRank = currentUser
-                ? rankedUsers.filter(user => user.total_points > currentUser.total_points).length + 1
-                : null;
-
-            const renderRow = (user, rank, isCurrent = false) => {
+            rows.forEach((user, index) => {
+                const rank = Number(user.rank) || index + 1;
+                const isCurrent = user.is_current_user === true;
                 const row = document.createElement('div');
                 row.className = 'leader-row' + (isCurrent ? ' leader-current' : '');
+
                 const rankEl = document.createElement('b');
-                rankEl.className = 'rank rank-' + Math.min(Number(rank) || 0, 3);
-                rankEl.textContent = String(rank || '—');
+                rankEl.className = 'rank rank-' + Math.min(rank, 3);
+                rankEl.textContent = String(rank);
+
                 const nameEl = document.createElement('strong');
                 nameEl.textContent = user.full_name || 'Student';
                 if (isCurrent) {
@@ -2410,36 +2403,29 @@ class DashboardModule {
                     you.textContent = ' You';
                     nameEl.appendChild(you);
                 }
+
                 const pointsEl = document.createElement('b');
                 pointsEl.textContent = (Number(user.total_points) || 0).toLocaleString() + ' pts';
                 pointsEl.title = 'All-time accumulated student points';
                 pointsEl.setAttribute('aria-label', (Number(user.total_points) || 0).toLocaleString() + ' all-time points');
                 row.append(rankEl, nameEl, pointsEl);
                 container.appendChild(row);
-            };
 
-            let previousPoints = null;
-            let previousRank = 0;
-            users.forEach((user, index) => {
-                const points = Number(user.total_points) || 0;
-                const rank = index > 0 && points === previousPoints ? previousRank : index + 1;
-                previousPoints = points;
-                previousRank = rank;
-                renderRow(user, rank, String(user.user_id) === String(this.userId));
                 this.metrics.leaderboard = this.metrics.leaderboard || [];
-                this.metrics.leaderboard[index] = { rank, userId: user.user_id, name: user.full_name || 'Student', points };
+                this.metrics.leaderboard[index] = {
+                    rank,
+                    name: user.full_name || 'Student',
+                    points: Number(user.total_points) || 0,
+                    isCurrent
+                };
             });
-
-            if (currentUser && !users.some(user => String(user.user_id) === String(this.userId))) {
-                const divider = document.createElement('div');
-                divider.style.cssText = 'padding:8px 12px;color:#64748b;font-size:11px;text-align:center;border-top:1px solid #e5e7eb;';
-                divider.textContent = 'Your position';
-                container.appendChild(divider);
-                renderRow(currentUser, currentRank, true);
-            }
         } catch (error) {
-            console.error('Leaderboard error:', error);
-            container.insertAdjacentHTML('beforeend', '<div class="leader-row"><span>—</span><strong>Unable to load leaderboard</strong><b>—</b></div>');
+            console.error('[Student Dashboard] Leaderboard RPC failed:', error);
+            loading.remove();
+            const message = document.createElement('div');
+            message.className = 'leaderboard-message';
+            message.textContent = 'Leaderboard is temporarily unavailable. Please refresh and try again.';
+            container.appendChild(message);
         }
     }
 
