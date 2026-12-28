@@ -1,9 +1,10 @@
-// supabase/functions/payhero/index.ts - COMPLETE FIXED EDGE FUNCTION
-// ✅ Handles PayHero webhook format correctly
-// ✅ Does NOT overwrite reference_number
-// ✅ Handles success/failure/cancellation properly
-// ✅ Multiple search methods for finding payments
-// ✅ No email sending (handled by frontend)
+// M-Pesa payments through PayHero.
+//
+// Who may do what:
+//  - stk_push, status: a signed-in person, and only for payments the database lets them see.
+//  - webhook: only a caller holding the signature for that one payment. PayHero does not sign its
+//    callbacks, so each payment is sent out with its own signed callback address.
+// Balances change only through complete_finance_payment_from_payhero.
 
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -29,10 +30,6 @@ const PAYHERO_CONFIG = {
     lipwaLink: Deno.env.get('PAYHERO_LIPWA_LINK') || 'https://lipwa.link/11408',
 };
 
-console.log('🔧 PayHero Config loaded:');
-console.log('  Channel ID:', PAYHERO_CONFIG.channelId);
-console.log('  Account ID:', PAYHERO_CONFIG.accountId);
-
 // ============================================================
 //  CREATE SUPABASE CLIENT
 // ============================================================
@@ -40,6 +37,48 @@ const supabaseClient = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 );
+
+const reply = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+
+// ============================================================
+//  ACCESS
+// ============================================================
+/** The payment, read with the caller's own rights: null when they are not signed in or may not see it. */
+async function visiblePayment(req: Request, column: 'id' | 'checkout_request_id', value: unknown) {
+    const authorization = req.headers.get('authorization') || '';
+    if (!/^Bearer \S+$/i.test(authorization) || !value) return null;
+    const caller = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '',
+        { global: { headers: { Authorization: authorization } }, auth: { persistSession: false, autoRefreshToken: false } }
+    );
+    const { data, error } = await caller.from('finance_payments')
+        .select('id, amount, status, reference_number, receipt_number, checkout_request_id, updated_at, notes')
+        .eq(column, String(value)).maybeSingle();
+    if (error) console.warn('Payment is not visible to the caller:', error.code);
+    return data ?? null;
+}
+
+const encoder = new TextEncoder();
+const signingKey = () => {
+    const secret = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!secret) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured');
+    return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+};
+const signedText = (paymentId: string) => encoder.encode('payhero-callback:' + paymentId);
+
+async function callbackSignature(paymentId: string): Promise<string> {
+    const signature = await crypto.subtle.sign('HMAC', await signingKey(), signedText(paymentId));
+    return Array.from(new Uint8Array(signature), b => b.toString(16).padStart(2, '0')).join('');
+}
+/** The payment id in a correctly signed callback address, otherwise null. */
+async function signedPaymentId(pathname: string): Promise<string | null> {
+    const match = pathname.match(/\/webhook\/([0-9a-f-]{36})\/([0-9a-f]{64})\/?$/);
+    if (!match) return null;
+    const signature = new Uint8Array(match[2].match(/../g)!.map(pair => parseInt(pair, 16)));
+    return await crypto.subtle.verify('HMAC', await signingKey(), signature, signedText(match[1])) ? match[1] : null;
+}
 
 // ============================================================
 //  MAIN HANDLER
@@ -53,7 +92,12 @@ serve(async (req) => {
         const url = new URL(req.url);
 
         if (url.pathname.includes('/webhook')) {
-            return await handleWebhook(req);
+            const paymentId = await signedPaymentId(url.pathname);
+            if (!paymentId) {
+                console.warn('Rejected an unsigned PayHero callback');
+                return reply({ success: false, error: 'Callback is not authorised' }, 403);
+            }
+            return await handleWebhook(req, paymentId);
         }
 
         let body;
@@ -66,35 +110,14 @@ serve(async (req) => {
             );
         }
 
-        console.log('📥 Action:', body.action);
-
         const { action } = body;
 
-        if (action === 'ping') {
-            return new Response(
-                JSON.stringify({
-                    success: true,
-                    message: 'pong 🏓',
-                    channelId: PAYHERO_CONFIG.channelId
-                }),
-                { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            );
-        }
-
-        if (action === 'create_payment') {
-            return await handleCreatePayment(body);
-        }
-
         if (action === 'stk_push') {
-            return await handleSTKPush(body);
+            return await handleSTKPush(req, body);
         }
 
         if (action === 'status') {
-            return await handleStatus(body);
-        }
-
-        if (action === 'update_account') {
-            return await handleUpdateAccount(body);
+            return await handleStatus(req, body);
         }
 
         return new Response(
@@ -105,92 +128,70 @@ serve(async (req) => {
     } catch (error) {
         console.error('❌ Error:', error);
         return new Response(
-            JSON.stringify({ success: false, error: error.message }),
+            JSON.stringify({ success: false, error: error instanceof Error ? error.message : String(error) }),
             { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
     }
 });
 
 // ============================================================
-//  HANDLE CREATE PAYMENT
-// ============================================================
-async function handleCreatePayment(body: any) {
-    const { payment_data } = body;
-    
-    try {
-        const { data, error } = await supabaseClient
-            .from('finance_payments')
-            .insert([payment_data])
-            .select()
-            .single();
-        
-        if (error) throw error;
-        
-        console.log('✅ Payment created:', data.id);
-        console.log('📋 Reference:', data.reference_number);
-        
-        return new Response(
-            JSON.stringify({ success: true, payment: data }),
-            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-    } catch (error) {
-        return new Response(
-            JSON.stringify({ success: false, error: error.message }),
-            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-    }
-}
-
-// ============================================================
 //  HANDLE STK PUSH - FIXED (Uses correct CheckoutRequestID)
 // ============================================================
-async function handleSTKPush(body: any) {
+async function handleSTKPush(req: Request, body: any) {
     const { phone, amount, order_id, payment_id, customer_name } = body;
 
-    if (!phone || !amount || !payment_id) {
+    if (!phone || amount === undefined || amount === null || !payment_id) {
         return new Response(
             JSON.stringify({ success: false, error: 'Phone, amount, and payment_id required' }),
             { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
     }
 
-    let formattedPhone = phone.replace(/\s/g, '');
-    if (formattedPhone.startsWith('0')) {
-        formattedPhone = '254' + formattedPhone.substring(1);
-    } else if (formattedPhone.startsWith('7')) {
-        formattedPhone = '254' + formattedPhone;
-    }
-
-    console.log(`📱 STK Push to ${formattedPhone} for KES ${amount}`);
-    console.log(`📦 Payment ID: ${payment_id}`);
-
-    const { data: payment, error: checkError } = await supabaseClient
-        .from('finance_payments')
-        .select('id, status, reference_number')
-        .eq('id', payment_id)
-        .single();
-
-    if (checkError || !payment) {
-        console.error('❌ Payment not found:', checkError);
+    const requestedAmount = Number(amount);
+    if (!Number.isSafeInteger(requestedAmount) || requestedAmount <= 0) {
         return new Response(
-            JSON.stringify({ success: false, error: 'Payment not found' }),
-            { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            JSON.stringify({ success: false, error: 'Enter a valid whole-number KES amount greater than zero.' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
     }
 
-    console.log('✅ Payment verified:', payment.id);
-    console.log('📋 Original reference:', payment.reference_number);
+    let formattedPhone = String(phone).replace(/[\s+()-]/g, '');
+    if (formattedPhone.startsWith('0')) formattedPhone = '254' + formattedPhone.substring(1);
+    else if (formattedPhone.startsWith('7') || formattedPhone.startsWith('1')) formattedPhone = '254' + formattedPhone;
+    if (!/^254[17]\d{8}$/.test(formattedPhone)) {
+        return new Response(
+            JSON.stringify({ success: false, error: 'Enter a valid Kenyan M-Pesa number, e.g. 0712345678.' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+    }
+
+    const payment = await visiblePayment(req, 'id', payment_id);
+    if (!payment) return reply({ success: false, error: 'Payment not found. Please sign in again.' }, 404);
+
+    if (Math.abs(Number(payment.amount) - requestedAmount) > 0.001) {
+        return new Response(
+            JSON.stringify({ success: false, error: 'Payment amount changed. Refresh your finance page and try again.' }),
+            { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+    }
+    if (['completed', 'success', 'successful', 'paid'].includes(String(payment.status || '').toLowerCase())) {
+        return reply({ success: false, error: 'This payment has already been completed.' }, 409);
+    }
+    // One prompt per record: a failed or already prompted record can no longer be completed safely.
+    if (String(payment.status || '').toLowerCase() !== 'pending' || payment.checkout_request_id) {
+        return reply({ success: false, error: 'This payment request was already used. Start a new payment.' }, 409);
+    }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     if (!supabaseUrl) throw new Error('SUPABASE_URL is not configured');
     if (!PAYHERO_CONFIG.basicAuth) throw new Error('PAYHERO_BASIC_AUTH secret is not configured');
-    const callbackUrl = `${supabaseUrl}/functions/v1/payhero/webhook`;
-    console.log('📤 Callback URL:', callbackUrl);
+    // This address is a secret of PayHero and this function: never log it or return it to the caller.
+    const callbackUrl = `${supabaseUrl}/functions/v1/payhero/webhook/${payment.id}/${await callbackSignature(payment.id)}`;
 
     const externalRef = payment.reference_number || order_id || 'STU-' + Date.now();
 
     const payload = {
-        amount: Math.round(amount),
+        amount: requestedAmount,
         phone_number: formattedPhone,
         channel_id: PAYHERO_CONFIG.channelId,
         provider: 'm-pesa',
@@ -199,29 +200,38 @@ async function handleSTKPush(body: any) {
         callback_url: callbackUrl
     };
 
-    console.log('📤 Sending to PayHero with reference:', externalRef);
-    console.log('📤 Payload:', JSON.stringify(payload, null, 2));
+    let response: Response;
+    try {
+        response = await fetch(`${PAYHERO_CONFIG.apiUrl}/payments`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': PAYHERO_CONFIG.basicAuth,
+            },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(25000),
+        });
+    } catch (networkError) {
+        const message = networkError instanceof Error ? networkError.message : 'Gateway request timed out';
+        console.error('PayHero request outcome is uncertain; keeping payment pending:', message);
+        await supabaseClient.from('finance_payments')
+            .update({ notes: 'STK request outcome uncertain. Check payment status before retrying: ' + message, updated_at: new Date().toISOString() })
+            .eq('id', payment.id)
+            .neq('status', 'completed');
+        return new Response(
+            JSON.stringify({ success: false, status: 'pending', retry_safe: false, message: 'We could not confirm the gateway response. Check payment status before starting another request.' }),
+            { status: 202, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+    }
 
-    const response = await fetch(`${PAYHERO_CONFIG.apiUrl}/payments`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': PAYHERO_CONFIG.basicAuth,
-        },
-        body: JSON.stringify(payload),
-    });
-
-    const result = await response.json();
-    console.log('📥 PayHero Response:', JSON.stringify(result, null, 2));
+    const result = await response.json().catch(() => ({}));
+    console.log('PayHero answered', { paymentId: payment.id, http: response.status, accepted: result.success === true });
 
     if (response.ok && result.success === true) {
         // ✅ Use CheckoutRequestID explicitly
         const checkoutRequestId = result.CheckoutRequestID || result.checkout_request_id || result.reference;
         const merchantRequestId = result.MerchantRequestID || result.merchant_request_id || null;
         
-        console.log('📱 CheckoutRequestID:', checkoutRequestId);
-        console.log('📱 MerchantRequestID:', merchantRequestId);
-
         // ✅ Update payment with checkout_request_id
         const { data: updated, error: updateError } = await supabaseClient
             .from('finance_payments')
@@ -230,7 +240,7 @@ async function handleSTKPush(body: any) {
                 merchant_request_id: merchantRequestId,
                 updated_at: new Date().toISOString()
             })
-            .eq('id', payment_id)
+            .eq('id', payment.id)
             .select()
             .single();
 
@@ -248,8 +258,7 @@ async function handleSTKPush(body: any) {
                 checkout_request_id: checkoutRequestId,
                 merchant_request_id: merchantRequestId,
                 reference_number: payment.reference_number,
-                message: '✅ STK Push sent! Check your phone 📱',
-                callback_url: callbackUrl
+                message: '✅ STK Push sent! Check your phone 📱'
             }),
             { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
@@ -261,7 +270,7 @@ async function handleSTKPush(body: any) {
                 notes: `STK Push failed: ${result.message || 'Unknown error'}`,
                 updated_at: new Date().toISOString()
             })
-            .eq('id', payment_id);
+            .eq('id', payment.id);
 
         return new Response(
             JSON.stringify({
@@ -277,80 +286,24 @@ async function handleSTKPush(body: any) {
 // ============================================================
 //  HANDLE STATUS CHECK
 // ============================================================
-async function handleStatus(body: any) {
-    const { transaction_id } = body;
-
-    if (!transaction_id) {
-        return new Response(
-            JSON.stringify({ success: false, message: 'Transaction ID required' }),
-            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-    }
-
-    console.log(`🔍 Checking status for: ${transaction_id}`);
-
-    // ✅ Check by checkout_request_id
-    const { data: payment, error } = await supabaseClient
-        .from('finance_payments')
-        .select('status, receipt_number, checkout_request_id, reference_number, updated_at, notes')
-        .eq('checkout_request_id', transaction_id)
-        .maybeSingle();
-
-    if (error) {
-        console.error('❌ DB Error:', error);
-    }
-
-    if (payment) {
-        console.log('📊 Status:', payment.status);
-        return new Response(
-            JSON.stringify({
-                success: true,
-                status: payment.status,
-                receipt_number: payment.receipt_number,
-                reference_number: payment.reference_number,
-                updated_at: payment.updated_at,
-                notes: payment.notes
-            }),
-            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-    }
-
-    // ✅ If not found by checkout_request_id, try reference_number
-    const { data: byRef } = await supabaseClient
-        .from('finance_payments')
-        .select('status, receipt_number, checkout_request_id, reference_number, updated_at, notes')
-        .eq('reference_number', transaction_id)
-        .maybeSingle();
-
-    if (byRef) {
-        console.log('📊 Found by reference_number:', byRef.status);
-        return new Response(
-            JSON.stringify({
-                success: true,
-                status: byRef.status,
-                receipt_number: byRef.receipt_number,
-                reference_number: byRef.reference_number,
-                updated_at: byRef.updated_at,
-                notes: byRef.notes
-            }),
-            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-    }
-
-    return new Response(
-        JSON.stringify({
-            success: false,
-            status: 'pending',
-            message: 'Transaction not found'
-        }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+async function handleStatus(req: Request, body: any) {
+    if (!body.transaction_id) return reply({ success: false, message: 'Transaction ID required' }, 400);
+    const payment = await visiblePayment(req, 'checkout_request_id', body.transaction_id);
+    if (!payment) return reply({ success: false, status: 'pending', message: 'Transaction not found' });
+    return reply({
+        success: true,
+        status: payment.status,
+        receipt_number: payment.receipt_number,
+        reference_number: payment.reference_number,
+        updated_at: payment.updated_at,
+        notes: payment.notes
+    });
 }
 
 // ============================================================
 //  HANDLE WEBHOOK - COMPLETE FIXED FOR PAYHERO FORMAT
 // ============================================================
-async function handleWebhook(req: Request) {
+async function handleWebhook(req: Request, paymentId: string) {
   try {
     const rawBody = await req.text();
     let body: any;
@@ -378,28 +331,15 @@ async function handleWebhook(req: Request) {
       return new Response(JSON.stringify({success:false,error:"Callback has no transaction identifier"}), {status:400,headers:{...corsHeaders,"Content-Type":"application/json"}});
     }
 
-    let payment: any = null;
-    if (checkoutId) {
-      const result = await supabaseClient.from("finance_payments").select("*")
-        .eq("checkout_request_id", String(checkoutId)).maybeSingle();
-      if (result.error) throw result.error;
-      payment = result.data;
-    }
-    if (!payment && merchantId) {
-      const result = await supabaseClient.from("finance_payments").select("*")
-        .eq("merchant_request_id", String(merchantId)).maybeSingle();
-      if (result.error) throw result.error;
-      payment = result.data;
-    }
-    if (!payment && externalRef) {
-      const result = await supabaseClient.from("finance_payments").select("*")
-        .eq("reference_number", String(externalRef)).maybeSingle();
-      if (result.error) throw result.error;
-      payment = result.data;
-    }
-    if (!payment) {
-      console.warn("PayHero callback did not match a pending finance payment", {checkoutId, merchantId, externalRef});
-      return new Response(JSON.stringify({success:false,error:"No matching payment record"}), {status:404,headers:{...corsHeaders,"Content-Type":"application/json"}});
+    const { data: payment, error: lookupError } = await supabaseClient.from("finance_payments").select("*").eq("id", paymentId).maybeSingle();
+    if (lookupError) throw lookupError;
+    if (!payment) return reply({ success: false, error: "No matching payment record" }, 404);
+    // The signature names the payment; a reference that contradicts it is refused.
+    const differs = (sent: unknown, saved: unknown) => Boolean(sent && saved) && String(sent) !== String(saved);
+    if (differs(checkoutId, payment.checkout_request_id)) console.warn("PayHero callback has another transaction id", { paymentId });
+    if (differs(response.ExternalReference, payment.reference_number)) {
+      console.error("PayHero callback details do not match its payment", { paymentId });
+      return reply({ success: false, error: "Callback does not match the payment record" }, 409);
     }
 
     if (callbackAmount !== null && (!Number.isFinite(callbackAmount) || Math.abs(callbackAmount - Number(payment.amount)) > 0.01)) {
@@ -407,8 +347,9 @@ async function handleWebhook(req: Request) {
       return new Response(JSON.stringify({success:false,error:"Gateway amount does not match the payment record"}), {status:409,headers:{...corsHeaders,"Content-Type":"application/json"}});
     }
 
-    const isFailed = (resultCode !== null && Number.isFinite(resultCode) && resultCode !== 0) ||
-      ["failed","cancelled","canceled","rejected","declined"].includes(statusText);
+    const transientFailure = /timeout|timed out|no response|cannot be reached|temporar|try again/i.test(resultDesc);
+    const isFailed = !transientFailure && ((resultCode !== null && Number.isFinite(resultCode) && resultCode !== 0) ||
+      ["failed","cancelled","canceled","rejected","declined"].includes(statusText));
     const isSuccessful = resultCode === 0 ||
       ["success","successful","completed","paid"].includes(statusText) ||
       (Boolean(receiptNumber) && callbackAmount !== null && Number.isFinite(callbackAmount));
@@ -424,7 +365,12 @@ async function handleWebhook(req: Request) {
     }
 
     if (!isSuccessful) {
-      return new Response(JSON.stringify({success:true,status:"pending",message:"Waiting for a verified successful PayHero result"}), {status:200,headers:{...corsHeaders,"Content-Type":"application/json"}});
+      if (transientFailure && !["completed","success","successful","paid"].includes(String(payment.status).toLowerCase())) {
+        await supabaseClient.from("finance_payments")
+          .update({notes:"PayHero has not confirmed the STK response yet: "+(resultDesc || "Awaiting customer response"),updated_at:new Date().toISOString()})
+          .eq("id",payment.id).neq("status","completed");
+      }
+      return new Response(JSON.stringify({success:true,status:"pending",message:transientFailure ? "Waiting for customer or gateway response; payment remains pending." : "Waiting for a verified successful PayHero result"}), {status:200,headers:{...corsHeaders,"Content-Type":"application/json"}});
     }
 
     const {data: completion, error: completionError} = await supabaseClient.rpc(
@@ -475,6 +421,7 @@ async function handleWebhook(req: Request) {
         const safeColor = (value:string,fallback:string) => /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
         const primary = safeColor(primaryRaw,"#103b5c");
         const secondary = safeColor(secondaryRaw,"#174d70");
+        const primaryText = (() => { const h=primary.replace("#",""); const c=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4)); return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]>0.30 ? "#35152f" : primary; })();
         const logoUrl = /^https:\/\//i.test(String(institutionBrand.logo_url || "")) ? String(institutionBrand.logo_url) : "";
         const institutionAddress = [institutionBrand.physical_address,institutionBrand.postal_address,institutionBrand.county,institutionBrand.country].filter(Boolean).join(" · ");
         const institutionContact = [institutionBrand.contact_phone,institutionBrand.contact_email || institutionBrand.admin_email,institutionBrand.website_url].filter(Boolean).join(" | ");
@@ -482,25 +429,25 @@ async function handleWebhook(req: Request) {
           ? `<img src="${esc(logoUrl)}" alt="${esc(institutionName)} logo" style="width:68px;height:68px;object-fit:contain;vertical-align:middle;margin-right:14px">`
           : "";
         const htmlContent = `
-          <div style="margin:0;padding:28px 12px;background:#f4f3f8;font-family:Arial,Helvetica,sans-serif;color:#241b32">
-            <div style="max-width:620px;margin:0 auto;background:#fff;border:1px solid #e8e2ee;border-radius:14px;overflow:hidden">
+          <div style="margin:0;padding:28px 12px;background:#f4f3f8;background-image:linear-gradient(#f4f3f8,#f4f3f8);font-family:Arial,Helvetica,sans-serif;color:#241b32">
+            <div style="max-width:620px;margin:0 auto;background:#fff;background-image:linear-gradient(#fff,#fff);border:1px solid #e8e2ee;border-radius:14px;overflow:hidden">
               <div style="height:7px;background:linear-gradient(90deg,${primary},#c69a32,#e4c879,${primary})"></div>
               <div style="padding:22px 26px;text-align:center;border-bottom:1px solid #eee9f1">
-                <div>${logoMarkup}<span style="display:inline-block;vertical-align:middle;text-align:left"><strong style="font-size:21px;color:${primary}">${esc(institutionName)}</strong><br><small style="font-size:10px;color:#697789;letter-spacing:1px">${esc(institutionBrand.school_code || institutionBrand.short_code || "INSTITUTION")}</small></span></div>
-                <p style="margin:12px 0 0;padding:9px;border:1px solid #c69a32;background:#fbf7eb;color:#805f18;font-size:12px;font-weight:bold;letter-spacing:1.5px">OFFICIAL FINANCE PAYMENT RECEIPT</p>
+                <div>${logoMarkup}<span style="display:inline-block;vertical-align:middle;text-align:left"><strong style="font-size:21px;color:${primaryText}">${esc(institutionName)}</strong><br><small style="font-size:10px;color:#697789;letter-spacing:1px">${esc(institutionBrand.school_code || institutionBrand.short_code || "INSTITUTION")}</small></span></div>
+                <p style="margin:12px 0 0;padding:9px;border:1px solid #c69a32;background:#fbf7eb;background-image:linear-gradient(#fbf7eb,#fbf7eb);color:#805f18;font-size:12px;font-weight:bold;letter-spacing:1.5px">OFFICIAL FINANCE PAYMENT RECEIPT</p>
                 <p style="font-size:11px;color:#697789">${esc(institutionAddress)}</p>
               </div>
               <div style="padding:24px 26px">
-                <p>Hello <strong>${esc(studentName)}</strong>,</p>
-                <p>Your payment has been verified and posted to your student finance account.</p>
+                <p style="margin:0 0 14px;color:#241b32;font-size:15px;line-height:1.6">Hello <strong style="color:#241b32">${esc(studentName)}</strong>,</p>
+                <p style="margin:0 0 18px;color:#3f4652;font-size:14px;line-height:1.7">Your payment has been verified and posted to your student finance account.</p>
                 <div style="margin:20px 0;padding:20px;background:linear-gradient(135deg,#fffdf7,#f8f0dc);border:1px solid #d8bd7d;text-align:center">
                   <div style="font-size:11px;color:#82631e;letter-spacing:1.5px">AMOUNT RECEIVED</div>
-                  <div style="font-size:30px;font-weight:bold;color:${primary};margin:8px 0">KES ${Number(completedPayment.amount || payment.amount).toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+                  <div style="font-size:30px;font-weight:bold;color:${primaryText};margin:8px 0">KES ${Number(completedPayment.amount || payment.amount).toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
                   <div style="font-size:11px;color:#796d55">KENYA SHILLINGS</div>
                 </div>
-                <table style="width:100%;border-collapse:collapse;font-size:13px">
-                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Official receipt number</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right;font-weight:bold">${esc(receipt)}</td></tr>
-                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Student</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right">${esc(studentName)}</td></tr>
+                <table role="presentation" style="width:100%;border-collapse:collapse;font-size:13px;color:#241b32">
+                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Official receipt number</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right;font-weight:bold;color:#241b32">${esc(receipt)}</td></tr>
+                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Student</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right;color:#241b32">${esc(studentName)}</td></tr>
                   <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Programme</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right">${esc(payment.program || "—")}</td></tr>
                   <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Fee period</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right">${esc(payment.period || "—")}</td></tr>
                   <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Payment method</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right">${esc(payment.payment_method || "M-Pesa")}</td></tr>
@@ -508,10 +455,10 @@ async function handleWebhook(req: Request) {
                   <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Date received</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right">${esc(date)}</td></tr>
                   <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Posting status</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right;color:#17643a;font-weight:bold">VERIFIED · COMPLETED</td></tr>
                 </table>
-                <p style="margin-top:20px;padding:12px;background:#faf9f5;border-left:3px solid #c69a32;font-size:11px;line-height:1.6;color:#716447">This receipt confirms that the payment has been verified and recorded in the institution's student finance ledger. Retain it for your records.</p>
+                <p style="margin-top:20px;padding:12px;background:#faf9f5;background-image:linear-gradient(#faf9f5,#faf9f5);border-left:3px solid #c69a32;font-size:11px;line-height:1.6;color:#716447">This receipt confirms that the payment has been verified and recorded in the institution's student finance ledger. Retain it for your records.</p>
               </div>
-              <div style="padding:18px 26px;background:#f8f5fa;border-top:1px solid #eee9f1;text-align:center">
-                <strong style="color:${primary}">${esc(institutionName)} · Finance Office</strong>
+              <div style="padding:18px 26px;background:#f8f5fa;background-image:linear-gradient(#f8f5fa,#f8f5fa);border-top:1px solid #eee9f1;text-align:center">
+                <strong style="color:${primaryText}">${esc(institutionName)} · Finance Office</strong>
                 <p style="font-size:11px;color:#697789">${esc(institutionContact)}</p>
                 <small style="font-size:9px;color:#805f18;letter-spacing:1px">OFFICIAL INSTITUTIONAL FINANCIAL RECORD</small>
               </div>
@@ -556,171 +503,4 @@ async function handleWebhook(req: Request) {
     console.error("PayHero webhook processing error:",error);
     return new Response(JSON.stringify({success:false,error:error instanceof Error ? error.message : "Webhook processing failed"}), {status:500,headers:{...corsHeaders,"Content-Type":"application/json"}});
   }
-}
-
-// ============================================================
-//  UPDATE STUDENT ACCOUNT
-// ============================================================
-async function updateStudentAccount(payment: any) {
-    try {
-        // Never perform a student-account lookup without the payment's institution.
-        if (!payment?.institution_id || !payment?.student_id) {
-            throw new Error('Payment is missing its institution or student identity; account was not changed.');
-        }
-
-        const { data: account, error: accountError } = await supabaseClient
-            .from('finance_student_accounts')
-            .select('id, institution_id, student_id, balance, outstanding, total_paid, total_fees_due, total_due')
-            .eq('institution_id', payment.institution_id)
-            .eq('student_id', payment.student_id)
-            .maybeSingle();
-
-        if (accountError) throw accountError;
-        if (!account) {
-            console.warn('No matching finance account in payment institution:', payment.institution_id);
-            return;
-        }
-
-        const paymentAmount = Number(payment.amount);
-        if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
-            throw new Error('Payment amount is invalid; account was not changed.');
-        }
-
-        const due = Number(account.total_fees_due || account.total_due || 0);
-        const previousPaid = Number(account.total_paid || 0);
-        const newTotalPaid = previousPaid + paymentAmount;
-        const previousBalance = account.balance !== null && account.balance !== undefined
-            ? Number(account.balance)
-            : Number(account.outstanding ?? Math.max(due - previousPaid, 0));
-        const newBalance = Math.max(previousBalance - paymentAmount, 0);
-
-        const { error: updateError } = await supabaseClient
-            .from('finance_student_accounts')
-            .update({
-                balance: newBalance,
-                outstanding: newBalance,
-                total_paid: newTotalPaid,
-                payment_status: newBalance <= 0 ? 'paid' : newTotalPaid > 0 ? 'partial' : 'outstanding',
-                last_payment_date: new Date().toISOString().split('T')[0],
-                updated_at: new Date().toISOString()
-            })
-            .eq('id', account.id)
-            .eq('institution_id', payment.institution_id);
-
-        if (updateError) throw updateError;
-        console.log('Institution-scoped student account updated:', account.id);
-    } catch (error) {
-        console.error('Institution-scoped account update error:', error);
-    }
-}
-
-// ============================================================
-//  HANDLE UPDATE ACCOUNT
-// ============================================================
-async function handleUpdateAccount(body: any) {
-    const { student_id, student_name, program, amount, period } = body;
-    
-    if (!student_id) {
-        return new Response(
-            JSON.stringify({ success: false, error: 'student_id required' }),
-            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-    }
-    
-    try {
-        const { data: existingAccount, error: checkError } = await supabaseClient
-            .from('finance_student_accounts')
-            .select('*')
-            .eq('student_id', student_id)
-            .maybeSingle();
-        
-        if (checkError && checkError.code !== 'PGRST116') {
-            console.error('❌ Check error:', checkError);
-            return new Response(
-                JSON.stringify({ success: false, error: checkError.message }),
-                { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            );
-        }
-        
-        let result;
-        
-        if (existingAccount) {
-            const currentBalance = parseFloat(existingAccount.balance) || 0;
-            const currentTotalPaid = parseFloat(existingAccount.total_paid) || 0;
-            
-            const newBalance = Math.max(currentBalance - (amount || 0), 0);
-            const newTotalPaid = currentTotalPaid + (amount || 0);
-            
-            const { data, error } = await supabaseClient
-                .from('finance_student_accounts')
-                .update({
-                    balance: newBalance,
-                    total_paid: newTotalPaid,
-                    outstanding: newBalance,
-                    last_payment_date: new Date().toISOString().split('T')[0],
-                    updated_at: new Date().toISOString()
-                })
-                .eq('student_id', student_id)
-                .select()
-                .single();
-            
-            if (error) {
-                console.error('❌ Update error:', error);
-                return new Response(
-                    JSON.stringify({ success: false, error: error.message }),
-                    { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-                );
-            }
-            
-            result = data;
-            console.log('✅ Account updated:', result);
-        } else {
-            const { data, error } = await supabaseClient
-                .from('finance_student_accounts')
-                .insert({
-                    student_id: student_id,
-                    student_name: student_name || 'Student',
-                    program: program || 'KRCHN',
-                    balance: 0,
-                    total_paid: amount || 0,
-                    outstanding: 0,
-                    current_period: period || 'Term 1',
-                    last_payment_date: new Date().toISOString().split('T')[0],
-                    created_at: new Date().toISOString(),
-                    updated_at: new Date().toISOString()
-                })
-                .select()
-                .single();
-            
-            if (error) {
-                console.error('❌ Insert error:', error);
-                return new Response(
-                    JSON.stringify({ success: false, error: error.message }),
-                    { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-                );
-            }
-            
-            result = data;
-            console.log('✅ Account created:', result);
-        }
-        
-        return new Response(
-            JSON.stringify({
-                success: true,
-                account: result,
-                message: 'Account updated successfully'
-            }),
-            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-        
-    } catch (error) {
-        console.error('❌ Update account error:', error);
-        return new Response(
-            JSON.stringify({
-                success: false,
-                error: error.message || 'Failed to update account'
-            }),
-            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-    }
 }
