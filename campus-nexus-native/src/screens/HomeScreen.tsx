@@ -77,6 +77,7 @@ export default function HomeScreen() {
   const { profile } = useAccount();
   const { c } = useTheme();
   const nav = useNavigation<any>();
+  const [photoFailed, setPhotoFailed] = React.useState(false);
   const id = profile.user_id;
   const student = useResource(`${id}.profile-photo`, () => fetchStudent(profile), '');
   const dash = useResource(`${id}.dashboard`, () => fetchDashboard(profile), 'Your overview could not be loaded.');
@@ -94,10 +95,16 @@ export default function HomeScreen() {
     <Page refresh={refresh}>
       <View style={h.identity}>
         <View style={[h.avatar, { backgroundColor: c.brand, borderColor: c.line }]}>
-          {student.data?.profile_photo_url || student.data?.passport_url ? (
-            <Image source={{ uri: student.data.profile_photo_url || student.data.passport_url }} style={h.avatarImage} />
+          {student.data?.profile_photo_display_url && !photoFailed ? (
+            <Image
+              source={{ uri: student.data.profile_photo_display_url }}
+              style={h.avatarImage}
+              resizeMode="cover"
+              onError={() => setPhotoFailed(true)}
+              accessibilityLabel={profile.full_name + ' profile photo'}
+            />
           ) : (
-            <Text variant="heading" color={c.onBrand}>{profile.full_name.split(/\\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') || 'CN'}</Text>
+            <Text variant="heading" color={c.onBrand}>{profile.full_name.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') || 'CN'}</Text>
           )}
         </View>
         <View style={s.grow}><Greeting /></View>
