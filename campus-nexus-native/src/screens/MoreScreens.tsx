@@ -186,6 +186,7 @@ export function ProfileScreen() {
             <Card style={s.list}>
               <Row icon="wallet" title="Fees and payments" onPress={() => nav.navigate('Fees')} />
               <Row icon="checkmark-circle" tone="good" title="Attendance and check-in" onPress={() => nav.navigate('Attendance')} />
+              <Row icon="medkit" title="Clinical portfolio" detail="Placements, objectives and clinical logbook" onPress={() => nav.navigate('ClinicalPortfolio')} />
               <Row icon="megaphone" tone="warn" title="Announcements" onPress={() => nav.navigate('Announcements')} />
               <Row icon="mail" title="Messages" onPress={() => nav.navigate('Messages')} />
               <Row icon="chatbubbles" title="Help and support" onPress={() => nav.navigate('Support')} />
