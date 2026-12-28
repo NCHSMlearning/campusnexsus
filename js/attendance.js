@@ -521,6 +521,94 @@
     }
 
     // ============================================
+    // ✅ ACCESSIBLE IN-PAGE CHECK-IN CONFIRMATION
+    // Kept local to this module so attendance never depends on
+    // an optional/global modal helper being loaded by another script.
+    // ============================================
+
+    function showConfirmModal({ icon = '📍', title = 'Confirm check-in', subtitle = '', details = {} } = {}) {
+        return new Promise(resolve => {
+            const existing = document.getElementById('cn-attendance-confirm-overlay');
+            if (existing) existing.remove();
+
+            const overlay = document.createElement('div');
+            overlay.id = 'cn-attendance-confirm-overlay';
+            overlay.setAttribute('role', 'presentation');
+            Object.assign(overlay.style, {
+                position: 'fixed', inset: '0', zIndex: '2147483100',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                padding: '20px', background: 'rgba(15,23,42,.68)',
+                backdropFilter: 'blur(5px)'
+            });
+
+            const dialog = document.createElement('section');
+            dialog.setAttribute('role', 'dialog');
+            dialog.setAttribute('aria-modal', 'true');
+            dialog.setAttribute('aria-labelledby', 'cn-attendance-confirm-title');
+            Object.assign(dialog.style, {
+                width: 'min(100%, 440px)', maxHeight: 'min(82dvh, 680px)',
+                overflowY: 'auto', background: '#fff', color: '#1e293b',
+                borderRadius: '20px', padding: '24px',
+                boxShadow: '0 24px 70px rgba(0,0,0,.3)',
+                fontFamily: 'inherit'
+            });
+
+            const heading = document.createElement('div');
+            heading.textContent = icon;
+            heading.style.cssText = 'font-size:32px;margin-bottom:10px;';
+            const titleEl = document.createElement('h2');
+            titleEl.id = 'cn-attendance-confirm-title';
+            titleEl.textContent = title;
+            titleEl.style.cssText = 'font-size:21px;line-height:1.3;margin:0 0 8px;font-weight:800;';
+            const subtitleEl = document.createElement('p');
+            subtitleEl.textContent = subtitle;
+            subtitleEl.style.cssText = 'font-size:14px;line-height:1.5;color:#64748b;margin:0 0 18px;';
+            const list = document.createElement('dl');
+            list.style.cssText = 'display:grid;grid-template-columns:minmax(90px, .8fr) minmax(0, 1.2fr);gap:10px 12px;margin:0 0 22px;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;';
+            Object.entries(details || {}).forEach(([key, value]) => {
+                const dt = document.createElement('dt');
+                dt.textContent = key;
+                dt.style.cssText = 'font-size:13px;color:#64748b;font-weight:600;';
+                const dd = document.createElement('dd');
+                dd.textContent = value == null || value === '' ? '—' : String(value);
+                dd.style.cssText = 'font-size:13px;color:#1e293b;font-weight:700;margin:0;overflow-wrap:anywhere;text-align:right;';
+                list.append(dt, dd);
+            });
+
+            const actions = document.createElement('div');
+            actions.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;';
+            const makeButton = (label, background, color) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = label;
+                button.style.cssText = 'flex:1;min-width:120px;min-height:48px;border:0;border-radius:12px;padding:12px 16px;font:700 15px inherit;cursor:pointer;background:' + background + ';color:' + color + ';';
+                return button;
+            };
+            const cancel = makeButton('Cancel', '#f1f5f9', '#334155');
+            const confirm = makeButton('Confirm check-in', '#870d4b', '#fff');
+            let settled = false;
+            const finish = value => {
+                if (settled) return;
+                settled = true;
+                document.removeEventListener('keydown', onKeyDown);
+                overlay.remove();
+                resolve(value);
+            };
+            const onKeyDown = event => {
+                if (event.key === 'Escape') finish(false);
+            };
+            cancel.addEventListener('click', () => finish(false));
+            confirm.addEventListener('click', () => finish(true));
+            actions.append(cancel, confirm);
+            dialog.append(heading, titleEl, subtitleEl, list, actions);
+            overlay.appendChild(dialog);
+            document.body.appendChild(overlay);
+            document.addEventListener('keydown', onKeyDown);
+            confirm.focus();
+        });
+    }
+
+    // ============================================
     // 📚 LOAD DATA
     // ============================================
 
