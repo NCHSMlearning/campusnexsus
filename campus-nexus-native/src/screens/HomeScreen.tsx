@@ -102,13 +102,13 @@ export default function HomeScreen() {
         </View>
         <View style={s.grow}><Greeting /></View>
       </View>
-      <UpdateCard />
       <Loaded from={classes} rows={2}>{sessions => <NextClass sessions={sessions} onPress={() => nav.navigate('Timetable')} />}</Loaded>
       <Loaded from={dash} rows={3}>{d => {
         const attendance = d.attendance ?? {};
         const gpa = d.academic?.cumulative_gpa;
         return (
           <>
+            <Section title="Your progress">
             <Card onPress={() => nav.navigate('Attendance')} label="Open attendance">
               <View style={[s.between, { gap: 16 }]}>
                 <Ring value={(attendance.rate ?? 0) / 100} size={74} color={c.good} track={c.sunken}>
@@ -136,9 +136,11 @@ export default function HomeScreen() {
                   detail={[shortDate(d.exam.exam_date), d.exam.exam_start_time?.slice(0, 5), d.exam.duration_minutes && `${d.exam.duration_minutes} min`].filter(Boolean).join(' · ')} /></Card>
               </Section>
             )}
+            </Section>
           </>
         );
       }}</Loaded>
+      <UpdateCard />
       <Section title="Student services">
         <Card style={s.list}>
           <Row icon="wallet" title="Fees and payments" detail="Balance, receipts and payment history" onPress={() => nav.navigate('Fees')} />
@@ -166,12 +168,12 @@ export default function HomeScreen() {
 }
 
 const h = StyleSheet.create({
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 4 },
   avatar: { width: 58, height: 58, borderRadius: 29, borderWidth: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   avatarImage: { width: '100%', height: '100%' },
   value: { lineHeight: 30 },
   heroCard: { padding: 0, borderWidth: 0, overflow: 'hidden', borderRadius: 24 },
-  hero: { padding: 20, gap: 10, minHeight: 150, justifyContent: 'center' },
+  hero: { padding: 22, gap: 10, minHeight: 154, justifyContent: 'center' },
   meta: { gap: 5 },
   track: { height: 6, borderRadius: 3, backgroundColor: '#FFFFFF33', overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: '#FFC94D' },
