@@ -23,8 +23,8 @@ export default function InstitutionGateScreen({ onVerified }: Props) {
 
   async function verify() {
     if (busy) return;
-    const cleanCode = code.replace(/\D/g, '').slice(0, 3);
-    if (!/^\d{3}$/.test(cleanCode)) {
+    const cleanCode = code.replace(/[^a-zA-Z0-9-]/g, '').toUpperCase().slice(0, 12);
+    if (!/^[A-Z0-9][A-Z0-9-]{0,11}$/.test(cleanCode)) {
       setError(true);
       setMessage('Enter your institution code using the code provided by your institution.');
       return;
@@ -70,7 +70,7 @@ export default function InstitutionGateScreen({ onVerified }: Props) {
           <TextInput
             accessibilityLabel="Institution code"
             value={code}
-            onChangeText={value => { setCode(value.replace(/\D/g, '').slice(0, 3)); setMessage(''); setInstitution(null); }}
+            onChangeText={value => { setCode(value.replace(/[^a-zA-Z0-9-]/g, '').toUpperCase().slice(0, 12)); setMessage(''); setInstitution(null); }}
             keyboardType="number-pad"
             maxLength={3}
             placeholder="e.g. 101"
