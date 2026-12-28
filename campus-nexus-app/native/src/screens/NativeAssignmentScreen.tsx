@@ -56,6 +56,7 @@ export default function NativeAssignmentScreen({user,institution,assignment,exis
     const path=user.id+'/'+assignment.id+'/'+Date.now()+'_'+safe;
     const base64=await FileSystem.readAsStringAsync(file.uri,{encoding:FileSystem.EncodingType.Base64});
     const bytes=decode(base64);
+    if(bytes.byteLength>MAX_FILE_SIZE)throw new Error('The selected document is larger than 10 MB.');
     const mime=String(file.mimeType||(extension==='pdf'?MIME_PDF:MIME_DOCX));
     const upload=await supabase.storage.from('assignment-submissions').upload(path,bytes,{upsert:false,contentType:mime});
     if(upload.error)throw upload.error;
