@@ -150,3 +150,16 @@ test('native LMS uses the secure student online-learning RPC for assignment targ
   assert.doesNotMatch(lms, /from\('online_assignments'\)/);
   assert.doesNotMatch(lms, /from\('online_submissions'\)/);
 });
+
+
+test('native LMS provides assignment questions and secure document submission', () => {
+  const assignment = fs.readFileSync(path.join(nativeRoot, 'src', 'screens', 'NativeAssignmentScreen.tsx'), 'utf8');
+  const lms = fs.readFileSync(path.join(nativeRoot, 'src', 'screens', 'NativeLearningScreen.tsx'), 'utf8');
+  assert.match(lms, /NativeAssignmentScreen/);
+  assert.match(assignment, /get_online_assignment_questions/);
+  assert.match(assignment, /assignment-submissions/);
+  assert.match(assignment, /online_submissions/);
+  assert.match(assignment, /MAX_FILE_SIZE/);
+  assert.match(assignment, /result_released/);
+  assert.doesNotMatch(assignment, /window\.alert|window\.confirm|Alert\.alert/);
+});
