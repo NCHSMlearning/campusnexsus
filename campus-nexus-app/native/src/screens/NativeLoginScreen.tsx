@@ -73,6 +73,13 @@ export type NativeProfile = {
   institution_id?: string | null;
   program?: string | null;
   department?: string | null;
+  student_id?: string | null;
+  intake_year?: string | null;
+  intake_month?: string | null;
+  admission_year?: string | null;
+  academic_year?: string | null;
+  current_academic_year?: string | null;
+  admission_number?: string | null;
   current_block?: string | null;
   block?: string | null;
   current_semester?: string | null;
