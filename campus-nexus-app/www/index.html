@@ -217,7 +217,7 @@ body.cn-native-runtime:not(.cn-portal-open) .school{
   let frameReady=false,pendingLogin=null,loginInProgress=false;
   const nativeStatus=(message,kind)=>{const el=$("nativeLoginStatus");el.textContent=message||"";el.className="status"+(kind?" "+kind:"");};
   function sendLogin(payload){if(!frameReady||!frame.contentWindow){pendingLogin=payload;return;}frame.contentWindow.postMessage({type:"CN_NATIVE_LOGIN_REQUEST",...payload},"https://campusnexus.co.ke");}
-  window.addEventListener("message",event=>{
+  window.addEventListener("message",async event=>{
    if(event.source!==frame.contentWindow||!["https://campusnexus.co.ke","https://www.campusnexus.co.ke"].includes(event.origin)||!event.data)return;
    const d=event.data;
    if(d.type==="CN_NATIVE_SETUP_REQUIRED"){document.body.classList.add("cn-portal-open");return;}
