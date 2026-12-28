@@ -52,10 +52,8 @@ jobs:
           fs.writeFileSync('app.json', JSON.stringify(app, null, 2) + '\n');
           console.log('Release version: ' + version + ' (Android versionCode ' + app.expo.android.versionCode + ')');
           NODE
-      - name: Link JOSDOR to its Expo project
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx eas-cli@latest init --force --non-interactive
+      # This workflow builds locally with Expo prebuild + Gradle. EAS authentication
+      # is not required for local exports or APK assembly.
       - run: npm run typecheck
       - name: Install Deno for Edge Function validation
         uses: denoland/setup-deno@v2
