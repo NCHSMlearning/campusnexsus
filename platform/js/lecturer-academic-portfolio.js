@@ -216,9 +216,13 @@ const AcademicPortfolio = {
             el.addEventListener('click', (e) => {
                 e.preventDefault();
                 if (typeof window.showTab === 'function') {
+                    // The shared tab controller already requests the dashboard.
+                    // Only fall back when it is not available to avoid duplicate
+                    // database loads from two click handlers.
                     window.showTab('academic-portfolio');
+                } else {
+                    this.loadDashboard();
                 }
-                this.loadDashboard();
             });
         });
     },
@@ -542,6 +546,14 @@ const AcademicPortfolio = {
     },
 
     async loadDashboard() {
+        // First-use initialization is intentionally lazy so the portfolio's
+        // reports and academic-record queries do not delay the main dashboard.
+        // init() calls loadDashboard() internally while _initPromise is set,
+        // so this guard does not recurse during that first initialization.
+        if (!this.initialized && !this._initPromise) {
+            await this.init();
+            return;
+        }
         const container = document.getElementById('ap-content');
         if (!container) {
             console.warn('⚠️ ap-content container not found');
