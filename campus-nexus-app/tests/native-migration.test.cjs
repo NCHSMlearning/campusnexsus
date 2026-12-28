@@ -134,3 +134,11 @@ test('Nurse IQ includes structured nursing skills guides and clinical case studi
   assert.match(content, /postpartum-haemorrhage/);
   assert.match(nurseiq, /Mixed FQE practice/);
 });
+
+
+test('native workspace enriches the minimal login profile through own-profile RLS', () => {
+  assert.match(workspace, /consolidated_user_profiles_table/);
+  assert.match(workspace, /current_block/);
+  assert.match(workspace, /intake_year/);
+  assert.match(workspace, /year_of_study/);
+});
