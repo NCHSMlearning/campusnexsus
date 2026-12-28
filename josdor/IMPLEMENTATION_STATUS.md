@@ -58,3 +58,25 @@ The shared database already contains dedicated JOSDOR tables for farms, farm mem
 - iOS App Store/TestFlight distribution requires Apple Developer signing. EAS build credentials and an Expo project association may need to be configured.
 - Daraja, push notification and storage secrets must never be embedded in the mobile bundle.
 - Default currency is KES and farm timezone is Africa/Nairobi.
+
+
+## Production audit and repairs — 28 December 2026
+
+The following repairs were applied to the production database and source repository:
+
+- **Notification privacy:** removed the permissive farm-member-wide notification read policy. A user can now read and update their own notifications; farm owners, admins, managers and platform super-admins retain oversight. The matching migration is `20261228031042_josdor_notification_recipient_isolation.sql`.
+- **Account administration:** fixed platform-account pagination (100-user pages were previously treated as complete at 1000), removed the unsupported super-admin account-type choice from ordinary profile editing, prevented farm ownership from being assigned through ordinary membership updates, and validated invitation farm roles. Only the ownership-transfer workflow should transfer the owner role.
+- **Mobile reliability:** serialised offline queue synchronisation so concurrent refresh/network events cannot race the same pending financial operations; prevented Android APK updates from being offered to iOS devices; and added exception handling so a failed auth request does not leave the login button permanently busy.
+- **Database verification:** all 31 JOSDOR public tables have RLS enabled and at least one policy. JOSDOR SECURITY DEFINER functions are not executable by the anon role. JOSDOR document and video buckets are private and have farm-scoped storage policies.
+- **Runtime verification:** no JOSDOR-related errors were returned by the project logs query for the inspected 24-hour window. GitHub Actions JOSDOR validation was triggered by the source changes; its final result must be checked before treating the new APK as released.
+
+### Findings that still require completion
+
+- One existing sale record is financially inconsistent: its recorded paid amount is KES 5,000 against a KES 650 total, while its status is `part_paid`. Its payment ledger matches the recorded paid amount, so this is not safe to auto-correct. Reconcile the underlying receipt/payment evidence with the farm owner before changing or reversing it.
+- Safaricom Daraja STK Push and callback reconciliation still require the farm's production credentials, shortcode/passkey and callback configuration.
+- Remote push delivery when the app is closed is not verified. Local device reminders and in-app Realtime notifications are implemented; automated email delivery is intentionally disabled.
+- Branch selection and branch-scoped reporting, customer statements/exports, PDF/Excel exports and printable receipts remain incomplete.
+- Mandatory first-login password change for invited accounts still needs end-to-end enforcement; the invitation metadata flag alone is not proof of enforcement.
+- iOS App Store/TestFlight signing and distribution, real-device QA, accessibility testing and backup/restore verification remain release tasks.
+
+Do not describe JOSDOR as fully production-ready until the outstanding financial record is reconciled, external integrations are configured, the build passes, and real-device workflows are smoke-tested.
