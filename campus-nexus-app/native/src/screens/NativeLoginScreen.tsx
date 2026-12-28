@@ -87,6 +87,9 @@ export type NativeProfile = {
   current_term?: string | null;
   term?: string | null;
   year_of_study?: string | number | null;
+  current_year_of_study?: string | number | null;
+  current_year?: string | number | null;
+  year_of_intake?: string | number | null;
   year?: string | number | null;
   two_factor_enabled?: boolean | null;
   two_factor_secret?: string | null;
