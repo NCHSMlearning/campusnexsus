@@ -455,7 +455,7 @@ export async function submitClinicalEntry(profile:Profile,input:{placementId:str
  const objective=input.objectiveId?portfolio.objectives.find(o=>o.id===input.objectiveId&&n(o.rotation_name)===rotation&&n(o.program)===program&&(!o.intake_year||o.intake_year===intake)&&(!n(o.block)||!period||period.includes(n(o.block))||n(o.block).includes(period))):undefined;
  if(input.objectiveId&&!objective)throw new UserError('Choose an objective published for this assigned rotation, programme, intake and academic period.');
  const procedure=input.procedureName.trim();if(procedure.length<3)throw new UserError('Enter the procedure or clinical activity.');
- if(input.evidenceUrl&&!/^https:\\/\\//i.test(input.evidenceUrl))throw new UserError('Evidence links must use HTTPS.');
+ if(input.evidenceUrl&&!input.evidenceUrl.trim().toLowerCase().startsWith('https://'))throw new UserError('Evidence links must use HTTPS.');
  const {error}=await supabase.from('student_clinical_portfolio_entries').insert({institution_id:profile.institution_id,student_id:profile.user_id,placement_id:null,institution_placement_id:placement.id,objective_id:objective?.id||null,rotation_name:placement.rotation_name,entry_date:input.entryDate,procedure_name:procedure,clinical_area:input.clinicalArea?.trim()||null,reflection:input.reflection?.trim()||null,evidence_url:input.evidenceUrl?.trim()||null,nck_form:objective?.nck_form||'XY_FORMS',nck_area:objective?.nck_area||null,status:'submitted'});
  if(error)throw explain(error);
 }
