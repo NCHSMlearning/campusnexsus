@@ -1179,7 +1179,7 @@ async recordPracticeAttempt(stats) {
         const normalize = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
         const studentPeriod = normalize(period);
         const studentYearText = String(this.user?.year_of_study || this.user?.year || '').trim();
-        const studentYearMatch = studentYearText.match(/\\d+/);
+        const studentYearMatch = studentYearText.match(/\d+/);
         const studentYear = studentYearMatch ? Number(studentYearMatch[0]) : null;
         const periodOrdinal = value => {
             const match = String(value ?? '').match(/(\\d+)/);
@@ -1216,7 +1216,7 @@ async recordPracticeAttempt(stats) {
     isQuestionEligibleForStudent(question) {
         const unit = question?.unit || {};
         const studentYearText = String(this.user?.year_of_study || this.user?.year || '').trim();
-        const studentYearMatch = studentYearText.match(/\\d+/);
+        const studentYearMatch = studentYearText.match(/\d+/);
         const studentYear = studentYearMatch ? Number(studentYearMatch[0]) : null;
         const unitYear = unit.year == null || unit.year === '' ? null : Number(unit.year);
         const currentPeriod = String(this.userBlock || '').trim();
