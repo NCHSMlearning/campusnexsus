@@ -10,6 +10,7 @@ import type { NativeInstitution } from './NativeLoginScreen';
 type Assignment={id:string;title:string;instructions?:string;unit_code?:string;unit_name?:string;assignment_type?:string;max_marks?:number;due_at?:string;allow_document_upload?:boolean;allow_resubmission?:boolean;max_attempts?:number;};
 type Submission={id:string;assignment_id:string;attempt_number?:number;status?:string;submitted_at?:string;file_path?:string;file_name?:string;file_type?:string;file_size?:number;answers?:{question_id:string;answer_text:string}[];result_released?:boolean;marks_obtained?:number;max_marks?:number;percentage?:number;feedback?:string;};
 type Question={id:string;question_text?:string;text?:string;question_type?:string;options?:Array<string|{value:string}>;marks?:number;};
+type PickedDocument={uri:string;name:string;mimeType?:string|null;size?:number|null};
 type Props={user:User;institution:NativeInstitution;assignment:Assignment;existing?:Submission;onClose:()=>void;onSubmitted:(submission:Submission)=>void;};
 const MAX_FILE_SIZE=10*1024*1024;
 const MIME_PDF='application/pdf';
@@ -18,7 +19,7 @@ export default function NativeAssignmentScreen({user,institution,assignment,exis
  const [questions,setQuestions]=useState<Question[]>([]);
  const [submission,setSubmission]=useState<Submission|undefined>(existing);
  const [answers,setAnswers]=useState<Record<string,string>>({});
- const [file,setFile]=useState<DocumentPicker.DocumentPickerAsset|null>(null);
+ const [file,setFile]=useState<PickedDocument|null>(null);
  const [loading,setLoading]=useState(true);const [submitting,setSubmitting]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');
  const locked=!!(submission&&(submission.result_released||['graded','released'].includes(String(submission.status||'').toLowerCase())));
  const duePassed=!!(assignment.due_at&&new Date(assignment.due_at).getTime()<Date.now());
@@ -39,7 +40,7 @@ export default function NativeAssignmentScreen({user,institution,assignment,exis
   try{
    const result=await DocumentPicker.getDocumentAsync({type:[MIME_PDF,MIME_DOCX],copyToCacheDirectory:true,multiple:false});
    if(result.canceled||!result.assets?.[0])return;
-   const picked=result.assets[0];
+   const picked=result.assets[0] as PickedDocument;
    if((picked.size||0)>MAX_FILE_SIZE)throw new Error('The selected document is larger than 10 MB.');
    if(![MIME_PDF,MIME_DOCX].includes(String(picked.mimeType||''))&&!/\.(pdf|docx)$/i.test(picked.name))throw new Error('Choose a PDF or Microsoft Word (.docx) document.');
    setFile(picked);
