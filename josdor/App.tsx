@@ -508,9 +508,36 @@ export default function App() {
     channel.subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [session?.user?.id, farmId, loadFarm]);
-function openUpdateCenter() {
+async function checkForUpdatesNow() {
+    try {
+      const response = await fetch('https://api.github.com/repos/NCHSMlearning/campusnexsus/releases?per_page=30', { headers: { Accept: 'application/vnd.github+json', 'Cache-Control': 'no-cache' } });
+      if (!response.ok) throw new Error('Could not reach the JOSDOR release service. Please try again.');
+      const releases = await response.json();
+      const release = Array.isArray(releases) ? releases.find((item: any) => /^josdor-farm-v\d+\.\d+\.\d+$/i.test(String(item.tag_name || '')) && !item.draft && !item.prerelease) : null;
+      if (!release) throw new Error('No published JOSDOR release was found.');
+      const latest = String(release.tag_name || '').replace(/^josdor-farm-v/i, '');
+      const current = Application.nativeApplicationVersion || '0.0.0';
+      const parts = (value: string) => value.split('.').map((part: string) => Number.parseInt(part, 10) || 0);
+      const a = parts(latest), b = parts(current);
+      const newer = a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2])));
+      const apk = Array.isArray(release.assets) ? release.assets.find((asset: any) => String(asset.name || '').toLowerCase().endsWith('.apk')) : null;
+      if (newer && apk?.browser_download_url) {
+        setAppUpdate({ version: latest, url: apk.browser_download_url, notes: cleanReleaseNotes(String(release.body || '')), size: Number(apk.size || 0) });
+        setUpdateDismissed(false);
+        Alert.alert('Update available', 'JOSDOR ' + latest + ' is ready to install.');
+      } else {
+        setAppUpdate(null);
+        setUpdateDismissed(false);
+        Alert.alert('You are up to date', 'You are using JOSDOR ' + current + ', the latest released version.');
+      }
+    } catch (error: any) {
+      Alert.alert('Update check failed', error?.message || 'Please check your connection and try again.');
+    }
+  }
+
+  function openUpdateCenter() {
     if (appUpdate?.url) { setUpdateCenterOpen(true); setUpdateDismissed(false); }
-    else Alert.alert('JOSDOR updates', 'You are using the latest released version of JOSDOR Farm. We will check again automatically when a new release is published.');
+    else checkForUpdatesNow();
   }
 
   async function downloadAndInstallUpdate() {
@@ -586,7 +613,7 @@ function openUpdateCenter() {
   }
 
   if (!authReady) return <Splash />;
-  if (!session) return <SafeAreaProvider><AuthScreen appUpdate={appUpdate} dismissed={updateDismissed && !updateCenterOpen} onDismiss={() => { setUpdateDismissed(true); setUpdateCenterOpen(false); }} onUpdate={downloadAndInstallUpdate} downloading={downloadingUpdate} progress={downloadProgress} /></SafeAreaProvider>;
+  if (!session) return <SafeAreaProvider><AuthScreen appUpdate={appUpdate} dismissed={updateDismissed && !updateCenterOpen} onDismiss={() => { setUpdateDismissed(true); setUpdateCenterOpen(false); }} onUpdate={downloadAndInstallUpdate} onCheckUpdates={checkForUpdatesNow} downloading={downloadingUpdate} progress={downloadProgress} /></SafeAreaProvider>;
   if (session.user.app_metadata?.josdor_require_password_change === true || session.user.user_metadata?.require_password_change === true) return <SafeAreaProvider><PasswordChangeScreen onComplete={nextSession => { if (nextSession) setSession(nextSession); }} /></SafeAreaProvider>;
   return (
     <SafeAreaProvider>
@@ -722,7 +749,7 @@ function Splash() {
   return <View style={s.splash}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/main/josdor/assets/josdor-logo.svg" width={230} height={230} /><Text style={s.brand}>JOSDOR</Text><Text style={s.brandSub}>FARM MANAGEMENT</Text><ActivityIndicator color="#CFE6D4" style={{ marginTop: 24 }} /></View>;
 }
 
-function AuthScreen({ appUpdate, dismissed, onDismiss, onUpdate, downloading, progress }: any) {
+function AuthScreen({ appUpdate, dismissed, onDismiss, onUpdate, onCheckUpdates, downloading, progress }: any) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [register, setRegister] = useState(false);
@@ -761,7 +788,13 @@ function AuthScreen({ appUpdate, dismissed, onDismiss, onUpdate, downloading, pr
           <PrimaryButton title={busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'} onPress={submit} disabled={busy} />
           <TouchableOpacity onPress={() => setRegister(!register)} style={{ padding: 10, alignItems: 'center' }}><Text style={s.link}>{register ? 'Already registered? Sign in' : 'New to JOSDOR? Create an account'}</Text></TouchableOpacity>
         </View>
-        <Text style={s.authFooter}>PRIVATE FARM WORKSPACE · SECURE ACCESS</Text>
+        <View style={{alignItems:'center',gap:7,paddingTop:4,paddingBottom:8}}>
+          <Text style={s.authFooter}>PRIVATE FARM WORKSPACE · SECURE ACCESS</Text>
+          <Text style={{color:'#A9B6B1',fontSize:11,fontWeight:'700'}}>INSTALLED VERSION {Application.nativeApplicationVersion || 'Unknown'}</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={onCheckUpdates} style={{paddingVertical:8,paddingHorizontal:14}}>
+            <Text style={{color:C.green,fontSize:13,fontWeight:'800'}}>↻  Check for updates</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
