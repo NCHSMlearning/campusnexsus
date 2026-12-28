@@ -1919,6 +1919,7 @@ loadStaffRecords: async function() {
     openModal: function(modalId) {
         const modal = document.getElementById(modalId);
         if (modal) {
+            modal.querySelectorAll('.popup-error').forEach(el => { el.textContent = ''; });
             modal.style.display = 'flex';
             modal.classList.add('active');
             document.body.style.overflow = 'hidden';
@@ -3255,10 +3256,14 @@ const loginForm = document.getElementById('loginForm');
             }
             element.style.display = 'flex';
             this.clearSuccess();
+            // The page message sits behind an open two-factor popup, so repeat it there.
+            const popupError = document.querySelector('.modal-overlay.active .popup-error');
+            if (popupError) popupError.textContent = message;
         }
     },
     
     clearError: function() {
+        document.querySelectorAll('.popup-error').forEach(el => { el.textContent = ''; });
         const element = document.getElementById('errorMsg');
         if (element) {
             element.style.display = 'none';

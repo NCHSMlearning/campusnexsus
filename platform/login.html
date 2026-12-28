@@ -1998,8 +1998,8 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 }
 </style>
 
-</head>
-<body>
+<link rel="stylesheet" href="/css/login-pages.css?v=20261228-v1"></head>
+<body class="lp-main">
     <!-- Skip to content -->
     <a href="#main-content" class="skip-to-content">Skip to main content</a>
     
@@ -2347,7 +2347,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                 <div class="modal-icon">
                     <i data-feather="shield"></i>
                 </div>
-                <h2 class="modal-title">🔐 Two-Factor Authentication</h2>
+                <h2 class="modal-title">Two-Factor Authentication</h2>
                 <p class="modal-subtitle">Enter the 6-digit code from your authenticator app</p>
             </div>
             <div class="modal-body">
@@ -2359,6 +2359,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                     <input type="text" maxlength="1" class="otp-digit" data-index="4" pattern="[0-9]">
                     <input type="text" maxlength="1" class="otp-digit" data-index="5" pattern="[0-9]">
                 </div>
+                <p class="popup-error" role="alert"></p>
                 <div class="otp-actions">
                     <button class="verify-otp btn-primary" id="verifyOTP">Verify Code</button>
                     <button class="resend-otp btn-secondary" id="resendOTP">Resend Code</button>
@@ -2379,7 +2380,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                 <div style="display: inline-block; background: #0A3D62; border-radius: 50%; padding: 15px;">
                     <i data-feather="shield" style="width: 30px; height: 30px; color: #fff;"></i>
                 </div>
-                <h2 style="margin: 10px 0 5px 0; color: #0A3D62;">🔐 Setup Two-Factor Authentication</h2>
+                <h2 style="margin: 10px 0 5px 0; color: #0A3D62;">Set Up Two-Factor Authentication</h2>
                 <p style="color: #64748B; font-size: 0.9rem;">Secure your account with Google Authenticator</p>
             </div>
             
@@ -2439,6 +2440,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                     </button>
                 </div>
                 
+                <p class="popup-error" role="alert"></p>
                 <div id="setupStatus" style="margin-top: 12px; text-align: center; font-size: 0.9rem; display: none;"></div>
             </div>
             
@@ -2467,7 +2469,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 
     <!-- ===== MAIN SECURITY SCRIPT ===== -->
     <script src="/platform/js/institution-login-gate.js?v=20261226-premium-help-cards-v13"></script>
-<script src="/platform/login-script-v27.js?v=20261226-google-branding-popup-v16"></script>
+<script src="/platform/login-script-v27.js?v=20261228-popup-errors-v17"></script>
 <script src="/platform/js/native-auth.js?v=20261226-logout-gate-v4" defer></script>
 <div id="nchsmAuthLoading" aria-hidden="true" role="status">
   <div class="nchsm-loading-card">
