@@ -1020,9 +1020,21 @@
         );
     }
 
+    // One status rule for the history rows, history totals and summary cards.
+    function getAttendanceCategory(log) {
+        const status = String(log.attendance_status || log.status || 'Pending').trim().toLowerCase();
+        if (status === 'absent') return 'absent';
+        if (status === 'present' || status === 'verified' || log.is_verified === true) return 'present';
+        return 'pending';
+    }
+
     async function loadHistory() {
         const table = document.getElementById('geo-attendance-history');
         if (!table) return;
+
+        // Refreshing must keep the period the student has selected.
+        const period = document.getElementById('history-filter')?.value;
+        if (period && period !== 'all') return filterHistory();
 
         const countEl = document.getElementById('history-count');
         const showMessage = (message, color = '#64748b') => {
@@ -1126,8 +1138,8 @@
                     hour: '2-digit', minute: '2-digit'
                 });
                 const status = String(log.attendance_status || log.status || 'Pending');
-                const isPresent = ['present','verified'].includes(status.toLowerCase());
-                const isAbsent = status.toLowerCase() === 'absent';
+                const isPresent = getAttendanceCategory(log) === 'present';
+                const isAbsent = getAttendanceCategory(log) === 'absent';
                 const statusClass = isPresent ? 'status-badge-present' : isAbsent ? 'status-badge-absent' : 'status-badge-pending';
                 const statusIcon = isPresent ? '✅' : isAbsent ? '❌' : '⏳';
                 const sessionType = String(log.session_type || 'Unknown');
@@ -1161,12 +1173,7 @@
             total: records.length
         };
 
-        records.forEach(log => {
-            const status = log.attendance_status || 'Pending';
-            if (status === 'Present' || status === 'Verified') stats.present++;
-            else if (status === 'Pending') stats.pending++;
-            else if (status === 'Absent') stats.absent++;
-        });
+        records.forEach(log => { stats[getAttendanceCategory(log)]++; });
 
         const presentEl = document.getElementById('hist-present');
         const pendingEl = document.getElementById('hist-pending');
@@ -1180,15 +1187,7 @@
         const rate = stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0;
         if (rateEl) rateEl.textContent = rate + '%';
 
-        const presentCount = document.getElementById('presentCount');
-        const pendingCount = document.getElementById('pendingCount');
-        const absentCount = document.getElementById('absentCount');
-        const totalCount = document.getElementById('totalCount');
-
-        if (presentCount) presentCount.textContent = stats.present;
-        if (pendingCount) pendingCount.textContent = stats.pending;
-        if (absentCount) absentCount.textContent = stats.absent;
-        if (totalCount) totalCount.textContent = stats.total;
+        // The summary cards (today / this month) belong to updateStats().
     }
 
     // ============================================
@@ -1245,9 +1244,8 @@
                     hour:'2-digit',minute:'2-digit'
                 });
                 const status = String(log.attendance_status || log.status || 'Pending');
-                const normalizedStatus = status.toLowerCase();
-                const present = normalizedStatus === 'present' || normalizedStatus === 'verified' || log.is_verified === true;
-                const absent = normalizedStatus === 'absent';
+                const present = getAttendanceCategory(log) === 'present';
+                const absent = getAttendanceCategory(log) === 'absent';
                 const statusClass = present ? 'status-badge-present' : absent ? 'status-badge-absent' : 'status-badge-pending';
                 const statusIcon = present ? '✅' : absent ? '❌' : '⏳';
                 const sessionType = String(log.session_type || 'Unknown');
@@ -1451,10 +1449,7 @@
 
             records.forEach(log => {
                 if (!log.check_in_time || new Date(log.check_in_time).toISOString() < todayStartIso) return;
-                const status = String(log.attendance_status || log.status || 'Pending').toLowerCase();
-                if (status === 'present' || status === 'verified' || log.is_verified === true) stats.present++;
-                else if (status === 'absent') stats.absent++;
-                else stats.pending++;
+                stats[getAttendanceCategory(log)]++;
             });
 
             [
@@ -2276,10 +2271,14 @@
                 window.removeEventListener('appReady', onReady);
                 resolve(value);
             };
-            const onReady = () => finish(!!(window.currentUserId && (window.currentUserProfile || window.db?.currentUserProfile)));
+            // Only finish once the signed-in student is available. Resolving false
+            // here made init() give up before sign-in had completed.
+            const onReady = () => {
+                if (window.currentUserId && (window.currentUserProfile || window.db?.currentUserProfile)) finish(true);
+            };
             const timer = setTimeout(() => finish(!!(window.currentUserId && (window.currentUserProfile || window.db?.currentUserProfile))), timeoutMs);
-            document.addEventListener('appReady', onReady, { once: true });
-            window.addEventListener('appReady', onReady, { once: true });
+            document.addEventListener('appReady', onReady);
+            window.addEventListener('appReady', onReady);
             // Close the race if auth completed between the first check and listener registration.
             onReady();
         });
