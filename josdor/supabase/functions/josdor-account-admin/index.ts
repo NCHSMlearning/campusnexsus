@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 100 });
         if (error) return json({ error: error.message }, 500);
         allUsers.push(...(data?.users || []));
-        if (!data?.users || data.users.length < 1000) break;
+        if (!data?.users || data.users.length < 100) break;
       }
       const { data: profiles, error: profilesError } = await admin.from("josdor_user_profiles").select("user_id,account_type,full_name,is_active,created_at");
       if (profilesError) return json({ error: profilesError.message }, 500);
@@ -172,7 +172,7 @@ Deno.serve(async (req) => {
       if (!isSuper) return json({ error: "Super administrator access required." }, 403);
       const userId = String(body.user_id || "");
       if (!userId || userId === callerData.user.id) return json({ error: "You cannot change your own role or profile here." }, 400);
-      const allowedTypes = ["user", "employee", "vendor", "super_admin"];
+      const allowedTypes = ["user", "employee", "vendor"];
       const accountType = String(body.account_type || "");
       if (!allowedTypes.includes(accountType)) return json({ error: "Choose a valid account type." }, 400);
       const fullName = String(body.full_name || "").trim();
@@ -201,7 +201,7 @@ Deno.serve(async (req) => {
       const userId = String(body.user_id || "");
       const role = String(body.role || "worker");
       const operation = String(body.operation || "upsert");
-      const allowedRoles = ["owner", "admin", "manager", "vet", "worker", "accountant", "read_only"];
+      const allowedRoles = ["admin", "manager", "vet", "worker", "accountant", "read_only"];
       if (!farmId || !userId) return json({ error: "Farm and user are required." }, 400);
       if (userId === callerData.user.id && operation === "remove") return json({ error: "You cannot remove your own platform access." }, 400);
       const { data: farm } = await admin.from("josdor_farms").select("id,owner_user_id").eq("id", farmId).maybeSingle();
@@ -273,6 +273,7 @@ Deno.serve(async (req) => {
       const phone = String(body.phone || "").trim();
       const farmId = body.farm_id ? String(body.farm_id) : null;
       const farmRole = String(body.farm_role || "worker");
+      const allowedFarmRoles = ["manager", "vet", "worker", "accountant", "read_only"];
       if (!email.includes("@") || fullName.length < 2) return json({ error: "Enter a valid email and full name." }, 400);
       if (!["employee", "user", "vendor"].includes(accountType)) return json({ error: "Unsupported invitation account type." }, 400);
       if (accountType === "employee" && !isSuper) return json({ error: "Only super administrators can create employees." }, 403);
@@ -283,9 +284,11 @@ Deno.serve(async (req) => {
         if (!membership || !membership.is_active || !["owner","admin","manager"].includes(membership.role)) return json({ error: "Only the employer or an authorized farm manager can create vendors." }, 403);
       }
       if (accountType === "user" && !farmId) return json({ error: "Choose the farm workspace this employee belongs to." }, 400);
+      if (accountType === "user" && !allowedFarmRoles.includes(farmRole)) return json({ error: "Choose a permitted farm role. Farm ownership must be transferred through the ownership workflow, and administrator roles must be assigned by a platform administrator." }, 400);
       if (accountType === "user" && !isSuper && !isEmployee) {
         const { data: membership } = await admin.from("josdor_farm_members").select("role,is_active").eq("farm_id", farmId).eq("user_id", callerData.user.id).maybeSingle();
         if (!membership || !membership.is_active || !["owner","admin","manager"].includes(membership.role)) return json({ error: "Only the farm owner or an authorized farm manager can add employees." }, 403);
+        if (farmRole === "manager" && !["owner", "admin"].includes(membership.role)) return json({ error: "Only the farm owner or farm administrator can assign the manager role." }, 403);
       }
       let vendorId: string | null = null;
       if (accountType === "vendor") {
