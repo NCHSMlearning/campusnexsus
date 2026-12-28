@@ -20,8 +20,8 @@ test('native client is a separate React Native application and does not embed th
 
 test('native workspace revalidates the signed-in profile and tenant before showing services', () => {
   assert.match(workspace, /get_my_login_profile/);
-  assert.match(workspace, /current\.user_id !== user\.id/);
-  assert.match(workspace, /current\.institution_id !== institution\.institution_id/);
+  assert.match(workspace, /current\.user_id!==user\.id/);
+  assert.match(workspace, /current\.institution_id!==institution\.institution_id/);
   assert.match(workspace, /current\.login_enabled === false/);
 });
 
