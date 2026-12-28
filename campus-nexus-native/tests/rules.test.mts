@@ -120,5 +120,6 @@ test('attendance status prefers an explicit absence over a verified flag', () =>
   const status = (row: r.Row) => r.toAttendance({ id: 1, check_in_time: '2026-12-28T06:00:00Z', ...row }).status;
   assert.equal(status({ attendance_status: 'Absent', is_verified: true }), 'absent');
   assert.equal(status({ attendance_status: 'Pending' }), 'pending');
+  assert.equal(status({ attendance_status: 'Verified' }), 'present');
   assert.equal(status({ is_verified: true }), 'present');
 });

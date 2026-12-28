@@ -19,7 +19,8 @@ npx expo run:android
 
 Builds default to a separate identity, "Campus Nexus Preview" (`co.ke.campusnexus.app.preview`), so they
 install beside the published app. `APP_VARIANT=production` selects the published identity and needs the release key.
-Every push touching this directory builds a self-contained APK; only `main` updates the public download.
+Every push touching this directory builds a self-contained APK; only `main` updates the
+preview download at `/app-preview`. The published app is never affected.
 
 ## Native implementation inventory
 

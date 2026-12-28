@@ -2,7 +2,7 @@ name: Campus Nexus Android App
 on:
   workflow_dispatch:
   push:
-    # Every branch gets a test APK as a build artifact; only main updates the public download.
+    # Every branch gets a test APK as a build artifact; only main updates the preview download.
     branches: ['**']
     paths:
       - 'campus-nexus-native/**'
@@ -58,15 +58,17 @@ jobs:
           path: campus-nexus-native/app-package/Campus-Nexus-Android-App.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Publish latest Android APK download
+      # A separate prerelease, so the published app and its update checks are never affected.
+      # The download page is /app-preview.
+      - name: Publish preview APK
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view android-app-latest >/dev/null 2>&1; then
-            gh release upload android-app-latest app-package/Campus-Nexus-Android-App.apk --clobber
-          else
-            gh release create android-app-latest app-package/Campus-Nexus-Android-App.apk \
-              --title "Campus Nexus Android App" \
-              --notes "Latest automatically published Campus Nexus Android app package."
+          cp app-package/Campus-Nexus-Android-App.apk app-package/Campus-Nexus-Preview.apk
+          if ! gh release view campus-nexus-preview >/dev/null 2>&1; then
+            gh release create campus-nexus-preview --prerelease --target "$GITHUB_SHA" \
+              --title "Campus Nexus Preview (Android)" \
+              --notes "Test build of the new native app. It installs beside the published Campus Nexus app."
           fi
+          gh release upload campus-nexus-preview app-package/Campus-Nexus-Preview.apk --clobber

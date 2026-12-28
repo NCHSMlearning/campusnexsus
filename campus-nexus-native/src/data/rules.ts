@@ -273,6 +273,6 @@ export function toAttendance(row: Row): Attendance {
     id: String(row.id), title: text(row.unit_name) || text(row.target_name) || text(row.session_type) || 'Class',
     place: text(row.location_friendly_name) || text(row.target_name) || text(row.location_name),
     at: Date.parse(row.check_in_time),
-    status: status === 'absent' ? 'absent' : row.is_verified === true || status === 'present' ? 'present' : 'pending',
+    status: status === 'absent' ? 'absent' : row.is_verified === true || status === 'present' || status === 'verified' ? 'present' : 'pending',
   };
 }
