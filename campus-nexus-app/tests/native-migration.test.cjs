@@ -22,7 +22,7 @@ test('native workspace revalidates the signed-in profile and tenant before showi
   assert.match(workspace, /get_my_login_profile/);
   assert.match(workspace, /current\.user_id!==user\.id/);
   assert.match(workspace, /current\.institution_id!==institution\.institution_id/);
-  assert.match(workspace, /current\.login_enabled === false/);
+  assert.match(workspace, /current\.login_enabled===false/);
 });
 
 test('native workspace service buttons open the existing role-specific Campus Nexus portals', () => {
