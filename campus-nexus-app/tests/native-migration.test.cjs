@@ -94,3 +94,18 @@ test('Nurse IQ clinical and skills revision uses institution-published clinical 
   assert.match(nurseiq, /status', 'published'/);
   assert.match(nurseiq, /Clinical skills objectives/);
 });
+
+
+test('native student workspace integrates native LMS and examination destinations', () => {
+  const lms = fs.readFileSync(path.join(nativeRoot, 'src', 'screens', 'NativeLearningScreen.tsx'), 'utf8');
+  const exams = fs.readFileSync(path.join(nativeRoot, 'src', 'screens', 'NativeExamScreen.tsx'), 'utf8');
+  assert.match(workspace, /NativeLearningScreen/);
+  assert.match(workspace, /NativeExamScreen/);
+  assert.match(lms, /student_unit_registrations/);
+  assert.match(lms, /online_assignments/);
+  assert.match(lms, /online_submissions/);
+  assert.match(lms, /institution_timetable_entries/);
+  assert.match(exams, /from\('exams'\)/);
+  assert.match(exams, /from\('exam_attempts'\)/);
+  assert.match(exams, /check_institution_portal_login/);
+});
