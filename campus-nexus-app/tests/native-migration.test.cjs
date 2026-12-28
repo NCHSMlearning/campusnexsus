@@ -86,3 +86,11 @@ test('native LMS and examination launchers respect institution portal enablement
   assert.match(workspace, /p_product:item\.id/);
   assert.match(workspace, /data\?\.enabled/);
 });
+
+
+test('Nurse IQ clinical and skills revision uses institution-published clinical objectives', () => {
+  assert.match(nurseiq, /from\('clinical_rotation_objectives'\)/);
+  assert.match(nurseiq, /objective_text/);
+  assert.match(nurseiq, /status', 'published'/);
+  assert.match(nurseiq, /Clinical skills objectives/);
+});
