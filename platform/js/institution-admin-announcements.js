@@ -65,8 +65,13 @@
   }
   async function calculateProgression(student, structure) {
     if (!window.CampusAcademicStructure?.resolveCohortProgression) return null;
-    try { return await window.CampusAcademicStructure.resolveCohortProgression(sb, {...student,institution_id:institutionId},structure,new Date()); }
-    catch (error) { console.warn('[Announcements] Cohort progression unavailable for recipient preview',error); return null; }
+    const key=[structure.program?.program_code,student.intake_year,student.intake_month].map(norm).join('|');
+    if (!progressionByStudent.has(key)) {
+      const task=window.CampusAcademicStructure.resolveCohortProgression(sb,{...student,institution_id:institutionId},structure,new Date())
+        .catch(error=>{progressionByStudent.delete(key);console.warn('[Announcements] Cohort progression unavailable for recipient preview',error);return null;});
+      progressionByStudent.set(key,task);
+    }
+    return progressionByStudent.get(key);
   }
   async function updateRecipientPreview() {
     if (audienceLoading) return;
