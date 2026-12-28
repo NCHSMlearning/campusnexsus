@@ -586,3 +586,105 @@
     font-size:14px!important;line-height:1.28!important;
   }
 }
+
+
+/* Leaderboard mobile column repair.
+   Keep the rank and points columns stable; allow only student names to wrap. */
+@media (max-width: 799px) {
+  #dashboard .leaderboard-card table,
+  #dashboard .leaderboard-section table,
+  #dashboard .nchsm-leaderboard table,
+  #dashboard .leaderboard-table {
+    display: table!important;
+    width: 100%!important;
+    max-width: 100%!important;
+    min-width: 0!important;
+    table-layout: fixed!important;
+    border-collapse: separate!important;
+    box-sizing: border-box!important;
+  }
+  #dashboard .leaderboard-card thead tr,
+  #dashboard .leaderboard-card tbody tr,
+  #dashboard .leaderboard-section thead tr,
+  #dashboard .leaderboard-section tbody tr,
+  #dashboard .nchsm-leaderboard thead tr,
+  #dashboard .nchsm-leaderboard tbody tr {
+    display: grid!important;
+    grid-template-columns: 48px minmax(0,1fr) 92px!important;
+    align-items: center!important;
+    width: 100%!important;
+    min-width: 0!important;
+    box-sizing: border-box!important;
+  }
+  #dashboard .leaderboard-card th,
+  #dashboard .leaderboard-section th,
+  #dashboard .nchsm-leaderboard th,
+  #dashboard .leaderboard-table th {
+    min-width: 0!important;
+    box-sizing: border-box!important;
+    white-space: nowrap!important;
+    word-break: keep-all!important;
+    overflow-wrap: normal!important;
+    line-height: 1.25!important;
+  }
+  #dashboard .leaderboard-card th:nth-child(1),
+  #dashboard .leaderboard-section th:nth-child(1),
+  #dashboard .nchsm-leaderboard th:nth-child(1),
+  #dashboard .leaderboard-table th:nth-child(1) {
+    width: 48px!important;
+    text-align: center!important;
+  }
+  #dashboard .leaderboard-card th:nth-child(2),
+  #dashboard .leaderboard-section th:nth-child(2),
+  #dashboard .nchsm-leaderboard th:nth-child(2),
+  #dashboard .leaderboard-table th:nth-child(2) {
+    text-align: left!important;
+  }
+  #dashboard .leaderboard-card th:nth-child(3),
+  #dashboard .leaderboard-section th:nth-child(3),
+  #dashboard .nchsm-leaderboard th:nth-child(3),
+  #dashboard .leaderboard-table th:nth-child(3) {
+    width: 92px!important;
+    text-align: right!important;
+    padding-left: 4px!important;
+  }
+  #dashboard .leaderboard-card td,
+  #dashboard .leaderboard-section td,
+  #dashboard .nchsm-leaderboard td,
+  #dashboard .leaderboard-table td {
+    min-width: 0!important;
+    box-sizing: border-box!important;
+  }
+  #dashboard .leaderboard-card td:nth-child(2),
+  #dashboard .leaderboard-section td:nth-child(2),
+  #dashboard .nchsm-leaderboard td:nth-child(2),
+  #dashboard .leaderboard-table td:nth-child(2) {
+    overflow-wrap: anywhere!important;
+    word-break: normal!important;
+  }
+  #dashboard .leaderboard-card td:nth-child(3),
+  #dashboard .leaderboard-section td:nth-child(3),
+  #dashboard .nchsm-leaderboard td:nth-child(3),
+  #dashboard .leaderboard-table td:nth-child(3) {
+    white-space: nowrap!important;
+    text-align: right!important;
+  }
+}
+@media (max-width: 380px) {
+  #dashboard .leaderboard-card thead tr,
+  #dashboard .leaderboard-card tbody tr,
+  #dashboard .leaderboard-section thead tr,
+  #dashboard .leaderboard-section tbody tr,
+  #dashboard .nchsm-leaderboard thead tr,
+  #dashboard .nchsm-leaderboard tbody tr {
+    grid-template-columns: 40px minmax(0,1fr) 82px!important;
+  }
+  #dashboard .leaderboard-card th:nth-child(1),
+  #dashboard .leaderboard-section th:nth-child(1),
+  #dashboard .nchsm-leaderboard th:nth-child(1),
+  #dashboard .leaderboard-table th:nth-child(1) {width:40px!important}
+  #dashboard .leaderboard-card th:nth-child(3),
+  #dashboard .leaderboard-section th:nth-child(3),
+  #dashboard .nchsm-leaderboard th:nth-child(3),
+  #dashboard .leaderboard-table th:nth-child(3) {width:82px!important}
+}
