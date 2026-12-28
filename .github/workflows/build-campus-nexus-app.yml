@@ -38,7 +38,36 @@ permissions:
 # only one pending run and replace older pending runs, which drops commits.
 
 jobs:
+  validate-native:
+    name: Validate Campus Nexus React Native app
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: campus-nexus-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Install web test dependencies
+        run: npm install
+      - name: Run app configuration and regression tests
+        run: npm test
+      - name: Validate native React Native migration
+        working-directory: campus-nexus-app/native
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          npm install
+          npm run typecheck
+          npx expo export --platform android --output-dir ../native-export-check
+
   build-android:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -631,6 +660,7 @@ jobs:
 
   build-native-android-test:
     name: Build React Native Android test APK
+    needs: validate-native
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
