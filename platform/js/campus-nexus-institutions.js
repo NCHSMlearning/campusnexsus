@@ -1526,6 +1526,9 @@
         catch (cleanupError) { console.warn("Could not clean up an unused institution logo:", cleanupError); }
       }
       console.error("Campus Nexus institution save failed:",error);
+      if (institutionSaveConfirmed && editingId) {
+        await loadInstitutions().catch(refreshError => console.warn("Institution list refresh after partial setup failed:",refreshError));
+      }
       notify(error.message || "Unable to save institution. No partial setup should have been committed.","error");
     } finally { setBusy(false); }
   }
