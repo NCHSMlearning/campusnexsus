@@ -142,3 +142,11 @@ test('native workspace enriches the minimal login profile through own-profile RL
   assert.match(workspace, /intake_year/);
   assert.match(workspace, /year_of_study/);
 });
+
+
+test('native LMS uses the secure student online-learning RPC for assignment targeting', () => {
+  const lms = fs.readFileSync(path.join(nativeRoot, 'src', 'screens', 'NativeLearningScreen.tsx'), 'utf8');
+  assert.match(lms, /rpc\('get_student_online_learning'\)/);
+  assert.doesNotMatch(lms, /from\('online_assignments'\)/);
+  assert.doesNotMatch(lms, /from\('online_submissions'\)/);
+});
