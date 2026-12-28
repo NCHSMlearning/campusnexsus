@@ -261,7 +261,17 @@ jobs:
           """
           if "cn_file_paths" not in xml:
               xml = xml.replace("</application>", provider + "\n</application>", 1)
+          # Attendance check-in opens the camera and reads GPS. Android refuses both
+          # inside the app unless they are declared here; the student is still asked.
+          for name in ("CAMERA", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"):
+              if f'"android.permission.{name}"' not in xml:
+                  xml = xml.replace("<application", f'<uses-permission android:name="android.permission.{name}" />\n    <application', 1)
+          for feature in ("camera", "camera.autofocus", "location.gps"):
+              if f'"android.hardware.{feature}"' not in xml:
+                  xml = xml.replace("<application", f'<uses-feature android:name="android.hardware.{feature}" android:required="false" />\n    <application', 1)
           path.write_text(xml)
+          if not all(f'"android.permission.{n}"' in xml for n in ("CAMERA", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION")):
+              raise SystemExit("Attendance camera and location permissions are missing.")
           if "REQUEST_INSTALL_PACKAGES" not in xml or "cn_file_paths" not in xml:
               raise SystemExit("Native updater manifest configuration failed.")
           PY
