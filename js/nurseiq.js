@@ -1182,7 +1182,7 @@ async recordPracticeAttempt(stats) {
         const studentYearMatch = studentYearText.match(/\d+/);
         const studentYear = studentYearMatch ? Number(studentYearMatch[0]) : null;
         const periodOrdinal = value => {
-            const match = String(value ?? '').match(/(\\d+)/);
+            const match = String(value ?? '').match(/(\d+)/);
             return match ? Number(match[1]) : null;
         };
         const currentPeriodOrdinal = periodOrdinal(period);
@@ -1222,7 +1222,7 @@ async recordPracticeAttempt(stats) {
         const currentPeriod = String(this.userBlock || '').trim();
         const unitPeriod = String(unit.block || unit.term || '').trim();
         const periodOrdinal = value => {
-            const match = String(value || '').match(/(\\d+)/);
+            const match = String(value || '').match(/(\d+)/);
             return match ? Number(match[1]) : null;
         };
         const currentOrdinal = periodOrdinal(currentPeriod);
