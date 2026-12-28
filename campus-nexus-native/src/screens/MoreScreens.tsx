@@ -171,14 +171,28 @@ export function ProfileScreen() {
         </View>
       </Card>
       {student && (
-        <Card style={s.list}>
-          <Row icon="wallet" title="Fees and payments" onPress={() => nav.navigate('Fees')} />
-          <Row icon="checkmark-circle" tone="good" title="Attendance" onPress={() => nav.navigate('Attendance')} />
-          <Row icon="megaphone" tone="warn" title="Announcements" onPress={() => nav.navigate('Announcements')} />
-          <Row icon="mail" title="Messages" onPress={() => nav.navigate('Messages')} />
-          <Row icon="chatbubbles" title="Help and support" onPress={() => nav.navigate('Support')} />
-          <Row last icon="globe" tone="neutral" title="Open the student portal" onPress={() => void openLink(portalUrl(profile.role))} />
-        </Card>
+        <>
+          <Section title="Academic services">
+            <Card style={s.list}>
+              <Row icon="calendar" title="Class timetable" detail="Upcoming classes, venues and lecturers" onPress={() => nav.navigate('Main', { screen: 'Timetable' })} />
+              <Row icon="book" title="My registered units" onPress={() => nav.navigate('Main', { screen: 'Learn', params: { tab: 'units' } })} />
+              <Row icon="document-text" title="Assignments" onPress={() => nav.navigate('Main', { screen: 'Learn', params: { tab: 'assignments' } })} />
+              <Row icon="folder-open" title="Learning resources" onPress={() => nav.navigate('Main', { screen: 'Learn', params: { tab: 'resources' } })} />
+              <Row icon="add-circle" title="Register units" onPress={() => nav.navigate('Register')} />
+              <Row last icon="ribbon" title="Marks and examinations" onPress={() => nav.navigate('Main', { screen: 'Results' })} />
+            </Card>
+          </Section>
+          <Section title="Student services">
+            <Card style={s.list}>
+              <Row icon="wallet" title="Fees and payments" onPress={() => nav.navigate('Fees')} />
+              <Row icon="checkmark-circle" tone="good" title="Attendance and check-in" onPress={() => nav.navigate('Attendance')} />
+              <Row icon="megaphone" tone="warn" title="Announcements" onPress={() => nav.navigate('Announcements')} />
+              <Row icon="mail" title="Messages" onPress={() => nav.navigate('Messages')} />
+              <Row icon="chatbubbles" title="Help and support" onPress={() => nav.navigate('Support')} />
+              <Row last icon="globe" tone="neutral" title="Open full student web portal" detail="For services not yet available natively" onPress={() => void openLink(portalUrl(profile.role))} />
+            </Card>
+          </Section>
+        </>
       )}
       {!student && <Card style={s.list}><Row icon="mail" title="Messages" onPress={() => nav.navigate('Messages')} /><Row last icon="globe" title="Open your web workspace" detail="Marks entry, reports and administration" onPress={() => void openLink(portalUrl(profile.role))} /></Card>}
       <Section title="Your details">
