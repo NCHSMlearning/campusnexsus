@@ -717,7 +717,90 @@ async function scanImage(file){
  }
 }
 
-function bind(){if(window.__iaDocsBound)return;window.__iaDocsBound=true;const setDocSection=key=>{document.querySelectorAll('[data-doc-section]').forEach(p=>p.hidden=p.dataset.docSection!==key);document.querySelectorAll('[data-doc-section-tab]').forEach(b=>{const active=b.dataset.docSectionTab===key;b.classList.toggle('ia-primary-btn',active);b.classList.toggle('ia-secondary-btn',!active);b.setAttribute('aria-pressed',String(active));});};document.querySelectorAll('[data-doc-section-tab]').forEach(b=>b.addEventListener('click',()=>setDocSection(b.dataset.docSectionTab)));setDocSection('generator');$('iaAcademicDocsRefresh').onclick=load;$('iaGraduationRefresh')?.addEventListener('click',async()=>{
+
+function applyAcademicDocsLayout(){
+ if(document.getElementById('ia-academic-docs-premium-layout'))return;
+ const style=document.createElement('style');
+ style.id='ia-academic-docs-premium-layout';
+ style.textContent=`
+ #view-transcripts-certificates{--docs-navy:#0c1445;--docs-indigo:#1a237e;--docs-gold:#fdb913;--docs-line:#e2e8f0;--docs-muted:#64748b}
+ #view-transcripts-certificates>.ia-page-heading{
+  position:relative;isolation:isolate;overflow:hidden;align-items:center;
+  min-height:154px;padding:clamp(22px,3vw,32px);margin:0 0 20px;border-radius:18px;
+  background:linear-gradient(115deg,#0c1445 0%,#17256f 58%,#263c91 100%);
+  box-shadow:0 16px 34px rgba(12,20,69,.17)
+ }
+ #view-transcripts-certificates>.ia-page-heading:after{
+  content:"";position:absolute;z-index:-1;width:250px;height:250px;right:-65px;top:-150px;
+  border:1px solid rgba(255,255,255,.17);border-radius:50%;
+  box-shadow:0 0 0 30px rgba(255,255,255,.035),0 0 0 65px rgba(255,255,255,.025)
+ }
+ #view-transcripts-certificates>.ia-page-heading>div{min-width:0}
+ #view-transcripts-certificates>.ia-page-heading .ia-eyebrow{color:#fbd66b;font-size:11px;letter-spacing:.14em}
+ #view-transcripts-certificates>.ia-page-heading h1{margin:8px 0 7px;color:#fff;font-size:clamp(23px,2.6vw,31px);letter-spacing:-.04em}
+ #view-transcripts-certificates>.ia-page-heading p{max-width:720px;color:rgba(239,243,255,.78);font-size:13px;line-height:1.55}
+ #view-transcripts-certificates>.ia-page-heading button{position:relative;z-index:1;min-height:40px;border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.1);color:#fff;backdrop-filter:blur(8px)}
+ #view-transcripts-certificates>.ia-stat-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 18px}
+ #view-transcripts-certificates>.ia-stat-grid .ia-stat-card{min-height:112px;padding:17px;border:1px solid #e2e8f0;border-radius:15px;background:linear-gradient(155deg,#fff,#f8faff);box-shadow:0 7px 20px rgba(18,34,74,.055)}
+ #view-transcripts-certificates>.ia-stat-grid .ia-stat-card:before{content:"";display:block;width:28px;height:3px;margin-bottom:12px;border-radius:8px;background:linear-gradient(90deg,#1a237e,#fdb913)}
+ #view-transcripts-certificates>.ia-stat-grid .ia-stat-card small{font-size:11px;color:#64748b;font-weight:750}
+ #view-transcripts-certificates>.ia-stat-grid .ia-stat-card strong{margin:6px 0 0;color:#111b50;font-size:clamp(22px,2.2vw,29px);font-weight:850;font-variant-numeric:tabular-nums}
+ #view-transcripts-certificates>#iaAcademicDocsTabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px!important;padding:5px!important;margin:0 0 14px!important;border:1px solid #e1e7f0;border-radius:13px;background:#fff;box-shadow:0 5px 16px rgba(18,34,74,.04)}
+ #view-transcripts-certificates>#iaAcademicDocsTabs button{min-height:43px!important;border-radius:9px!important;font-size:12px!important;font-weight:750!important;transition:background .18s,border-color .18s,transform .18s}
+ #view-transcripts-certificates>#iaAcademicDocsTabs button:hover{transform:translateY(-1px)}
+ #view-transcripts-certificates>[data-doc-section]{padding:clamp(15px,2vw,22px)!important;margin:0 0 15px!important;border:1px solid #e0e7f0!important;border-radius:16px!important;background:#fff!important;box-shadow:0 8px 24px rgba(18,34,74,.055)!important}
+ #view-transcripts-certificates>[data-doc-section][hidden]{display:none!important}
+ #view-transcripts-certificates>[data-doc-section] .ia-panel-head{align-items:flex-start;margin-bottom:18px}
+ #view-transcripts-certificates>[data-doc-section] .ia-panel-head h2{color:#111b50;font-size:17px;font-weight:850;letter-spacing:-.025em}
+ #view-transcripts-certificates>[data-doc-section] .ia-panel-head p{max-width:780px;color:#718096;font-size:12px;line-height:1.55}
+ #view-transcripts-certificates>[data-doc-section="generator"]>div:nth-of-type(2){
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px!important;
+  padding:15px;margin:0 0 14px!important;border:1px solid #e5eaf2;border-radius:12px;background:#f6f8fc
+ }
+ #view-transcripts-certificates>[data-doc-section="generator"]>div:nth-of-type(2) label,
+ #view-transcripts-certificates>[data-doc-section="settings"] label{display:flex;flex-direction:column;gap:6px;min-width:0;color:#586b82;font-size:11px;font-weight:750}
+ #view-transcripts-certificates .ia-module-search{width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid #d8e0eb;border-radius:9px;background:#fff;color:#172554;font:500 12px Inter,system-ui,sans-serif}
+ #view-transcripts-certificates .ia-module-search:focus{outline:3px solid rgba(37,99,235,.12);border-color:#647bd5}
+ #view-transcripts-certificates .ia-docs-bulkbar{padding:12px;border:1px solid #e3e8f0;border-radius:12px;background:#fbfcff}
+ #view-transcripts-certificates .ia-docs-bulkbar>label{display:inline-flex;align-items:center;gap:7px;color:#53647a;font-size:11px;font-weight:750}
+ #view-transcripts-certificates .ia-docs-bulkbar>select{max-width:220px!important}
+ #view-transcripts-certificates .ia-docs-bulkbar button{min-height:39px;padding:9px 12px;font-size:11px}
+ #view-transcripts-certificates #iaDocsSelectedCount{margin-left:auto;color:#263b77;font-size:11px;font-weight:800}
+ #view-transcripts-certificates .ia-table-scroll{width:100%;max-width:100%;overflow:auto;border:1px solid #e2e8f0;border-radius:11px;background:#fff;-webkit-overflow-scrolling:touch}
+ #view-transcripts-certificates .ia-table-scroll table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0}
+ #view-transcripts-certificates .ia-table-scroll thead th{position:sticky;top:0;z-index:1;padding:12px 11px;background:#111b50;color:#fff;font-size:10px;letter-spacing:.055em;white-space:nowrap}
+ #view-transcripts-certificates .ia-table-scroll tbody td{padding:12px 11px;border-bottom:1px solid #edf1f6;color:#42546b;font-size:11px}
+ #view-transcripts-certificates .ia-table-scroll tbody tr:nth-child(even){background:#f8faff}
+ #view-transcripts-certificates .ia-table-scroll tbody tr:hover{background:#eef3ff}
+ #view-transcripts-certificates #iaDocsPagination{margin-top:12px!important;color:#64748b;font-size:11px}
+ #view-transcripts-certificates #iaDocsPagination button{min-height:36px}
+ #view-transcripts-certificates>[data-doc-section="verification"]>div:nth-of-type(2),
+ #view-transcripts-certificates>[data-doc-section="verification"]>div:nth-of-type(3){align-items:center}
+ #view-transcripts-certificates>[data-doc-section="settings"]>div:nth-of-type(2){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:15px;border:1px solid #e5eaf2;border-radius:12px;background:#f7f9fc}
+ #view-transcripts-certificates>[data-doc-section="settings"] label input{width:100%;min-height:40px;padding:9px 11px;border:1px solid #d8e0eb;border-radius:9px;background:#fff;color:#172554;font:500 12px Inter,system-ui,sans-serif}
+ #view-transcripts-certificates #iaDocsSaveSettings{margin-top:14px!important}
+ #view-transcripts-certificates #iaDocsPreviewDialog{max-width:900px;box-shadow:0 24px 80px rgba(12,20,69,.25)}
+ @media(max-width:1100px){#view-transcripts-certificates>.ia-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+ @media(max-width:760px){
+  #view-transcripts-certificates>.ia-page-heading{align-items:flex-start;flex-direction:column;gap:15px;min-height:0;padding:21px;border-radius:15px}
+  #view-transcripts-certificates>.ia-page-heading button{width:100%}
+  #view-transcripts-certificates>.ia-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #view-transcripts-certificates>.ia-stat-grid .ia-stat-card{min-height:100px;padding:13px;border-radius:12px}
+  #view-transcripts-certificates>#iaAcademicDocsTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #view-transcripts-certificates>#iaAcademicDocsTabs button:last-child{grid-column:1/-1}
+  #view-transcripts-certificates>[data-doc-section="generator"]>div:nth-of-type(2){grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important;padding:11px}
+  #view-transcripts-certificates .ia-docs-bulkbar{align-items:stretch!important}
+  #view-transcripts-certificates .ia-docs-bulkbar>*{flex:1 1 100%;max-width:100%!important}
+  #view-transcripts-certificates .ia-docs-bulkbar>label{flex:1 1 100%}
+  #view-transcripts-certificates #iaDocsSelectedCount{margin-left:0}
+  #view-transcripts-certificates>[data-doc-section="settings"]>div:nth-of-type(2){grid-template-columns:1fr}
+ }
+ @media(max-width:390px){#view-transcripts-certificates>[data-doc-section="generator"]>div:nth-of-type(2){grid-template-columns:1fr}}
+ `;
+ document.head.appendChild(style);
+}
+
+function bind(){if(window.__iaDocsBound)return;applyAcademicDocsLayout();window.__iaDocsBound=true;const setDocSection=key=>{document.querySelectorAll('[data-doc-section]').forEach(p=>p.hidden=p.dataset.docSection!==key);document.querySelectorAll('[data-doc-section-tab]').forEach(b=>{const active=b.dataset.docSectionTab===key;b.classList.toggle('ia-primary-btn',active);b.classList.toggle('ia-secondary-btn',!active);b.setAttribute('aria-pressed',String(active));});};document.querySelectorAll('[data-doc-section-tab]').forEach(b=>b.addEventListener('click',()=>setDocSection(b.dataset.docSectionTab)));setDocSection('generator');$('iaAcademicDocsRefresh').onclick=load;$('iaGraduationRefresh')?.addEventListener('click',async()=>{
  const button=$('iaGraduationRefresh');if(!button||button.dataset.refreshing==='true')return;
  const original=button.innerHTML;button.dataset.refreshing='true';button.disabled=true;button.setAttribute('aria-busy','true');
  button.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Refreshing…';
