@@ -543,9 +543,11 @@ document.addEventListener('DOMContentLoaded', async function() {
         try {
             const supabase = window.lecturerDB?.supabase;
             if (!supabase) throw new Error('Supabase client is unavailable.');
-            const { data: authData, error: authError } = await supabase.auth.getUser();
-            if (authError) throw authError;
-            const authId = authData?.user?.id || null;
+            // checkAuth() has already restored and verified the active Supabase
+            // session. Reuse that authenticated UUID instead of making another
+            // network request to /auth/v1/user during every portal startup.
+            const authId = window.lecturerDB?.getCurrentUserId?.() ||
+                window.lecturerDB?.currentUserId || null;
             console.info('[Lecturer Identity Diagnostic] Session/profile check', {
                 authenticatedUserId: authId,
                 profileUserId: userId || null,
@@ -598,60 +600,25 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
 
         // ==========================================
-        // 12. Initialize Academic Portfolio
+// 12. Prepare Academic Portfolio (lazy initialization)
         // ==========================================
-        console.log('📁 Initializing Academic Portfolio...');
-        if (window.AcademicPortfolio && typeof window.AcademicPortfolio.init === 'function') {
+        // Portfolio performs its own assignment and academic-record queries.
+        // It is not required for the lecturer dashboard's first paint, so only
+        // pass the authenticated identity here. Its first data load is deferred
+        // until the lecturer opens Academic Portfolio.
+        if (window.AcademicPortfolio) {
             if (window.AcademicPortfolio.lecturerId !== undefined) {
                 window.AcademicPortfolio.lecturerId = window.CORRECT_LECTURER_ID;
             }
             if ('lecturerUuid' in window.AcademicPortfolio) {
                 window.AcademicPortfolio.lecturerUuid = userId;
             }
-            const portfolioReady = await lecturerStartupTimeout(
-                window.AcademicPortfolio.init(), 20000, 'Academic Portfolio initialization'
-            );
-            if (portfolioReady) {
-                console.log('✅ Academic Portfolio initialized and ready');
-            } else {
-                console.warn('⚠️ Academic Portfolio initialization did not complete; it will retry automatically when opened.');
-            }
+            console.log('📁 Academic Portfolio prepared; data will load when opened.');
         } else {
             console.warn('⚠️ AcademicPortfolio not found - module may not be loaded');
-            if (typeof window.AcademicPortfolio === 'undefined') {
-                window.AcademicPortfolio = {
-                    init: function() {
-                        console.log('⚠️ AcademicPortfolio fallback init called');
-                    },
-                    loadDashboard: function() {
-                        console.log('⚠️ AcademicPortfolio fallback loadDashboard called');
-                        const container = document.getElementById('ap-content');
-                        if (container) {
-                            container.innerHTML = `
-                                <div style="text-align: center; padding: 60px 20px; color: #94a3b8;">
-                                    <i class="fas fa-folder-open" style="font-size: 40px; color: #10b981;"></i>
-                                    <h3 style="color: #1e293b; margin-top: 15px;">Academic Portfolio</h3>
-                                    <p style="color: #94a3b8;">Loading portfolio module... Please refresh if this persists.</p>
-                                    <button onclick="window.location.reload()" style="margin-top: 20px; background: #10b981; color: white; border: none; padding: 10px 24px; border-radius: 8px; cursor: pointer;">
-                                        <i class="fas fa-sync-alt"></i> Refresh Page
-                                    </button>
-                                </div>
-                            `;
-                        }
-                    },
-                    refresh: function() {
-                        this.loadDashboard();
-                    },
-                    switchTab: function(tab) {
-                        this.loadDashboard();
-                    }
-                };
-                console.log('✅ AcademicPortfolio fallback created');
-            }
         }
 
-        // ==========================================
-        // 13. Load initial tab
+                // 13. Load initial tab
         // ==========================================
         // ============================================================
         // REFRESH BEHAVIOUR: ALWAYS RETURN TO DASHBOARD
