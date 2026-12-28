@@ -82,38 +82,68 @@
     return w >= 55 && w <= 220 && h >= 64 && h <= 220 && h >= w * 0.7;
   }
 
-  function run() {
-    if (!window.matchMedia('(max-width: 1023px)').matches) return;
-    document.querySelectorAll('a, button, [role="button"], [data-tab]').forEach(node => {
-      if (node.querySelector(':scope > .cn-mi')) return;
-      const name = node.textContent.trim().toLowerCase().replace(/\s+/g, ' ');
-      if (!name || name.length > 40) return;
-      const match = TILES.find(t => t[0].test(name));
-      if (!match || !isTile(node)) return;
-      const icon = document.createElement('span');
-      icon.className = 'cn-mi';
-      icon.setAttribute('aria-hidden', 'true');
-      icon.innerHTML = '<svg viewBox="0 0 24 24">' + ICONS[match[1]] + '</svg>';
-      icon.style.setProperty('--cn-a', match[2][0]);
-      icon.style.setProperty('--cn-b', match[2][1]);
-      node.classList.add('cn-tile');
-      node.prepend(icon);
-      lighten(node);
-    });
+  // Enhance only the compact mobile quick-actions panel. The previous version
+  // watched every class mutation on <body> and rescanned every link/button on
+  // the page, including its own changes. That created avoidable main-thread work.
+  function enhanceNode(node) {
+    if (!node || node.nodeType !== 1 || !node.matches('a,button,[role="button"],[data-tab]')) return;
+    if (node.querySelector(':scope > .cn-mi') || node.classList.contains('cn-tile')) return;
+    const name = node.textContent.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!name || name.length > 40) return;
+    const match = TILES.find(t => t[0].test(name));
+    if (!match || !isTile(node)) return;
+    const icon = document.createElement('span');
+    icon.className = 'cn-mi';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<svg viewBox="0 0 24 24">' + ICONS[match[1]] + '</svg>';
+    icon.style.setProperty('--cn-a', match[2][0]);
+    icon.style.setProperty('--cn-b', match[2][1]);
+    node.classList.add('cn-tile');
+    node.prepend(icon);
+    lighten(node);
+  }
+
+  function scanPanel(panel) {
+    if (!panel || !window.matchMedia('(max-width: 1023px)').matches) return;
+    panel.querySelectorAll('a,button,[role="button"],[data-tab]').forEach(enhanceNode);
   }
 
   let timer = 0;
-  function later() { clearTimeout(timer); timer = setTimeout(run, 120); }
+  function schedulePanelScan() {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(function () {
+      scanPanel(document.getElementById('cn-student-quick-actions'));
+    }, 80);
+  }
 
   function start() {
     const style = document.createElement('style');
+    style.id = 'cn-student-mobile-icons-style';
     style.textContent = CSS;
-    document.head.append(style);
-    new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-    document.addEventListener('click', later, true);
-    window.addEventListener('resize', later);
-    later();
+    if (!document.getElementById(style.id)) document.head.append(style);
+
+    const panel = document.getElementById('cn-student-quick-actions');
+    if (panel) {
+      scanPanel(panel);
+      // Observe only the small quick-actions panel, and process new controls.
+      if (window.MutationObserver) {
+        const panelObserver = new MutationObserver(records => {
+          records.forEach(record => record.addedNodes.forEach(node => {
+            if (node.nodeType !== 1 || node.classList.contains('cn-mi')) return;
+            enhanceNode(node);
+            if (node.querySelectorAll) node.querySelectorAll('a,button,[role="button"],[data-tab]').forEach(enhanceNode);
+          }));
+        });
+        panelObserver.observe(panel, { childList: true, subtree: true });
+      }
+    }
+    // Recheck only when the user interacts with the mobile navigation surface.
+    document.addEventListener('click', function (event) {
+      if (event.target.closest('#cn-student-bottom-nav, #cn-more-button, #cn-student-quick-actions')) schedulePanelScan();
+    }, { passive: true });
+    window.addEventListener('resize', schedulePanelScan, { passive: true });
+    schedulePanelScan();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
 })();
