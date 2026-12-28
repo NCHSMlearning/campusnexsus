@@ -110,7 +110,7 @@ export default function NativeLearningScreen({user,profile,institution}:Props){
   if(item.allow_download===false){setNotice('This resource is marked view-only. It will open in the protected LMS viewer when that native viewer is available.');return;}
   try{await Linking.openURL(url);}catch{setNotice('The resource could not be opened. Please try again or contact your lecturer.');}
  }
- const submissionFor=(id:string)=>submissions.find(s=>s.assignment_id===id);
+ const submissionFor=(id:string)=>submissions.filter(s=>s.assignment_id===id).sort((a,b)=>new Date(b.submitted_at||0).getTime()-new Date(a.submitted_at||0).getTime())[0];
  if(selectedAssignment)return <NativeAssignmentScreen user={user} institution={institution} assignment={selectedAssignment} existing={submissionFor(selectedAssignment.id) as any} onClose={()=>setSelectedAssignment(null)} onSubmitted={saved=>{setSubmissions(previous=>[saved as Submission,...previous.filter(s=>s.assignment_id!==saved.assignment_id)]);setSelectedAssignment(null);setNotice('Assignment submitted successfully.');}}/>;
  const listCount=useMemo(()=>({units:units.length,resources:resources.length,assignments:assignments.length,announcements:announcements.length,classes:classes.length}),[units,resources,assignments,announcements,classes]);
 
