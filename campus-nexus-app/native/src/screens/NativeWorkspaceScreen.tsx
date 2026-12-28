@@ -3,10 +3,11 @@ import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Styl
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import NativeNurseIQScreen from './NativeNurseIQScreen';
+import NativeLearningScreen from './NativeLearningScreen';
 import type { NativeInstitution, NativeProfile } from './NativeLoginScreen';
 
 type Props = { user: User; profile: NativeProfile; institution: NativeInstitution; onSignOut: () => void };
-type Tab = 'home' | 'nurseiq' | 'profile';
+type Tab = 'home' | 'lms' | 'nurseiq' | 'profile';
 type ModuleItem = { id: string; icon: string; title: string; description: string; url?: string };
 const normalizeRole = (value: unknown) => String(value || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
 const roleLabels: Record<string,string> = {
@@ -95,6 +96,7 @@ export default function NativeWorkspaceScreen({user,profile,institution,onSignOu
     const {data,error:accessError}=await supabase.rpc('check_institution_portal_login',{p_school_code:String(institution.school_code),p_product:item.id});
     if(accessError)throw new Error('Institution portal availability could not be verified. Please try again.');
     if(!data?.enabled){setNotice(data?.message||(item.id==='lms'?'LMS login is currently disabled for this institution.':'Examination login is currently disabled for this institution.'));return;}
+    if(item.id==='lms'){setTab('lms');return;}
    }
    await Linking.openURL(item.url);
   }catch(cause){setNotice(cause instanceof Error?cause.message:'The service could not be opened. Check your connection and try again.');}
@@ -105,7 +107,7 @@ export default function NativeWorkspaceScreen({user,profile,institution,onSignOu
    <View><Text style={styles.brand}>CAMPUS <Text style={styles.brandAccent}>NEXUS</Text></Text><Text style={styles.caption}>YOUR CAMPUS, CONNECTED</Text></View>
    <View style={styles.tenantPill}><View style={styles.onlineDot}/><Text style={styles.tenantText}>{institution.school_code}</Text></View>
   </View>
-  {tab==='nurseiq'&&isStudent?<NativeNurseIQScreen user={user} profile={verifiedProfile} institution={institution}/>:tab==='profile'?<ScrollView contentContainerStyle={styles.body}>
+  {tab==='lms'&&isStudent?<NativeLearningScreen user={user} profile={verifiedProfile} institution={institution}/>:tab==='nurseiq'&&isStudent?<NativeNurseIQScreen user={user} profile={verifiedProfile} institution={institution}/>:tab==='profile'?<ScrollView contentContainerStyle={styles.body}>
    <Text style={styles.pageTitle}>Your account</Text><View style={styles.profileCard}><View style={styles.avatar}><Text style={styles.avatarText}>{firstName.slice(0,1).toUpperCase()}</Text></View><Text style={styles.profileName}>{name}</Text><Text style={styles.profileRole}>{roleLabel}</Text><View style={styles.profileDivider}/><Text style={styles.detailLabel}>INSTITUTION</Text><Text style={styles.detailValue}>{institution.institution_name||'Campus Nexus'}</Text><Text style={styles.detailLabel}>INSTITUTION CODE</Text><Text style={styles.detailValue}>{institution.school_code}</Text><Text style={styles.detailLabel}>ACCOUNT EMAIL</Text><Text style={styles.detailValue}>{user.email||verifiedProfile.email||'—'}</Text></View><Pressable onPress={onSignOut} style={styles.signOut}><Text style={styles.signOutText}>Sign out securely</Text></Pressable>
   </ScrollView>:<ScrollView contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#6946C8"/>}>
    <View style={styles.hero}><Text style={styles.heroEyebrow}>{roleLabel}</Text><Text style={styles.heroTitle}>Good day, {firstName}</Text><Text style={styles.heroSub}>{institution.institution_name||'Campus Nexus'} · Institution {institution.school_code}</Text></View>
@@ -116,7 +118,7 @@ export default function NativeWorkspaceScreen({user,profile,institution,onSignOu
    {!busy&&!error?<><View style={styles.sectionHeading}><Text style={styles.sectionTitle}>{isStudent?'Campus services':'Your workspace'}</Text><Text style={styles.sectionHint}>Quick access</Text></View><View style={styles.moduleGrid}>{modules.map(item=><Pressable key={item.id} onPress={()=>{void openModule(item);}} style={({pressed})=>[styles.module,pressed&&styles.pressed,item.id==='nurseiq'&&styles.nurseModule]}><View style={[styles.moduleIcon,{backgroundColor:item.id==='nurseiq'?'#EEE9FC':'#EEF3FA'}]}><Text style={[styles.moduleGlyph,item.id==='nurseiq'&&{color:'#6E50C5'}]}>{item.icon}</Text></View><Text style={styles.moduleTitle}>{item.title}</Text><Text style={styles.moduleDescription}>{item.description}</Text><Text style={styles.moduleAction}>Open service  ›</Text></Pressable>)}</View></>:null}
    <Text style={styles.footer}>Secure institutional access · Existing Campus Nexus account · Existing Supabase data</Text>
   </ScrollView>}
-  {isStudent?<View style={styles.bottomNav}><Pressable onPress={()=>setTab('home')} style={styles.navItem}><Text style={[styles.navIcon,tab==='home'&&styles.navActive]}>⌂</Text><Text style={[styles.navLabel,tab==='home'&&styles.navActive]}>Home</Text></Pressable><Pressable onPress={()=>{void openModule(modules.find(m=>m.id==='lms')!);}} style={styles.navItem}><Text style={styles.navIcon}>▤</Text><Text style={styles.navLabel}>LMS</Text></Pressable><Pressable onPress={()=>setTab('nurseiq')} style={styles.navItem}><View style={[styles.nurseNav,tab==='nurseiq'&&styles.nurseNavActive]}><Text style={styles.nurseNavText}>✦</Text></View><Text style={[styles.navLabel,tab==='nurseiq'&&styles.navActive]}>Nurse IQ</Text></Pressable><Pressable onPress={()=>{void openModule(modules.find(m=>m.id==='exams')!);}} style={styles.navItem}><Text style={styles.navIcon}>✎</Text><Text style={styles.navLabel}>Exams</Text></Pressable><Pressable onPress={()=>setTab('profile')} style={styles.navItem}><Text style={[styles.navIcon,tab==='profile'&&styles.navActive]}>♙</Text><Text style={[styles.navLabel,tab==='profile'&&styles.navActive]}>Profile</Text></Pressable></View>:null}
+  {isStudent?<View style={styles.bottomNav}><Pressable onPress={()=>setTab('home')} style={styles.navItem}><Text style={[styles.navIcon,tab==='home'&&styles.navActive]}>⌂</Text><Text style={[styles.navLabel,tab==='home'&&styles.navActive]}>Home</Text></Pressable><Pressable onPress={()=>{setNotice('');setTab('lms');}} style={styles.navItem}><Text style={styles.navIcon}>▤</Text><Text style={styles.navLabel}>LMS</Text></Pressable><Pressable onPress={()=>setTab('nurseiq')} style={styles.navItem}><View style={[styles.nurseNav,tab==='nurseiq'&&styles.nurseNavActive]}><Text style={styles.nurseNavText}>✦</Text></View><Text style={[styles.navLabel,tab==='nurseiq'&&styles.navActive]}>Nurse IQ</Text></Pressable><Pressable onPress={()=>{void openModule(modules.find(m=>m.id==='exams')!);}} style={styles.navItem}><Text style={styles.navIcon}>✎</Text><Text style={styles.navLabel}>Exams</Text></Pressable><Pressable onPress={()=>setTab('profile')} style={styles.navItem}><Text style={[styles.navIcon,tab==='profile'&&styles.navActive]}>♙</Text><Text style={[styles.navLabel,tab==='profile'&&styles.navActive]}>Profile</Text></Pressable></View>:null}
  </View>;
 }
 const styles=StyleSheet.create({
