@@ -23,7 +23,7 @@ export default function NativeResourceViewerScreen({resource,institution,onClose
   {!!uri&&isPdf?<Pdf source={{uri,cache:true}} style={styles.pdf} trustAllCerts={false} onLoadComplete={numberOfPages=>{setPages(numberOfPages);setError('');}} onError={e=>setError(String(e||'The PDF could not be opened.'))} onPageChanged={()=>{}}/>:null}
   {!!uri&&isImage?<Image source={{uri}} style={styles.image} resizeMode="contain" onError={()=>setError('The image could not be loaded.')}/>:null}
   {!!uri&&!isPdf&&!isImage?<View style={styles.message}><Text style={styles.messageTitle}>Preview format not supported</Text><Text style={styles.messageText}>This protected viewer currently supports PDF and image resources. Ask your lecturer to publish a PDF version of this file.</Text></View>:null}
-  {!!pages?<Text style={styles.pageCount}>{pages} pages · Downloading disabled</Text>:null}
+  {!!pages?<Text style={styles.pageCount}>{pages} pages · View-only preview</Text>:null}
   {!!error?<View style={styles.error}><Text style={styles.errorText}>{error}</Text></View>:null}
   <Text style={styles.footer}>This resource is marked view-only by your institution. The app does not provide a download or share action.</Text>
  </View>;
