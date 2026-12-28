@@ -8,7 +8,7 @@ type Track = 'fqe' | 'skills' | 'clinical';
 type Unit = { id: number; unit_code?: string; unit_name?: string; description?: string; program?: string; block?: string; term?: string; year?: number | string };
 type Objective = { id: string; rotation_name?: string; objective_code?: string; objective_text?: string; nck_form?: string; nck_area?: string; block?: string; intake_year?: string };
 type Question = {
-  id: string; question_text?: string; option_a?: string; option_b?: string; option_c?: string; option_d?: string;
+  id: string; question_text?: string; option_a?: string; option_b?: string; option_c?: string; option_d?: string; option_e?: string;
   correct_answer?: string; explanation?: string; difficulty?: string; category?: string; assessment_type?: string;
   question_type?: string; topic?: string; unit_catalog_id?: number; unit?: Unit;
 };
@@ -19,7 +19,7 @@ const TRACKS: { id: Track; title: string; subtitle: string; icon: string; tint: 
   { id: 'clinical', title: 'Clinical revision', subtitle: 'Clinical judgement and patient scenarios', icon: '♡', tint: '#D45D7C', terms: ['clinical','case study','patient scenario','diagnosis','management'] },
 ];
 const clean = (value: unknown) => String(value ?? '').trim().toLowerCase();
-const getOptions = (q: Question) => [q.option_a, q.option_b, q.option_c, q.option_d].filter((v): v is string => !!String(v || '').trim());
+const getOptions = (q: Question) => [q.option_a, q.option_b, q.option_c, q.option_d, q.option_e].filter((v): v is string => !!String(v || '').trim());
 const getTrackText = (q: Question) => [q.category,q.assessment_type,q.question_type,q.topic,q.unit?.unit_name,q.unit?.unit_code].map(clean).join(' ');
 const normalizePeriod = (v: unknown) => clean(v).replace(/[^a-z0-9]/g,'');
 
