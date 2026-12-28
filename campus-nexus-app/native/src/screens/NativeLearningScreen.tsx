@@ -46,7 +46,7 @@ export default function NativeLearningScreen({user,profile,institution}:Props){
   const now=new Date().toISOString();
   const results=await Promise.all([
    supabase.from('student_unit_registrations').select('id,unit_code,unit_name,program,block,status,completion_status,credits').eq('student_id',user.id).eq('institution_id',institution.institution_id).order('unit_code',{ascending:true}),
-   supabase.from('resources').select('id,file_name,title,description,file_url,file_path,file_type,category,unit_code,unit_name,block,block_term,term,allow_download,resource_type,created_at,target_program,program_type,program,intake,intake_year,intake_month,year_of_study,approval_status').eq('institution_id',institution.institution_id).in('approval_status',['approved','published']).order('created_at',{ascending:false}).limit(1000),
+   supabase.from('resources').select('id,file_name,title,description,file_url,file_path,file_type,category,unit_code,unit_name,block,block_term,term,allow_download,resource_type,created_at,target_program,program_type,intake,intake_year,intake_month,year_of_study,approval_status').eq('institution_id',institution.institution_id).in('approval_status',['approved','published']).order('created_at',{ascending:false}).limit(1000),
    supabase.from('announcements').select('id,title,message,content,priority,program,target_block,audience_scope,published_at,created_at,publish_at,status,is_active,intake_year,academic_year,academic_period,semester').eq('institution_id',institution.institution_id).eq('is_active',true).eq('status','published').or('publish_at.is.null,publish_at.lte.'+now).order('published_at',{ascending:false,nullsFirst:false}).limit(100),
    supabase.from('institution_timetable_entries').select('id,session_title,course_name,programme,block,session_date,start_time,end_time,venue,lecturer_name,session_type,publication_status,intake_year').eq('institution_id',institution.institution_id).eq('publication_status','published').gte('session_date',new Date().toISOString().slice(0,10)).order('session_date',{ascending:true}).order('start_time',{ascending:true}).limit(100)
   ]);
@@ -102,12 +102,12 @@ export default function NativeLearningScreen({user,profile,institution}:Props){
   const {data:programRecord}=await supabase.from('programs').select('id,program_code,program_name').eq('institution_id',institution.institution_id).ilike('program_code',program).maybeSingle();
   const programAliases=new Set([program,programRecord?.program_code,programRecord?.program_name,programRecord?.id].filter(Boolean).map(norm));
   setClasses(classRows.filter(entry=>(!entry.programme||programAliases.has(norm(entry.programme)))&&(!entry.block||!block||norm(entry.block)===norm(block))&&(!entry.intake_year||!intake||norm(entry.intake_year)===norm(intake))) as ClassEntry[]);
- },[user.id,profile.institution_id,profile.program,profile.current_block,profile.block,profile.current_semester,profile.semester,profile.intake_year,profile.admission_year,institution.institution_id,program,block,intake]);
+ },[user.id,profile.institution_id,profile.program,profile.current_block,profile.block,profile.current_semester,profile.semester,profile.intake_year,profile.admission_year,profile.year_of_study,profile.intake_month,institution.institution_id,program,block,intake]);
 
  useEffect(()=>{let active=true;setLoading(true);load().catch(e=>{if(active)setError(e instanceof Error?e.message:'Learning workspace could not be loaded.');}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[load]);
  async function refresh(){setRefreshing(true);try{await load();}catch(e){setError(e instanceof Error?e.message:'Refresh failed.');}finally{setRefreshing(false);}}
  async function openResource(item:Resource){
-  const url=String(item.file_url||item.file_path||'').trim();
+  const url=String(item.file_url||(item.file_path?supabase.storage.from('resources').getPublicUrl(item.file_path).data.publicUrl:'')).trim();
   if(!url){setNotice('This resource does not have a published file link yet.');return;}
   if(item.allow_download===false){setSelectedResource(item);return;}
   try{await Linking.openURL(url);}catch{setNotice('The resource could not be opened. Please try again or contact your lecturer.');}
