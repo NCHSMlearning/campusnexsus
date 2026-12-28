@@ -31,23 +31,26 @@ export async function fetchStudent(profile: Profile): Promise<Row> {
   let profilePhotoDisplayUrl: string | null = null;
   if (photoValue) {
     try {
-      if (/^https?:\\/\\//i.test(photoValue) && !/\\/storage\\/v1\\/object\\/(public|sign|authenticated)\\//i.test(photoValue)) {
+      const lower = photoValue.toLowerCase();
+      if ((lower.startsWith('https://') || lower.startsWith('http://')) && !lower.includes('/storage/v1/object/')) {
         profilePhotoDisplayUrl = photoValue;
       } else {
         let bucket = photoPath ? 'user-documents' : 'passports';
         let objectPath = photoValue;
-        const storageMatch = objectPath.match(/\\/storage\\/v1\\/object\\/(public|sign|authenticated)\\/([^/]+)\\/(.+?)(?:\\?.*)?$/i);
-        if (storageMatch) {
-          bucket = decodeURIComponent(storageMatch[2]);
-          objectPath = decodeURIComponent(storageMatch[3]);
+        const marker = '/storage/v1/object/';
+        const markerAt = objectPath.toLowerCase().indexOf(marker);
+        if (markerAt >= 0) {
+          const parts = objectPath.slice(markerAt + marker.length).split('/');
+          if (parts.length >= 3) {
+            bucket = decodeURIComponent(parts[1]);
+            objectPath = decodeURIComponent(parts.slice(2).join('/').split('?')[0]);
+          }
         } else if (objectPath.startsWith('user-documents/')) {
           objectPath = objectPath.slice('user-documents/'.length);
         } else if (objectPath.startsWith('passports/')) {
           bucket = 'passports';
           objectPath = objectPath.slice('passports/'.length);
-        } else if (objectPath.startsWith('profiles/') || objectPath.startsWith('documents/')) {
-          bucket = 'user-documents';
-        } else if (photoPath) {
+        } else if (!(objectPath.startsWith('profiles/') || objectPath.startsWith('documents/')) && photoPath) {
           objectPath = 'profiles/' + profile.user_id + '/' + objectPath;
         }
         const { data, error } = await supabase.storage.from(bucket).createSignedUrl(objectPath, 3600);
@@ -55,7 +58,6 @@ export async function fetchStudent(profile: Profile): Promise<Row> {
         profilePhotoDisplayUrl = data?.signedUrl || null;
       }
     } catch (photoError) {
-      // A photo lookup must never block the student's dashboard.
       console.warn('[Campus Nexus] Profile photo could not be resolved:', photoError);
     }
   }
