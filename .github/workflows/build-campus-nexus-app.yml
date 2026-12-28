@@ -705,9 +705,6 @@ jobs:
               }
           }
           GRADLE
-          cd android
-          ./gradlew --no-daemon tasks --all >/dev/null
-
       - name: Build React Native release APK
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
