@@ -20,7 +20,7 @@ export function useFees() {
   const both = { refreshing: fees.refreshing || details.refreshing, refresh: async () => { await Promise.all([fees.refresh(), details.refresh()]); } };
   return { fees, details, both };
 }
-function ShareButton({ label, make, name, kind }: { label: string; make: () => string; name: string; kind?: 'primary' | 'quiet' }) {
+export function ShareButton({ label, make, name, kind }: { label: string; make: () => string; name: string; kind?: 'primary' | 'quiet' }) {
   const [busy, setBusy] = useState(false);
   async function share() {
     setBusy(true);

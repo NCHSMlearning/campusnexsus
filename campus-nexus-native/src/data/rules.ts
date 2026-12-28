@@ -12,7 +12,7 @@ const firstNumber = (value: unknown) => {
   return match ? Number(match[0]) : null;
 };
 const text = (value: unknown) => String(value ?? '').trim();
-const numberOrNull = (value: unknown) =>
+export const numberOrNull = (value: unknown) =>
   value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value);
 
 // ---------------------------------------------------------------- Nairobi time (UTC+3, no daylight saving)

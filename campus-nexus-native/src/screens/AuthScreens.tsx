@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import { findInstitution } from '../auth/account';
 import { describeError, UserError } from '../lib/errors';
-import { Button, Field, Icon, Notice, s, Text } from '../ui/kit';
+import { Button, Card, Field, Icon, Notice, Pill, Row, s, Text } from '../ui/kit';
 import { openLink } from '../ui/links';
 import { useTheme } from '../ui/theme';
 
@@ -46,7 +46,49 @@ function useSubmit(action: () => Promise<void>) {
   return { busy, error, submit, clear: () => setError('') };
 }
 
-export function InstitutionScreen() {
+type Area = 'start' | 'school' | 'nurseiq' | 'exams';
+const AREAS: { area: Area; title: string; detail: string; icon: React.ComponentProps<typeof Icon>['name'] }[] = [
+  { area: 'school', title: 'School LMS', detail: 'Students and staff of a college', icon: 'school' },
+  { area: 'nurseiq', title: 'NurseIQ', detail: 'NCLEX, FQE and NCK revision', icon: 'bulb' },
+  { area: 'exams', title: 'Examination module', detail: 'Sit an online exam', icon: 'create' },
+];
+const COURSES: [string, string][] = [['NCLEX revision', 'For the NCLEX licensing exam'], ['FQE revision', 'Final qualifying examination'], ['NCK revision', 'Nursing Council of Kenya licensing exam']];
+
+/** The first page: which part of Campus Nexus the person wants. */
+export function WelcomeScreen() {
+  const [area, setArea] = useState<Area>('start');
+  const back = <Button kind="quiet" icon="arrow-back" label="Back" onPress={() => setArea('start')} />;
+  if (area === 'school') return <InstitutionScreen back={back} />;
+  if (area === 'nurseiq') {
+    return (
+      <Frame title="NurseIQ" detail="Revision for nursing licensing exams.">
+        <Card style={s.list}>{COURSES.map(([title, detail], i) => (
+          <Row key={title} last={i === COURSES.length - 1} icon="book" title={title} detail={detail} right={<Pill tone="neutral" label="Not open yet" />} />
+        ))}</Card>
+        <Notice tone="neutral" icon="information-circle">Personal accounts and subscriptions are not open yet. College students already have revision questions inside School LMS.</Notice>
+        {back}
+      </Frame>
+    );
+  }
+  if (area === 'exams') {
+    return (
+      <Frame title="Examination module" detail="Online examinations run in the secure exam page, not inside this app.">
+        <Button icon="open" label="Open exam sign-in" onPress={() => void openLink('https://campusnexus.co.ke/examlogin')} />
+        <Notice tone="neutral" icon="information-circle">Your institution may require the secure exam browser on a computer. Exam dates and released results are in School LMS.</Notice>
+        {back}
+      </Frame>
+    );
+  }
+  return (
+    <Frame title="Welcome to Campus Nexus" detail="What would you like to open?">
+      <Card style={s.list}>{AREAS.map((x, i) => (
+        <Row key={x.area} last={i === AREAS.length - 1} icon={x.icon} title={x.title} detail={x.detail} onPress={() => setArea(x.area)} />
+      ))}</Card>
+    </Frame>
+  );
+}
+
+export function InstitutionScreen({ back }: { back?: React.ReactNode }) {
   const { chooseInstitution } = useAuth();
   const [code, setCode] = useState('');
   const { busy, error, submit, clear } = useSubmit(async () => chooseInstitution(await findInstitution(code)));
@@ -56,6 +98,7 @@ export function InstitutionScreen() {
         keyboardType="number-pad" maxLength={3} placeholder="000" style={a.code} onSubmitEditing={() => code.length === 3 && void submit()} />
       {!!error && <Notice tone="bad" icon="alert-circle">{error}</Notice>}
       <Button label="Continue" busy={busy} disabled={code.length !== 3} onPress={() => void submit()} />
+      {back}
     </Frame>
   );
 }

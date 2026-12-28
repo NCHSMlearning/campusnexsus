@@ -11,7 +11,7 @@ import { AuthProvider, useAccount, useAuth } from './src/auth/AuthContext';
 import { isTeaching, seesFinance } from './src/data/rules';
 import { resumeNotifications } from './src/notify/notify';
 import { AssignmentScreen, MessagesScreen, PayScreen, RegisterScreen } from './src/screens/ActionScreens';
-import { InstitutionScreen, LockScreen, OtpScreen, SignInScreen } from './src/screens/AuthScreens';
+import { WelcomeScreen, LockScreen, OtpScreen, SignInScreen } from './src/screens/AuthScreens';
 import HomeScreen from './src/screens/HomeScreen';
 import LearnScreen from './src/screens/LearnScreen';
 import { FeesScreen, FeeStructureScreen, PaymentScreen } from './src/screens/FeeScreens';
@@ -19,6 +19,7 @@ import { AccountsScreen, StaffHomeScreen } from './src/screens/StaffScreens';
 import { AnnouncementsScreen, AttendanceScreen, ProfileScreen, SupportScreen, TeachingScreen } from './src/screens/MoreScreens';
 import ResultsScreen from './src/screens/ResultsScreen';
 import TimetableScreen from './src/screens/TimetableScreen';
+import { CalendarScreen, CardsScreen, HostelScreen, NckScreen, PracticeScreen, ReportScreen, ServicesScreen } from './src/screens/StudentScreens';
 import ClinicalPortfolioScreen from './src/screens/ClinicalPortfolioScreen';
 import { Icon, IconName } from './src/ui/kit';
 import { ThemeProvider, useTheme } from './src/ui/theme';
@@ -91,7 +92,7 @@ function Root() {
   if (state.status === 'booting') return null;
   if (state.status === 'locked') return <LockScreen />;
   if (state.status === 'otp') return <OtpScreen />;
-  if (state.status === 'signedOut') return institution ? <SignInScreen /> : <InstitutionScreen />;
+  if (state.status === 'signedOut') return institution ? <SignInScreen /> : <WelcomeScreen />;
   return <SignedIn />;
 }
 
@@ -113,6 +114,13 @@ function SignedIn() {
         <Stack.Screen name="Register" component={RegisterScreen} options={{ title: 'Register units' }} />
         <Stack.Screen name="FeeStructure" component={FeeStructureScreen} options={{ title: 'Fee structure' }} />
         <Stack.Screen name="Payment" component={PaymentScreen} />
+        <Stack.Screen name="Services" component={ServicesScreen} options={{ title: 'All services' }} />
+        <Stack.Screen name="Calendar" component={CalendarScreen} />
+        <Stack.Screen name="Cards" component={CardsScreen} options={{ title: 'Exam and lecture cards' }} />
+        <Stack.Screen name="Report" component={ReportScreen} options={{ title: 'Academic report' }} />
+        <Stack.Screen name="Nck" component={NckScreen} options={{ title: 'NCK score journey' }} />
+        <Stack.Screen name="Hostel" component={HostelScreen} options={{ title: 'My hostel' }} />
+        <Stack.Screen name="Practice" component={PracticeScreen} options={{ title: 'NurseIQ practice' }} />
         <Stack.Screen name="Pay" component={PayScreen} options={{ title: 'Pay fees' }} />
       </Stack.Navigator>
       {ready && Platform.OS !== 'web' && <NotificationLinks />}

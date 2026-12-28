@@ -48,3 +48,6 @@ preview download at `/app-preview`. The published app is never affected.
 1. Accept the preview on real Android and iOS phones with a test account for each role.
 2. Port attendance check-in, which students use daily.
 3. Build with `APP_VARIANT=production`, a version code above the published one, and the release key.
+| Calendar, NCK scores, hostel, exam and lecture cards, academic report, NurseIQ college practice | student portal | Built |
+| Session reporting, graduation documents, location check-in, reviews, blog | student portal | Opens the web portal |
+| NurseIQ personal accounts, NCLEX and FQE revision, subscriptions, trial | not on the website either | Not built |

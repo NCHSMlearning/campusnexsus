@@ -174,6 +174,9 @@ export default function HomeScreen() {
       <Section title="Quick actions">
         <View style={h.quickGrid}>
           {[
+            {icon:'apps-outline',label:'All services',route:'Services',tone:'brand'},
+            {icon:'bulb-outline',label:'NurseIQ',route:'Practice',tone:'warn'},
+            {icon:'card-outline',label:'Exam card',route:'Cards',tone:'good'},
             {icon:'book-outline',label:'Learning hub',route:'Learn',tone:'brand'},
             {icon:'cloud-download-outline',label:'Resources',route:'Learn',tone:'good'},
             {icon:'calendar-outline',label:'Timetable',route:'Timetable',tone:'warn'},
