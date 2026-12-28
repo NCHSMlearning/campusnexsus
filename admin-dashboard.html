@@ -2052,7 +2052,7 @@ async function sendReply() {
             .insert([
                 {
                     chat_id: currentChatId,
-                    visitor_id: 'admin',
+                    visitor_id: activeChat.visitor_id,
                     sender: 'agent',
                     message: message,
                     is_read: true,
@@ -2080,8 +2080,9 @@ async function sendReply() {
 
         await supabaseClient
             .from('chat_sessions')
-            .update({ status: 'active' })
-            .eq('chat_id', currentChatId);
+            .update({ status: 'in_progress', assigned_agent_user_id: window.currentUserId || null, assigned_agent: adminName, updated_at: new Date().toISOString() })
+            .eq('chat_id', currentChatId)
+            .eq('visitor_id', activeChat.visitor_id);
 
         loadChats();
 
