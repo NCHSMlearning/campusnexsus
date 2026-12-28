@@ -1431,7 +1431,6 @@
     setBusy(true);
     let institutionSaveConfirmed = false;
 
-    let savedInstitutionId = editingId;
 
     try {
       if (selectedLogoFile) {
@@ -1463,7 +1462,6 @@
       }
       // The institution record now owns this logo. Keep it if later recovery work fails.
       institutionSaveConfirmed = true;
-      savedInstitutionId = saved.id;
       editingId = saved.id;
       if (requestedSchoolCode && requestedSchoolCode !== String(saved.school_code || "")) {
         const {data:schoolCodeResult,error:schoolCodeError} = await sb.rpc("platform_set_institution_school_code", {
