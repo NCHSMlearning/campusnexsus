@@ -302,16 +302,21 @@
               return { score: d.score, width, height, cx: left + width / 2, cy: top + height * 0.45 };
             }).filter(f => f.cx > 0 && f.cx < stageWidth && f.cy > 0 && f.cy < stageHeight);
 
-            // Detections arrive strongest first. A very weak extra box is usually the
-            // background; anything stronger counts as another person.
-            const face = faces[0];
-            const severalFaces = faces.filter((f, index) => index === 0 || f.score >= 0.25).length > 1;
+            // The student checking in is the nearest, so the largest, face. People
+            // sitting or walking behind look clearly smaller and are ignored; a second
+            // face of similar size means two people are at the camera. Very weak boxes
+            // are usually background, so they count only when nothing better exists.
+            const clearFaces = faces.filter(f => f.score >= 0.25);
+            const people = (clearFaces.length ? clearFaces : faces.slice(0, 1))
+              .sort((a, b) => b.width * b.height - a.width * a.height);
+            const face = people[0];
+            const severalFaces = people.length > 1 && people[1].width >= face.width * 0.6;
             let problem = '', advice = '';
             if (!face) {
               problem = 'No face detected. Face a window or lamp so light falls on your face, and avoid bright light behind you.';
               advice = 'Looking for your face';
             } else if (severalFaces) {
-              problem = 'More than one face is in the picture. Only one person can check in at a time.';
+              problem = 'Two people are close to the camera. Only one person can check in at a time.';
               advice = 'Only one face allowed';
             } else {
               // The detector's box starts near the eyebrows, so leave room above it for
