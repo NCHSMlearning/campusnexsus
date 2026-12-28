@@ -609,6 +609,91 @@
     }
 
     // ============================================
+    // ✅ IN-APP CHECK-IN SUCCESS DIALOG
+    // Must exist locally: a missing post-save dialog must never
+    // turn a successfully saved attendance record into a failure.
+    // ============================================
+
+    function showSimpleSuccessModal({ message = 'Check-in recorded successfully.', target = '', type = '', time = '' } = {}) {
+        const existing = document.getElementById('cn-attendance-success-overlay');
+        if (existing) existing.remove();
+
+        const overlay = document.createElement('div');
+        overlay.id = 'cn-attendance-success-overlay';
+        Object.assign(overlay.style, {
+            position: 'fixed', inset: '0', zIndex: '2147483101',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: '20px', background: 'rgba(15,23,42,.68)',
+            backdropFilter: 'blur(5px)'
+        });
+
+        const dialog = document.createElement('section');
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('aria-labelledby', 'cn-attendance-success-title');
+        Object.assign(dialog.style, {
+            width: 'min(100%, 420px)', maxHeight: 'min(82dvh, 640px)',
+            overflowY: 'auto', background: '#fff', color: '#1e293b',
+            borderRadius: '20px', padding: '26px',
+            boxShadow: '0 24px 70px rgba(0,0,0,.3)', textAlign: 'center',
+            fontFamily: 'inherit'
+        });
+
+        const mark = document.createElement('div');
+        mark.textContent = '✓';
+        Object.assign(mark.style, {
+            width: '68px', height: '68px', margin: '0 auto 16px',
+            borderRadius: '50%', display: 'grid', placeItems: 'center',
+            background: '#dcfce7', color: '#15803d',
+            fontSize: '38px', fontWeight: '800'
+        });
+        const heading = document.createElement('h2');
+        heading.id = 'cn-attendance-success-title';
+        heading.textContent = 'Check-in recorded';
+        heading.style.cssText = 'font-size:22px;line-height:1.3;margin:0 0 8px;font-weight:800;';
+        const description = document.createElement('p');
+        description.textContent = message;
+        description.style.cssText = 'font-size:14px;line-height:1.55;color:#475569;margin:0 0 18px;';
+
+        const details = document.createElement('div');
+        details.style.cssText = 'display:grid;gap:10px;text-align:left;margin:0 0 22px;padding:15px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;';
+        [['Clinical site / target', target], ['Session type', type], ['Recorded time', time]].forEach(([label, value]) => {
+            if (!value) return;
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;justify-content:space-between;gap:12px;align-items:flex-start;';
+            const key = document.createElement('span');
+            key.textContent = label;
+            key.style.cssText = 'font-size:13px;color:#64748b;font-weight:600;';
+            const val = document.createElement('strong');
+            val.textContent = String(value);
+            val.style.cssText = 'font-size:13px;color:#1e293b;text-align:right;overflow-wrap:anywhere;';
+            row.append(key, val);
+            details.appendChild(row);
+        });
+
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.textContent = 'Done';
+        close.style.cssText = 'width:100%;min-height:48px;border:0;border-radius:12px;padding:12px 16px;background:#870d4b;color:#fff;font:700 15px inherit;cursor:pointer;';
+        const finish = () => {
+            document.removeEventListener('keydown', onKeyDown);
+            overlay.remove();
+        };
+        const onKeyDown = event => {
+            if (event.key === 'Escape') finish();
+        };
+        close.addEventListener('click', finish);
+        dialog.append(mark, heading, description, details, close);
+        overlay.appendChild(dialog);
+        overlay.addEventListener('click', event => {
+            if (event.target === overlay) finish();
+        });
+        document.body.appendChild(overlay);
+        document.addEventListener('keydown', onKeyDown);
+        close.focus();
+    }
+
+    // ============================================
     // 📚 LOAD DATA
     // ============================================
 
