@@ -42,42 +42,59 @@ export default function NativeLearningScreen({user,profile,institution}:Props){
   const now=new Date().toISOString();
   const results=await Promise.all([
    supabase.from('student_unit_registrations').select('id,unit_code,unit_name,program,block,status,completion_status,credits').eq('student_id',user.id).eq('institution_id',institution.institution_id).order('unit_code',{ascending:true}),
-   supabase.from('resources').select('id,title,description,file_url,file_path,file_type,category,unit_code,unit_name,block,allow_download,resource_type,created_at,target_program,program_type,intake,intake_year,approval_status').eq('institution_id',institution.institution_id).in('approval_status',['approved','published']).order('created_at',{ascending:false}).limit(250),
-   supabase.from('online_assignments').select('id,title,instructions,unit_code,unit_name,program,intake,block,assignment_type,max_marks,due_at,allow_document_upload,allow_resubmission').eq('institution_id',institution.institution_id).eq('published',true).ilike('program',program).order('due_at',{ascending:true}).limit(100),
-   supabase.from('online_submissions').select('id,assignment_id,status,submitted_at,percentage,result_released').eq('institution_id',institution.institution_id).eq('student_id',user.id).order('submitted_at',{ascending:false}).limit(200),
-   supabase.from('announcements').select('id,title,message,content,priority,program,target_block,audience_scope,published_at,created_at,publish_at,status,is_active,intake_year,academic_period,semester').eq('institution_id',institution.institution_id).eq('is_active',true).eq('status','published').or('publish_at.is.null,publish_at.lte.'+now).order('published_at',{ascending:false,nullsFirst:false}).limit(100),
+   supabase.from('resources').select('id,file_name,title,description,file_url,file_path,file_type,category,unit_code,unit_name,block,block_term,allow_download,resource_type,created_at,target_program,program_type,program,intake,intake_year,intake_month,year_of_study,approval_status').eq('institution_id',institution.institution_id).in('approval_status',['approved','published']).order('created_at',{ascending:false}).limit(1000),
+   supabase.from('announcements').select('id,title,message,content,priority,program,target_block,audience_scope,published_at,created_at,publish_at,status,is_active,intake_year,academic_year,academic_period,semester').eq('institution_id',institution.institution_id).eq('is_active',true).eq('status','published').or('publish_at.is.null,publish_at.lte.'+now).order('published_at',{ascending:false,nullsFirst:false}).limit(100),
    supabase.from('institution_timetable_entries').select('id,session_title,course_name,programme,block,session_date,start_time,end_time,venue,lecturer_name,session_type,publication_status,intake_year').eq('institution_id',institution.institution_id).eq('publication_status','published').gte('session_date',new Date().toISOString().slice(0,10)).order('session_date',{ascending:true}).order('start_time',{ascending:true}).limit(100)
   ]);
-  const labels=['unit registrations','resources','assignments','assignment submissions','announcements','timetable'];
+  const labels=['unit registrations','resources','announcements','timetable'];
   const failure=results.findIndex(r=>r.error);
   if(failure>=0)throw new Error('Could not load '+labels[failure]+'. '+(results[failure].error?.message||'Please retry.'));
+  const {data:learningFeed,error:learningError}=await supabase.rpc('get_student_online_learning');
+  if(learningError)throw new Error('Your assignments and submissions could not be loaded securely. '+learningError.message);
   const unitRows=(results[0].data||[]) as Unit[];
   const approved=unitRows.filter(u=>['approved','completed'].includes(norm(u.status)));
   setUnits(approved);
-  const unitCodes=new Set(approved.map(u=>norm(u.unit_code)));
-  const unitNames=new Set(approved.map(u=>norm(u.unit_name)));
   const resourceRows=(results[1].data||[]) as any[];
+  const studentYear=String(profile.year_of_study||profile.current_year_of_study||profile.current_year||profile.year||'').trim();
+  const studentYearNumber=Number((studentYear.match(/\\d+/)||[])[0]||'')||null;
+  const currentPeriod=block;
+  const periodNumber=(v:unknown)=>{const m=String(v??'').match(/(\\d+)/);return m?Number(m[1]):null;};
+  const currentPeriodNumber=periodNumber(currentPeriod);
+  const studentIntakeMonth=norm(profile.intake_month||'');
   setResources(resourceRows.filter(r=>{
-   const code=norm(r.unit_code),name=norm(r.unit_name);
-   const target=norm(r.target_program||r.program_type);
-   const matchesUnit=(code&&unitCodes.has(code))||(name&&unitNames.has(name));
-   const matchesProgram=target===norm(program)||(!target&&matchesUnit);
-   const matchesIntake=!r.intake_year&&!r.intake||!intake||norm(r.intake_year||r.intake)===norm(intake);
-   const matchesBlock=!r.block||!block||norm(r.block)===norm(block)||matchesUnit;
-   return matchesProgram&&matchesIntake&&matchesBlock;
+   const resourcePrograms=[r.program_type,r.target_program,r.program].map(v=>String(v||'').trim().toUpperCase()).filter(Boolean);
+   if(resourcePrograms.length&&!resourcePrograms.includes(program.toUpperCase()))return false;
+   const resourceIntake=String(r.intake_year??r.intake??'').trim();
+   if(resourceIntake&&intake&&resourceIntake!==intake)return false;
+   const resourceMonth=norm(r.intake_month||'');
+   if(resourceMonth&&studentIntakeMonth&&resourceMonth!==studentIntakeMonth)return false;
+   const targetYear=String(r.year_of_study||'').trim();
+   if(targetYear){
+    const resourceYearNumber=Number((targetYear.match(/\\d+/)||[])[0]||'')||null;
+    if(studentYearNumber!==null&&resourceYearNumber!==null){
+     if(resourceYearNumber>studentYearNumber)return false;
+     if(resourceYearNumber===studentYearNumber){
+      const resourcePeriod=r.block||r.block_term||r.term;
+      const resourcePeriodNumber=periodNumber(resourcePeriod);
+      if(currentPeriodNumber!==null&&resourcePeriodNumber!==null){if(resourcePeriodNumber>currentPeriodNumber)return false;}
+      else if(norm(resourcePeriod)&&norm(currentPeriod)&&norm(resourcePeriod)!==norm(currentPeriod))return false;
+     }
+    }else if(!studentYear||norm(targetYear)!==norm(studentYear))return false;
+   }
+   return true;
   }) as Resource[]);
-  const assignmentRows=(results[2].data||[]) as Assignment[];
-  setAssignments(assignmentRows.filter(a=>!a.unit_code||unitCodes.has(norm(a.unit_code))));
-  setSubmissions((results[3].data||[]) as Submission[]);
-  const announcementRows=(results[4].data||[]) as any[];
+  const feed=learningFeed||{};
+  setAssignments((Array.isArray(feed.assignments)?feed.assignments:[]) as Assignment[]);
+  setSubmissions((Array.isArray(feed.submissions)?feed.submissions:[]) as Submission[]);
+  const announcementRows=(results[2].data||[]) as any[];
   setAnnouncements(announcementRows.filter(a=>{
    const audience=norm(a.audience_scope);
-   const programMatch=!a.program||norm(a.program)===norm(program)||audience==='all students';
+   const programMatch=!a.program||norm(a.program)===norm(program)||audience==='all students'||audience==='all';
    const blockMatch=!a.target_block||norm(a.target_block)==='all'||!block||norm(a.target_block)===norm(block);
    const intakeMatch=!a.intake_year||!intake||norm(a.intake_year)===norm(intake);
    return programMatch&&blockMatch&&intakeMatch;
   }) as Announcement[]);
-  const classRows=(results[5].data||[]) as any[];
+  const classRows=(results[3].data||[]) as any[];
   setClasses(classRows.filter(c=>(!c.programme||norm(c.programme)===norm(program))&&(!c.block||!block||norm(c.block)===norm(block))&&(!c.intake_year||!intake||norm(c.intake_year)===norm(intake))) as ClassEntry[]);
  },[user.id,profile.institution_id,profile.program,profile.current_block,profile.block,profile.current_semester,profile.semester,profile.intake_year,profile.admission_year,institution.institution_id,program,block,intake]);
 
