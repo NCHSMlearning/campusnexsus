@@ -7,7 +7,7 @@ import type { NativeInstitution, NativeProfile } from './NativeLoginScreen';
 type Props = { user: User; profile: NativeProfile; institution: NativeInstitution };
 type Section = 'units' | 'resources' | 'assignments' | 'announcements' | 'classes';
 type Unit = { id: number; unit_code: string; unit_name: string; block: string; status: string; completion_status?: string; credits?: number };
-type Resource = { id: number; title?: string; description?: string; file_url?: string; file_path?: string; file_type?: string; category?: string; unit_code?: string; unit_name?: string; block?: string; allow_download?: boolean; resource_type?: string; created_at?: string };
+type Resource = { id: number; file_name?: string; title?: string; description?: string; file_url?: string; file_path?: string; file_type?: string; category?: string; unit_code?: string; unit_name?: string; block?: string; allow_download?: boolean; resource_type?: string; created_at?: string };
 type Assignment = { id: string; title: string; instructions?: string; unit_code?: string; unit_name?: string; block?: string; assignment_type?: string; max_marks?: number; due_at?: string; allow_document_upload?: boolean; allow_resubmission?: boolean };
 type Submission = { id: string; assignment_id: string; status: string; submitted_at?: string; percentage?: number; result_released?: boolean };
 type Announcement = { id: string; title: string; message?: string; content?: string; priority?: string; program?: string; target_block?: string; audience_scope?: string; published_at?: string; created_at?: string };
@@ -86,7 +86,7 @@ export default function NativeLearningScreen({user,profile,institution}:Props){
  async function openResource(item:Resource){
   const url=String(item.file_url||item.file_path||'').trim();
   if(!url){setNotice('This resource does not have a published file link yet.');return;}
-  if(item.allow_download===false){setNotice('This resource is view-only. Downloading is disabled by your lecturer.');}
+  if(item.allow_download===false){setNotice('This resource is marked view-only. It will open in the protected LMS viewer when that native viewer is available.');return;}
   try{await Linking.openURL(url);}catch{setNotice('The resource could not be opened. Please try again or contact your lecturer.');}
  }
  const submissionFor=(id:string)=>submissions.find(s=>s.assignment_id===id);
