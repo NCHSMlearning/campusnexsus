@@ -87,12 +87,16 @@ export default function NativeWorkspaceScreen({user,profile,institution,initialT
   if(academicError)throw new Error('Your academic profile could not be loaded securely.');
   const enrichedProfile={...current,...(academicProfile||{})} as NativeProfile;
   setVerifiedProfile(enrichedProfile);
+  if(initialTab==='lms'||initialTab==='exams'){
+   const {data:portalAccess,error:portalError}=await supabase.rpc('check_institution_portal_login',{p_school_code:String(institution.school_code),p_product:initialTab});
+   if(portalError||!portalAccess?.enabled){setTab('home');setNotice(portalAccess?.message||(initialTab==='lms'?'LMS login is currently disabled for this institution.':'Examination login is currently disabled for this institution.'));}
+  }
   if(normalizeRole(current.role)==='student'){
    const {data:studentData,error:studentError}=await supabase.rpc('get_student_dashboard',{p_user_id:user.id});
    if(studentError)throw new Error('Your student overview is temporarily unavailable.');
    setDashboard(studentData||{});
   }else setDashboard(null);
- },[user.id,profile.role,institution.institution_id]);
+ },[user.id,profile.role,institution.institution_id,institution.school_code,initialTab]);
 
  useEffect(()=>{let mounted=true;setBusy(true);load().catch(cause=>{if(mounted)setError(cause instanceof Error?cause.message:'Workspace could not be loaded.');}).finally(()=>{if(mounted)setBusy(false);});return()=>{mounted=false;};},[load]);
  async function refresh(){setRefreshing(true);try{await load();}catch(cause){setError(cause instanceof Error?cause.message:'Refresh failed.');}finally{setRefreshing(false);}}
