@@ -1329,6 +1329,7 @@ async function ensureAgentSession(){
  await agentChatApi('create_session',{visitor_name:name,visitor_email:email,visitor_page:location.pathname||'/'});
  agentStarted=true;agentConversationClosed=false;
  document.getElementById('agentStartForm')?.classList.add('hidden');
+ const composer=document.getElementById('agentMessageForm');if(composer){composer.style.display='flex';composer.querySelectorAll('input,button').forEach(el=>el.disabled=false);}
  document.getElementById('agentEndButton').style.display='block';
  await subscribeAgentChat();
 }
