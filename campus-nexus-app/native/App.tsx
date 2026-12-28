@@ -5,7 +5,7 @@ import type { User } from '@supabase/supabase-js';
 import InstitutionGateScreen from './src/screens/InstitutionGateScreen';
 import NativeLoginScreen, { NativeInstitution, NativeProfile } from './src/screens/NativeLoginScreen';
 import NativeWorkspaceScreen from './src/screens/NativeWorkspaceScreen';
-import NativePortalSelectionScreen, { NativeDestination } from './src/screens/NativePortalSelectionScreen';
+import NativePortalSelectionScreen, { type NativeDestination } from './src/screens/NativePortalSelectionScreen';
 import { supabase } from './src/lib/supabase';
 
 type Account = { user: User; profile: NativeProfile };
