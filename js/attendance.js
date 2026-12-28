@@ -2326,25 +2326,44 @@
             if (saveError) {
                 if (saveError.code === '23505') {
                     showToast('✅ You already have attendance recorded for this session.', 'success', 5000);
-                    await loadHistory();
-                    await updateStats();
-                    btn.disabled = false;
-                    btn.innerHTML = '📍 Check In Now';
-                    btn.style.opacity = '1';
-                    return;
+                    // A duplicate-key response means a record already exists. Do not
+                    // report this as a failed check-in merely because refresh fails.
+                    try {
+                        await loadHistory();
+                        await updateStats();
+                    } catch (refreshError) {
+                        console.warn('[Attendance] Existing attendance found; history refresh failed:', refreshError);
+                        showToast('Your attendance is already recorded. The history view could not refresh; please reload the page.', 'warning', 8000);
+                    }
+                    return {
+                        success: true,
+                        status,
+                        session_id: attendanceSessionId,
+                        check_in_time: record.check_in_time,
+                        is_verified: status === 'Present',
+                        already_recorded: true
+                    };
                 }
 
                 if (String(saveError.message || '').includes('DEVICE_ALREADY_USED_FOR_SESSION')) {
                     showToast('⚠️ This phone has been used by too many students for this session.', 'error', 9000);
-                    btn.disabled = false;
-                    btn.innerHTML = '📍 Check In Now';
-                    btn.style.opacity = '1';
                     return;
                 }
 
                 console.error('❌ Attendance save error:', saveError);
                 throw saveError;
             }
+
+            // From this point onward the database write has succeeded. Keep all
+            // presentation and refresh work isolated so a UI error cannot tell
+            // a student to repeat a check-in that is already safely recorded.
+            const savedResult = {
+                success: true,
+                status,
+                session_id: attendanceSessionId,
+                check_in_time: record.check_in_time,
+                is_verified: status === 'Present'
+            };
 
             let successMessage = 'Check-in recorded successfully!';
             if (status === 'Present') successMessage = '✅ Check-in verified! You are within the required range.';
@@ -2353,21 +2372,32 @@
 
             showToast('✅ Check-in recorded!', 'success', 3000);
 
-            showSimpleSuccessModal({
-                message: successMessage,
-                target: selectedTarget.name,
-                type: selectedTarget.type === 'clinical' ? '🏥 Clinical' : '📚 Classroom',
-                time: new Date().toLocaleTimeString('en-KE', { timeZone: 'Africa/Nairobi' })
-            });
+            try {
+                showSimpleSuccessModal({
+                    message: successMessage,
+                    target: selectedTarget.name,
+                    type: selectedTarget.type === 'clinical' ? '🏥 Clinical' : '📚 Classroom',
+                    time: new Date().toLocaleTimeString('en-KE', { timeZone: 'Africa/Nairobi' })
+                });
+            } catch (modalError) {
+                console.error('[Attendance] Record saved; success dialog failed:', modalError);
+                showToast('Your check-in was saved successfully. You may close this message.', 'success', 8000);
+            }
 
             awardAttendancePoints(userId, selectedTarget.name, distance).catch(() => {});
 
             currentSession = null;
 
-            await loadHistory();
-            await updateStats();
-            await renderActiveSessions();
-            return { success: true, status, session_id: attendanceSessionId, check_in_time: record.check_in_time, is_verified: status === 'Present' };
+            try {
+                await loadHistory();
+                await updateStats();
+                await renderActiveSessions();
+            } catch (refreshError) {
+                console.warn('[Attendance] Record saved; attendance view refresh failed:', refreshError);
+                showToast('Your check-in is saved. The attendance view could not refresh; reload the page. Do not check in again.', 'warning', 9000);
+            }
+
+            return savedResult;
 
         } catch (error) {
             console.error('❌ Check-in error:', error);
