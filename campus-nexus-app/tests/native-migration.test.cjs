@@ -35,7 +35,7 @@ test('native workspace service buttons open the existing role-specific Campus Ne
 
 test('native workspace has role-specific service sets for the existing Campus Nexus roles', () => {
   for (const role of ['student', 'lecturer', 'hod', 'institution_admin', 'finance_officer', 'superadmin']) {
-    assert.match(workspace, new RegExp('^\\\\s+' + role + ':', 'm'));
+    assert.match(workspace, new RegExp('^\\s+' + role + ':', 'm'));
   }
   assert.match(workspace, /get_student_dashboard/);
 });
