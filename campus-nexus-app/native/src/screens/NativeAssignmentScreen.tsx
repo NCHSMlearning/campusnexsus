@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase';
 import type { NativeInstitution } from './NativeLoginScreen';
 
 type Assignment={id:string;title:string;instructions?:string;unit_code?:string;unit_name?:string;assignment_type?:string;max_marks?:number;due_at?:string;allow_document_upload?:boolean;allow_resubmission?:boolean;max_attempts?:number;};
-type Submission={id:string;assignment_id:string;attempt_number?:number;status?:string;submitted_at?:string;file_path?:string;file_name?:string;answers?:{question_id:string;answer_text:string}[];result_released?:boolean;marks_obtained?:number;max_marks?:number;percentage?:number;feedback?:string;};
+type Submission={id:string;assignment_id:string;attempt_number?:number;status?:string;submitted_at?:string;file_path?:string;file_name?:string;file_type?:string;file_size?:number;answers?:{question_id:string;answer_text:string}[];result_released?:boolean;marks_obtained?:number;max_marks?:number;percentage?:number;feedback?:string;};
 type Question={id:string;question_text?:string;text?:string;question_type?:string;options?:Array<string|{value:string}>;marks?:number;};
 type Props={user:User;institution:NativeInstitution;assignment:Assignment;existing?:Submission;onClose:()=>void;onSubmitted:(submission:Submission)=>void;};
 const MAX_FILE_SIZE=10*1024*1024;
@@ -44,7 +44,7 @@ export default function NativeAssignmentScreen({user,institution,assignment,exis
   setError('');setNotice('');
   if(duePassed&&!existing){setError('This assignment is past its due date. New submissions are closed.');return;}
   if(existing&&assignment.allow_resubmission===false){setError('Your institution has disabled resubmission for this assignment.');return;}
-  const attemptNumber=Number(existing?.attempt_number||0)+1;
+  const attemptNumber=Number(existing?.attempt_number||1);
   if(assignment.max_attempts&&attemptNumber>assignment.max_attempts){setError('You have reached the maximum number of attempts.');return;}
   if(assignment.allow_document_upload!==false&&!file&&!existing?.file_path){setError('Please attach your completed PDF or Word document.');return;}
   setSubmitting(true);let newPath:string|null=null;
