@@ -735,7 +735,36 @@ jobs:
               }
           }
           GRADLE
-      - name: Build React Native release APK
+      - name: Configure Android release size optimisations
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          gradle = path.read_text()
+          if "enable true" not in gradle or "include 'arm64-v8a', 'armeabi-v7a'" not in gradle:
+              gradle += """
+
+          // Produce device-specific APKs instead of shipping four CPU architectures
+          // in every download. Keep both supported Android ARM variants.
+          android {
+              splits {
+                  abi {
+                      enable true
+                      reset()
+                      include 'arm64-v8a', 'armeabi-v7a'
+                      universalApk false
+                  }
+              }
+          }
+          """
+          path.write_text(gradle)
+          if "universalApk false" not in gradle or "include 'arm64-v8a', 'armeabi-v7a'" not in gradle:
+              raise SystemExit("Android ABI split configuration was not applied.")
+          print("Configured ARM-only APK splits (64-bit and 32-bit).")
+          PY
+
+      - name: Build optimised React Native release APKs
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -747,18 +776,26 @@ jobs:
           cd android
           ./gradlew --no-daemon --max-workers=2 assembleRelease
           cd ..
-          APK="android/app/build/outputs/apk/release/app-release.apk"
-          test -s "$APK"
-          cp "$APK" "Campus-Nexus-Native-App-2.3.3-test.apk"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "Campus-Nexus-Native-App-2.3.3-test.apk"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "Campus-Nexus-Native-App-2.3.3-test.apk" | grep -F "package: name='co.ke.campusnexus.app' versionCode='128' versionName='2.3.3'"
+          OUT="android/app/build/outputs/apk/release"
+          ARM64="$OUT/app-arm64-v8a-release.apk"
+          ARM32="$OUT/app-armeabi-v7a-release.apk"
+          test -s "$ARM64"
+          test -s "$ARM32"
+          cp "$ARM64" "Campus-Nexus-Native-App-2.3.3-arm64.apk"
+          cp "$ARM32" "Campus-Nexus-Native-App-2.3.3-arm32.apk"
+          for APK in Campus-Nexus-Native-App-2.3.3-arm64.apk Campus-Nexus-Native-App-2.3.3-arm32.apk; do
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='co.ke.campusnexus.app' versionCode='128' versionName='2.3.3'"
+          done
           rm -f android/app/campus-nexus-release.keystore
-          echo "Verified signed React Native APK. This is a test artifact and is not published to the production update feed."
+          echo "Verified both signed ARM-specific APKs. Unneeded x86 libraries are no longer included."
 
-      - name: Upload React Native test APK
+      - name: Upload optimised React Native test APKs
         uses: actions/upload-artifact@v4
         with:
-          name: Campus-Nexus-Native-App-2.3.3-Test-APK
-          path: campus-nexus-app/native/Campus-Nexus-Native-App-2.3.3-test.apk
+          name: Campus-Nexus-Native-App-2.3.3-Optimised-ARM-APKs
+          path: |
+            campus-nexus-app/native/Campus-Nexus-Native-App-2.3.3-arm64.apk
+            campus-nexus-app/native/Campus-Nexus-Native-App-2.3.3-arm32.apk
           if-no-files-found: error
           retention-days: 30
