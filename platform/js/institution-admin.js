@@ -376,7 +376,17 @@ function applyIdentity(){
  const list=$("iaModuleList");if(list){list.replaceChildren();const keys=[...state.modules].filter(k=>MODULES[k]);if(!keys.length){const s=document.createElement("p");s.className="ia-empty";s.textContent="No module entitlements were returned.";list.append(s);}keys.forEach(k=>{const row=document.createElement("div");row.className="ia-module-row";const ic=document.createElement("i");ic.className="fa-solid fa-circle-check";const label=document.createElement("b");label.textContent=MODULES[k];const stateEl=document.createElement("span");stateEl.className="ia-module-state";stateEl.textContent="Enabled";row.append(ic,label,stateEl);list.append(row);});}
  document.querySelectorAll("[data-module]").forEach(el=>{const key=el.dataset.module;const allowed=key==="administrator_portal"||key==="helpdesk"||state.modules.has(key)||(key==="admin_exams"&&state.modules.has("examinations"));el.hidden=!allowed;});
 }
-function activate(view,navKey){const navItem=[...document.querySelectorAll("#iaNav .ia-nav-item[data-view]")].find(el=>el.dataset.view===view);const required=navItem?.dataset.module;const allowed=!required||required==="helpdesk"||state.modules.has(required)||(required==="admin_exams"&&state.modules.has("examinations"));if(!allowed){message("This module is not enabled for your institution.",true);view="overview";}if(!$("view-"+view))return;try{const nextHash="#"+encodeURIComponent(view);if(location.hash!==nextHash)history.replaceState(null,"",location.pathname+location.search+nextHash);}catch(error){console.warn("[Institution Admin] Active section could not be stored.",error);}document.querySelectorAll(".ia-view").forEach(x=>{const isActive=x.id==="view-"+view;x.classList.toggle("active",isActive);x.hidden=!isActive;});document.querySelectorAll(".ia-nav-item").forEach(x=>x.classList.toggle("active",x.dataset.view===view&&(navKey?x.dataset.navKey===navKey:!x.dataset.navKey)));const selected=navKey?document.querySelector("#iaNav [data-nav-key=\""+navKey+"\"]"):document.querySelector("#iaNav [data-view=\""+view+"\"]:not([data-nav-key])");const group=selected?.closest(".ia-nav-group");if(group){group.classList.add("open");group.dataset.userOpened="true";group.dataset.userCollapsed="false";group.querySelector(".ia-nav-group-toggle")?.setAttribute("aria-expanded","true");} $("iaSidebar")?.classList.remove("open");$("iaScrim")?.classList.remove("show");}
+function openNavGroup(group){
+ // Keep one menu group open at a time so the sidebar stays short.
+ document.querySelectorAll("#iaNav .ia-nav-group").forEach(other=>{
+  const open=other===group;
+  other.classList.toggle("open",open);
+  other.dataset.userOpened=String(open);
+  other.dataset.userCollapsed=String(!open);
+  other.querySelector(".ia-nav-group-toggle")?.setAttribute("aria-expanded",String(open));
+ });
+}
+function activate(view,navKey){const navItem=[...document.querySelectorAll("#iaNav .ia-nav-item[data-view]")].find(el=>el.dataset.view===view);const required=navItem?.dataset.module;const allowed=!required||required==="helpdesk"||state.modules.has(required)||(required==="admin_exams"&&state.modules.has("examinations"));if(!allowed){message("This module is not enabled for your institution.",true);view="overview";}if(!$("view-"+view))return;try{const nextHash="#"+encodeURIComponent(view);if(location.hash!==nextHash)history.replaceState(null,"",location.pathname+location.search+nextHash);}catch(error){console.warn("[Institution Admin] Active section could not be stored.",error);}document.querySelectorAll(".ia-view").forEach(x=>{const isActive=x.id==="view-"+view;x.classList.toggle("active",isActive);x.hidden=!isActive;});document.querySelectorAll(".ia-nav-item").forEach(x=>x.classList.toggle("active",x.dataset.view===view&&(navKey?x.dataset.navKey===navKey:!x.dataset.navKey)));const selected=navKey?document.querySelector("#iaNav [data-nav-key=\""+navKey+"\"]"):document.querySelector("#iaNav [data-view=\""+view+"\"]:not([data-nav-key])");const group=selected?.closest(".ia-nav-group");if(group)openNavGroup(group);const navBox=$("iaNav");if(selected&&navBox){const a=selected.getBoundingClientRect(),b=navBox.getBoundingClientRect();if(a.top<b.top+8)navBox.scrollTop-=b.top+48-a.top;else if(a.bottom>b.bottom-8)navBox.scrollTop+=a.bottom-b.bottom+48;} $("iaSidebar")?.classList.remove("open");$("iaScrim")?.classList.remove("show");}
 const studentCharts={};
 function chartEmpty(id,text){const canvas=$(id);if(!canvas)return;const wrap=canvas.parentElement;canvas.style.display="none";let empty=wrap.querySelector(".ia-chart-empty");if(!empty){empty=document.createElement("div");empty.className="ia-chart-empty";wrap.append(empty);}empty.textContent=text;}
 function drawStudentChart(id,type,labels,data,label){const canvas=$(id);if(!canvas||!window.Chart)return;canvas.style.display="block";canvas.parentElement.querySelector(".ia-chart-empty")?.remove();if(studentCharts[id])studentCharts[id].destroy();const colors=['#2563eb','#0d9488','#f59e0b','#8b5cf6','#ec4899','#0891b2','#65a30d','#ea580c','#64748b','#be123c'];studentCharts[id]=new Chart(canvas,{type,data:{labels,datasets:[{label,data,backgroundColor:type==='line'?'rgba(13,148,136,.14)':colors,borderColor:type==='line'?'#0d9488':colors,borderWidth:type==='line'?3:1,fill:type==='line',tension:.35,pointRadius:type==='line'?3:0,pointHoverRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type==='doughnut',position:'bottom',labels:{usePointStyle:true,boxWidth:8,padding:14}},tooltip:{enabled:true}},scales:type==='doughnut'?{}:{y:{beginAtZero:true,ticks:{precision:0},grid:{color:'rgba(148,163,184,.16)'}},x:{grid:{display:false}}}}});}
@@ -2747,19 +2757,21 @@ function bind(){
    item.hidden=!show;
    if(show)count++;
   });
+  const hodLink=$("hodLink");if(hodLink)hodLink.hidden=terms.length>0&&!terms.every(t=>"heads of department hod people".includes(t));
   document.querySelectorAll("#iaNav .ia-nav-group").forEach(group=>{
-   const visible=[...group.querySelectorAll("[data-view]")].some(item=>!item.hidden);
+   const visible=[...group.querySelectorAll(".ia-nav-item")].some(item=>!item.hidden);
    group.hidden=!visible;
    if(terms.length&&visible)group.classList.add("open");
    if(!terms.length){const shouldOpen=group.dataset.userCollapsed==="true"?false:group.dataset.userOpened==="true"?true:group.dataset.defaultOpen==="true";group.classList.toggle("open",shouldOpen);}
    group.querySelector(".ia-nav-group-toggle")?.setAttribute("aria-expanded",String(group.classList.contains("open")));
   });
-  if(empty){empty.classList.toggle("show",!!terms.length&&count===0);empty.hidden=!(!!terms.length&&count===0);}
+  if(empty){empty.classList.toggle("show",!!terms.length&&count===0&&!(hodLink&&!hodLink.hidden));empty.hidden=!empty.classList.contains("show");}
   if(menuSearch)menuSearch.setAttribute("aria-label",count+" menu item"+(count===1?"":"s")+" match");
  };
  document.querySelectorAll("#iaNav .ia-nav-group-toggle").forEach(toggle=>{
   toggle.addEventListener("click",()=>{
    const group=toggle.closest(".ia-nav-group"),opening=!group.classList.contains("open");
+   if(opening){openNavGroup(group);return;}
    group.classList.toggle("open",opening);
    group.dataset.userCollapsed=opening?"false":"true";
    group.dataset.userOpened=opening?"true":"false";

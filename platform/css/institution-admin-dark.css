@@ -56,3 +56,6 @@ html:not(#_#_#_#_) body #iaApp[data-theme="dark"] .ia-view .ia-approval-pending-
 html:not(#_#_#_#_) body #iaApp[data-theme="dark"] .ia-view :is(#iaMENextPage,#iaMEPrevPage,#view-research button:not([class]),#view-placements button:not([class],[type="submit"],[data-submit])){background:var(--dk-raise)!important;color:var(--dk-text)!important;border-color:var(--dk-line)!important}
 html:not(#_#_#_#_) body #iaApp[data-theme="dark"] .ia-view span[style*="background:#e2e8f0"]{background:var(--dk-raise)!important}
 html:not(#_#_#_#_) body #iaApp[data-theme="dark"] .ia-view button[style*="background:#94a3b8"]{background:#33475c!important;color:#d5e1ec!important}
+html:not(#_#_#_#_) body #iaApp[data-theme="dark"] #view-overview :is(#iaFinanceSnapshot,.ia-panel,.ia-stat-card) *{-webkit-text-fill-color:currentColor!important}
+html:not(#_#_#_#_) body #iaApp[data-theme="dark"] #iaFinanceSnapshot :is(span,small,p):not(.ia-eyebrow,button *,.ia-finance-gauge *){color:var(--dk-muted)!important}
+html:not(#_#_#_#_) body #iaApp[data-theme="dark"] #iaFinanceSnapshot .ia-finance-payment-row>strong{color:#7fe0c4!important}

@@ -38,7 +38,8 @@
       button.id = 'hodLink';
       button.className = 'ia-nav-item';
       button.innerHTML = '<i class="fas fa-user-tie"></i><span>Heads of Department</span>';
-      adminNav.append(go(button));
+      const staff = adminNav.querySelector('[data-view="staff"]');
+      if (staff) staff.after(go(button)); else adminNav.append(go(button));
     }
   }
 
