@@ -21,7 +21,6 @@ const clean = (value: unknown) => String(value ?? '').trim().toLowerCase();
 const getOptions = (q: Question) => [q.option_a, q.option_b, q.option_c, q.option_d].filter((v): v is string => !!String(v || '').trim());
 const getTrackText = (q: Question) => [q.category,q.assessment_type,q.question_type,q.topic,q.unit?.unit_name,q.unit?.unit_code].map(clean).join(' ');
 const normalizePeriod = (v: unknown) => clean(v).replace(/[^a-z0-9]/g,'');
-const periodNumber = (v: unknown) => { const m=String(v ?? '').match(/(\d+)/); return m ? Number(m[1]) : null; };
 
 export default function NativeNurseIQScreen({ user, profile, institution }: Props) {
   const [track, setTrack] = useState<Track>('fqe');
@@ -64,7 +63,6 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
         .eq('institution_id', profile.institution_id).ilike('program', program).ilike('status', 'active');
       if (unitError) throw unitError;
       const periodKey = normalizePeriod(period);
-      const periodOrdinal = periodNumber(period);
       const eligible = ((unitRows || []) as Unit[]).filter(unit => {
         const unitPeriod = [unit.block,unit.term].map(normalizePeriod).filter(Boolean);
         const samePeriod = !periodKey || unitPeriod.includes(periodKey);
@@ -74,8 +72,7 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
           if (unitYear < studentYear) return true;
           return samePeriod;
         }
-        if (!periodKey) return true;
-        return samePeriod || (periodOrdinal !== null && periodNumber(unit.block || unit.term) !== null && periodNumber(unit.block || unit.term)! <= periodOrdinal);
+        return !periodKey || samePeriod;
       });
       const allowed = new Set(eligible.map(u => Number(u.id)));
       if (!allowed.size) { setUnits([]); setQuestions([]); setSelectedUnit(null); return; }
