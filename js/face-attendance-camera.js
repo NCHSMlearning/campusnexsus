@@ -130,48 +130,41 @@
 
       modal = document.createElement('div');
       modal.id = 'cn-attendance-camera-modal';
-      modal.style.cssText = 'position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(3,13,28,.92);font-family:Inter,Arial,sans-serif';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(15,10,20,.9);font-family:Inter,Arial,sans-serif';
+      // Only the primary colour is safe behind white text: institutions choose
+      // their own palettes and the other colours can be very light.
       modal.innerHTML = `
-        <section style="width:min(620px,100%);max-height:94vh;overflow:auto;background:#fff;color:#10243a;border-radius:20px;padding:18px;box-shadow:0 24px 80px rgba(0,0,0,.4)">
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-            <div style="width:42px;height:42px;border-radius:13px;background:#e8f3ff;color:#0877c9;display:grid;place-items:center;font-size:20px">◉</div>
-            <div><div style="font-size:17px;font-weight:800">Face positioning check</div><div style="font-size:12px;color:#64748b">The circle follows your face. Keep your whole face in the picture</div></div>
-            <button type="button" id="cnFaceClose" aria-label="Close" style="margin-left:auto;border:0;background:#eef2f7;border-radius:9px;padding:8px 11px;font-size:18px">×</button>
-          </div>
-          <div id="cnFaceStage" style="position:relative;overflow:hidden;border-radius:15px;background:#07182a;aspect-ratio:4/3">
-            <video id="cnFaceVideo" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
-            <div id="cnFaceGuide" aria-hidden="true" style="position:absolute;left:20%;top:10%;width:60%;height:auto;aspect-ratio:1/1;box-sizing:border-box;border:2px dashed rgba(255,255,255,.82);border-radius:50%;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.12);transition:left .22s ease-out,top .22s ease-out,width .22s ease-out,border-color .16s ease;will-change:left,top,width"></div>
-            <div id="cnFaceSuccessPrompt" role="status" aria-live="assertive" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:88%;padding:16px 20px;border-radius:16px;background:rgba(8,112,55,.96);color:#fff;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.28);z-index:5">
-              <div style="font-size:30px;line-height:1.2;margin-bottom:5px">✓</div>
-              <div style="font-size:16px;font-weight:800">Face confirmed</div>
-              <div style="font-size:12px;margin-top:4px;opacity:.95">Proceeding to attendance check-in…</div>
+        <section role="dialog" aria-modal="true" aria-labelledby="cnFaceTitle" style="--cn-face-brand:var(--cn-institution-color-1,#7A113E);width:min(520px,100%);max-height:94vh;overflow:auto;background:#fff;color:#1f2937;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.45)">
+          <div style="display:flex;align-items:center;gap:12px;padding:16px 18px;background:var(--cn-face-brand);color:#fff">
+            <div style="flex:1;min-width:0">
+              <div id="cnFaceTitle" style="font-size:19px;font-weight:700;line-height:1.25;color:#fff">Face check</div>
+              <div style="font-size:14px;line-height:1.35;color:rgba(255,255,255,.88)">Look at the camera. The circle follows you.</div>
             </div>
+            <button type="button" id="cnFaceClose" aria-label="Close" style="flex:none;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:24px;line-height:1;padding:0;cursor:pointer">×</button>
           </div>
-          <div id="cnFaceStatus" role="status" style="margin:13px 2px 5px;padding:11px 12px;border-radius:10px;background:#eef5fb;color:#24445f;font-size:13px;font-weight:650">Starting camera…</div>
-          <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin:8px 2px 14px">
-            <span id="cnFaceCount" style="font-size:12px;color:#64748b">Waiting for face detection</span>
-            <span id="cnFaceQuality" style="font-size:12px;color:#64748b">Position your face centrally</span>
+          <div style="padding:16px 18px 18px">
+            <div id="cnFaceStage" style="position:relative;overflow:hidden;border-radius:18px;background:#1b1420;aspect-ratio:4/3">
+              <video id="cnFaceVideo" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
+              <div id="cnFaceGuide" aria-hidden="true" style="position:absolute;left:20%;top:10%;width:60%;height:auto;aspect-ratio:1/1;box-sizing:border-box;border:4px solid rgba(255,255,255,.85);border-radius:50%;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.28);transition:left .22s ease-out,top .22s ease-out,width .22s ease-out,border-color .16s ease;will-change:left,top,width"></div>
+              <div id="cnFaceSuccessPrompt" style="display:none;position:absolute;left:0;right:0;bottom:14px;text-align:center;z-index:5">
+                <span style="display:inline-block;padding:9px 18px;border-radius:999px;background:#15803d;color:#fff;font-size:16px;font-weight:700">✓ Face confirmed</span>
+              </div>
+            </div>
+            <div id="cnFaceStatus" role="status" aria-live="polite" style="display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;min-height:66px;margin:14px 0;padding:10px 14px;border-radius:14px;background:#f3f4f6;color:#374151;font-size:16px;line-height:1.4;font-weight:600">Starting camera…</div>
+            <button type="button" id="cnFaceCancel" style="font-family:inherit;width:100%;min-height:48px;border:1px solid #d1d5db;background:#fff;color:#374151;border-radius:14px;font-size:16px;font-weight:600;cursor:pointer">Cancel</button>
+            <p style="font-size:13px;line-height:1.45;text-align:center;color:#6b7280;margin:12px 0 0">Your picture is not saved or uploaded. This only checks that a face is present, not who you are.</p>
           </div>
-          <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
-            <button type="button" id="cnFaceCancel" style="border:1px solid #d8e1eb;background:#fff;color:#334155;padding:11px 16px;border-radius:10px;font-weight:700">Cancel</button>
-            <button type="button" id="cnFaceContinue" disabled style="border:0;background:#0877c9;color:#fff;padding:11px 16px;border-radius:10px;font-weight:800;opacity:.45">Checking…</button>
-          </div>
-          <p style="font-size:11px;color:#718096;margin:12px 2px 0">Face detection uses the same model family as exam camera checks. This confirms face presence and framing only; it does not identify you or verify liveness. No image is saved or uploaded.</p>
         </section>`;
       document.body.appendChild(modal);
 
       const video = modal.querySelector('#cnFaceVideo');
       const stage = modal.querySelector('#cnFaceStage');
       const status = modal.querySelector('#cnFaceStatus');
-      const count = modal.querySelector('#cnFaceCount');
-      const quality = modal.querySelector('#cnFaceQuality');
-      const proceed = modal.querySelector('#cnFaceContinue');
       const guide = modal.querySelector('#cnFaceGuide');
       const successPrompt = modal.querySelector('#cnFaceSuccessPrompt');
 
       modal.querySelector('#cnFaceClose').onclick = () => finish(false);
       modal.querySelector('#cnFaceCancel').onclick = () => finish(false);
-      proceed.onclick = () => { if (!proceed.disabled) finish(true); };
 
       // Smoothed circle position, so detector jitter does not shake the guide.
       let follow = null;
@@ -215,8 +208,7 @@
         status.textContent = 'Getting the face check ready…';
         await detectorReady;
         if (settled) return;
-        status.textContent = 'Look at the camera. The circle will find your face.';
-        count.textContent = 'Searching for a face…';
+        status.textContent = 'Looking for your face…';
         const detect = async () => {
           if (settled || autoAdvanceScheduled || detectorBusy || !video.videoWidth || !video.videoHeight) return;
           detectorBusy = true;
@@ -311,13 +303,11 @@
               .sort((a, b) => b.width * b.height - a.width * a.height);
             const face = people[0];
             const severalFaces = people.length > 1 && people[1].width >= face.width * 0.6;
-            let problem = '', advice = '';
+            let problem = '';
             if (!face) {
-              problem = 'No face detected. Face a window or lamp so light falls on your face, and avoid bright light behind you.';
-              advice = 'Looking for your face';
+              problem = 'We can’t see your face. Turn towards a window or lamp.';
             } else if (severalFaces) {
-              problem = 'Two people are close to the camera. Only one person can check in at a time.';
-              advice = 'Only one face allowed';
+              problem = 'Two people are close to the camera. Only one can check in.';
             } else {
               // The detector's box starts near the eyebrows, so leave room above it for
               // the forehead, and a small margin at the sides.
@@ -326,22 +316,16 @@
                 face.cy - forehead < 0 || face.cy + chin > stageHeight;
               const ratio = face.width / face.height;
               if (cutOff && face.height > stageHeight * 0.8) {
-                problem = 'You are too close. Move back so your whole face is in the picture.';
-                advice = 'Move back a little';
+                problem = 'Too close. Move back a little.';
               } else if (cutOff) {
-                problem = 'Part of your face is outside the picture. Move towards the middle.';
-                advice = 'Move towards the middle';
+                problem = 'Move your whole face into the picture.';
               } else if (face.width < stageWidth * 0.12 || face.height < stageHeight * 0.16) {
-                problem = 'You are too far away. Move a little closer.';
-                advice = 'Move a little closer';
+                problem = 'Move a little closer.';
               } else if (ratio < 0.5 || ratio > 1.6) {
                 problem = 'Look straight at the camera.';
-                advice = 'Face the camera directly';
               }
             }
             const good = !problem;
-            count.textContent = severalFaces ? 'Several faces found' : face ? '1 face found' : 'Searching for a face…';
-            quality.textContent = good ? 'Your whole face is in view' : advice;
 
             if (face && !severalFaces) {
               placeGuide({ cx: face.cx, cy: face.cy, r: Math.min(stageHeight * 0.49, Math.max(face.width, face.height) * 0.68) });
@@ -349,21 +333,19 @@
               placeGuide(null);
             }
             guide.style.borderColor = good ? '#22c55e' : face ? '#f59e0b' : 'rgba(255,255,255,.82)';
-            guide.style.borderStyle = good ? 'solid' : 'dashed';
 
             if (good) {
               if (!stableFaceFrames) goodSince = performance.now();
               stableFaceFrames += 1;
               if (stableFaceFrames >= 3 && performance.now() - goodSince >= 600) {
-                showStatus('✓ Face confirmed.', '#e9f9ef', '#166534');
-                proceed.textContent = 'Continuing…';
+                showStatus('Continuing to check-in…', '#e9f9ef', '#166534');
                 successPrompt.style.display = 'block';
                 if (!autoAdvanceScheduled) {
                   autoAdvanceScheduled = true;
                   setTimeout(() => { if (!settled) finish(true); }, 600);
                 }
               } else {
-                showStatus('Face found. Hold still…', '#eef5fb', '#24445f');
+                showStatus('Hold still…', '#e9f9ef', '#166534');
               }
             } else {
               // A single frame with no detection is normal in dim light, so step back
