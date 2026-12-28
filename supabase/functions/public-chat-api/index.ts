@@ -14,6 +14,60 @@ Deno.serve(async(req:Request)=>{
   const body=await req.json(),action=clean(body.action,40),url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),anon=Deno.env.get("SUPABASE_ANON_KEY");
   if(!url||!service||!anon)throw new Error("Chat service is not configured");
   const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  // Public website guest support. Origin allow-list + unguessable visitor/chat IDs,
+  // strict payload limits and lightweight per-visitor throttling protect this route.
+  const publicActions=["public_create_session","public_history","public_send","public_close_session","public_agent_status"];
+  if(publicActions.includes(action)){
+   const visitor_id=clean(body.visitor_id,100),chat_id=clean(body.chat_id,100);
+   if(!safeId(visitor_id)||!safeId(chat_id))return json({error:"Invalid chat identifiers"},400,origin);
+   const sessionQuery=()=>db.from("chat_sessions").select("chat_id,visitor_id,status,assigned_agent_user_id,assigned_agent").eq("chat_id",chat_id).eq("visitor_id",visitor_id).maybeSingle();
+   if(action==="public_create_session"){
+    const {data:existing,error:existingError}=await sessionQuery();if(existingError)throw existingError;
+    if(existing)return json({ok:true,session:existing,resumed:true},200,origin);
+    const cutoff=new Date(Date.now()-10*60*1000).toISOString();
+    const {data:recent,error:recentError}=await db.from("chat_sessions").select("chat_id").eq("visitor_id",visitor_id).gte("created_at",cutoff).limit(6);
+    if(recentError)throw recentError;
+    if((recent||[]).length>=5)return json({error:"Too many new conversations. Please wait a few minutes or use WhatsApp."},429,origin);
+    const {data,error}=await db.from("chat_sessions").insert({
+     chat_id,visitor_id,visitor_ip:null,visitor_page:clean(body.visitor_page,700)||"/",
+     visitor_name:clean(body.visitor_name,120)||"Website visitor",
+     visitor_email:clean(body.visitor_email,254)||null,status:"active",closed_at:null,
+     created_at:new Date().toISOString(),institution_id:null,student_user_id:null
+    }).select("chat_id,visitor_id,status,visitor_name,created_at").single();
+    if(error)throw error;
+    return json({ok:true,session:data},200,origin);
+   }
+   const {data:session,error:sessionError}=await sessionQuery();if(sessionError)throw sessionError;
+   if(!session)return json({error:"Support conversation not found. Please start a new chat."},404,origin);
+   if(action==="public_agent_status"){
+    const connected=!!session.assigned_agent_user_id&&["in_progress","waiting"].includes(String(session.status||""));
+    return json({ok:true,isOnline:connected,connected,assigned:!!session.assigned_agent_user_id,agentName:session.assigned_agent||null,status:session.status},200,origin);
+   }
+   if(action==="public_history"){
+    const {data,error}=await db.from("chat_messages").select("id,chat_id,visitor_id,sender,message,created_at,is_read").eq("chat_id",chat_id).eq("visitor_id",visitor_id).order("created_at",{ascending:true}).limit(150);
+    if(error)throw error;
+    await db.from("chat_messages").update({is_read:true}).eq("chat_id",chat_id).eq("visitor_id",visitor_id).eq("sender","agent");
+    return json({ok:true,status:session.status||"active",messages:data||[]},200,origin);
+   }
+   if(action==="public_close_session"){
+    if(session.status!=="closed"){
+     const {error}=await db.from("chat_sessions").update({status:"closed",closed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("chat_id",chat_id).eq("visitor_id",visitor_id);
+     if(error)throw error;
+    }
+    return json({ok:true,status:"closed"},200,origin);
+   }
+   if(action==="public_send"){
+    if(session.status==="closed")return json({error:"This conversation is closed. Start a new chat to continue."},409,origin);
+    const message=clean(body.message,2000);if(!message)return json({error:"Please enter a message."},400,origin);
+    const {data:last,error:lastError}=await db.from("chat_messages").select("created_at").eq("chat_id",chat_id).eq("visitor_id",visitor_id).eq("sender","visitor").order("created_at",{ascending:false}).limit(1).maybeSingle();
+    if(lastError)throw lastError;
+    if(last?.created_at&&Date.now()-new Date(last.created_at).getTime()<1200)return json({error:"Please wait a moment before sending another message."},429,origin);
+    const {data,error}=await db.from("chat_messages").insert({chat_id,visitor_id,sender:"visitor",message}).select("id,chat_id,visitor_id,sender,message,created_at,is_read").single();
+    if(error)throw error;
+    await db.from("chat_sessions").update({updated_at:new Date().toISOString(),typing_at:null,typing_role:null,typing_user_id:null}).eq("chat_id",chat_id).eq("visitor_id",visitor_id);
+    return json({ok:true,message:data},200,origin);
+   }
+  }
   const authHeader=req.headers.get("authorization")||"";
   const token=authHeader.replace(/^Bearer\s+/i,"");
   const authenticate=async()=>{
