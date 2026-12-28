@@ -82,3 +82,13 @@ The following repairs were applied to the production database and source reposit
 - iOS App Store/TestFlight signing and distribution, real-device QA, accessibility testing and backup/restore verification remain release tasks.
 
 Do not describe JOSDOR as fully production-ready until the outstanding financial record is reconciled, external integrations are configured, the build passes, and real-device workflows are smoke-tested.
+
+
+## 28 December 2026 — production audit and milk-date update
+
+- Milk recording now supports an explicit production date, defaults to the farm's current Nairobi date, prevents future dates, and persists the selected date in the existing `recorded_on` field. The selected date is carried through offline queue sync and the existing `josdor_sync_milk_sale` RPC derives the linked sale date from the milk record.
+- Production data checks: 31 JOSDOR public tables, all 31 with RLS enabled; 90 JOSDOR policies; 26 JOSDOR SQL functions. Milk integrity checks found no invalid allocations, duplicate farm/animal/date/session groups, orphan farms, orphan animals, or future-dated records.
+- Two historical milk records have sold litres but no linked sale. One farm has a configured price; the other has no milk price. These records were not auto-repaired because the correct financial treatment and price need owner reconciliation.
+- Supabase logs showed four HTTP 500 responses from `josdor-account-admin` during Auth user-list requests. The corresponding Auth service logs show `/admin/users` failing because a NULL `confirmation_token` could not be scanned into a string. Updated account listing to read JOSDOR profiles/invitations first and resolve Auth users individually with bounded concurrency, so one malformed Auth row cannot fail the entire list. Deployed Edge Function version 17 with JWT verification still enabled.
+- No new post-deployment invocation of `josdor-account-admin` was present in logs at audit time; the resilience fix is deployed but requires a real super-admin account-list request to confirm runtime behavior.
+- Build 536 is validating the milk-date UI and Edge Function source update. Do not treat the APK as released until the workflow and release asset are confirmed.
