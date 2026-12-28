@@ -18,11 +18,11 @@ export default function NativeResourceViewerScreen({resource,institution,onClose
  const isPdf=fileType.includes('pdf')||/\.pdf(?:$|\?)/i.test(uri);
  const isImage=fileType.startsWith('image/')||/\.(png|jpe?g|webp|gif)(?:$|\?)/i.test(uri);
  return <View style={styles.screen}>
-  <View style={styles.header}><Pressable onPress={onClose} style={styles.back}><Text style={styles.backText}>‹  Back to resources</Text></Pressable><Text style={styles.kicker}>PROTECTED RESOURCE VIEWER</Text><Text style={styles.title}>{resource.title||resource.file_name||'Learning resource'}</Text><Text style={styles.meta}>{resource.unit_code||resource.unit_name||institution.institution_name||'Campus Nexus'} · View only</Text></View>
+  <View style={styles.header}><Pressable onPress={onClose} style={styles.back}><Text style={styles.backText}>‹  Back to resources</Text></Pressable><Text style={styles.kicker}>RESOURCE PREVIEW</Text><Text style={styles.title}>{resource.title||resource.file_name||'Learning resource'}</Text><Text style={styles.meta}>{resource.unit_code||resource.unit_name||institution.institution_name||'Campus Nexus'} · View only</Text></View>
   {!uri?<View style={styles.message}><Text style={styles.messageTitle}>Resource file unavailable</Text><Text style={styles.messageText}>The published resource does not have a valid file location. Contact your lecturer.</Text></View>:null}
   {!!uri&&isPdf?<Pdf source={{uri,cache:true}} style={styles.pdf} trustAllCerts={false} onLoadComplete={numberOfPages=>{setPages(numberOfPages);setError('');}} onError={e=>setError(String(e||'The PDF could not be opened.'))} onPageChanged={()=>{}}/>:null}
   {!!uri&&isImage?<Image source={{uri}} style={styles.image} resizeMode="contain" onError={()=>setError('The image could not be loaded.')}/>:null}
-  {!!uri&&!isPdf&&!isImage?<View style={styles.message}><Text style={styles.messageTitle}>Preview format not supported</Text><Text style={styles.messageText}>This protected viewer currently supports PDF and image resources. Ask your lecturer to publish a PDF version of this file.</Text></View>:null}
+  {!!uri&&!isPdf&&!isImage?<View style={styles.message}><Text style={styles.messageTitle}>Preview format not supported</Text><Text style={styles.messageText}>The in-app viewer currently supports PDF and image resources. Ask your lecturer to publish a PDF version of this file.</Text></View>:null}
   {!!pages?<Text style={styles.pageCount}>{pages} pages · View-only preview</Text>:null}
   {!!error?<View style={styles.error}><Text style={styles.errorText}>{error}</Text></View>:null}
   <Text style={styles.footer}>This resource is marked view-only by your institution. The app does not provide a download or share action.</Text>
