@@ -122,9 +122,9 @@
   async function loadAcademicAudience() {
     const [profileResult, programResult] = await Promise.all([
       sb.from('consolidated_user_profiles_table')
-        .select('user_id,program,department,intake_year,intake_month,academic_year,current_academic_year,year_of_study,semester,current_semester,block,current_block,current_term,term,status,role,program_type,program_level')
+        .select('user_id,program,department,intake_year,intake_month,academic_year,current_academic_year,year_of_study,semester,current_semester,block,current_block,current_term,term,status,role,program_type')
         .eq('institution_id',institutionId).eq('role','student'),
-      sb.from('programs').select('id,institution_id,program_code,program_name,program_type,program_level,structure_type,status').eq('institution_id',institutionId)
+      sb.from('programs').select('id,institution_id,program_code,program_name,program_type,structure_type,status').eq('institution_id',institutionId)
     ]);
     if (profileResult.error) throw profileResult.error;
     if (programResult.error) throw programResult.error;
