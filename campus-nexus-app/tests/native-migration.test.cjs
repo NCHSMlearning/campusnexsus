@@ -122,3 +122,15 @@ test('native app starts with institution verification and portal selection befor
   assert.match(chooser, /Nurse IQ/);
   assert.match(chooser, /check_institution_portal_login/);
 });
+
+
+test('Nurse IQ includes structured nursing skills guides and clinical case studies', () => {
+  const content = fs.readFileSync(path.join(nativeRoot, 'src', 'screens', 'NativeNurseIQContent.ts'), 'utf8');
+  assert.match(content, /hand-hygiene/);
+  assert.match(content, /vital-signs/);
+  assert.match(content, /wound-dressing/);
+  assert.match(content, /right-heart-failure/);
+  assert.match(content, /pre-eclampsia/);
+  assert.match(content, /postpartum-haemorrhage/);
+  assert.match(nurseiq, /Mixed FQE practice/);
+});
