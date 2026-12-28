@@ -133,6 +133,9 @@
   #dashboard .events-card .event-info > :is(strong, span) { display: block !important; height: auto !important; max-height: none !important; line-height: 1.4 !important; }
   #dashboard .events-card .nchsm-events-empty { height: auto !important; min-height: 0 !important; max-height: none !important; margin-top: 8px !important; }
 
+  #dashboard .events-card .nchsm-events-calendar-link { background: var(--sd-brand) !important; color: #fff !important; padding: 9px 14px !important; border-radius: 999px !important; }
+  #dashboard .events-card .nchsm-events-calendar-link i { color: #fff !important; }
+
   /* ---------- My units ---------- */
   #dashboard .course-row > .course-subject-icon { display: grid !important; place-items: center !important; align-self: center !important; }
   #dashboard .course-row > strong { text-align: left !important; justify-self: start !important; }
