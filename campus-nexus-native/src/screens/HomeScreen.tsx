@@ -1,9 +1,9 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { useAccount } from '../auth/AuthContext';
-import { fetchAnnouncements, fetchDashboard, fetchFinance, fetchTimetable } from '../data/api';
+import { fetchAnnouncements, fetchDashboard, fetchFinance, fetchStudent, fetchTimetable } from '../data/api';
 import { ClassSession, clock, dateKey, duration, hourOf, money, nextSession, relativeDay, shortDate } from '../data/rules';
 import { useResource } from '../lib/useResource';
 import { useNow } from '../lib/useNow';
@@ -78,6 +78,7 @@ export default function HomeScreen() {
   const { c } = useTheme();
   const nav = useNavigation<any>();
   const id = profile.user_id;
+  const student = useResource(`${id}.profile-photo`, () => fetchStudent(profile), '');
   const dash = useResource(`${id}.dashboard`, () => fetchDashboard(profile), 'Your overview could not be loaded.');
   const classes = useResource(`${id}.timetable`, () => fetchTimetable(profile), 'Your timetable could not be loaded.');
   const news = useResource(`${id}.announcements`, () => fetchAnnouncements(profile), 'Announcements could not be loaded.');
@@ -91,7 +92,16 @@ export default function HomeScreen() {
   const latest = news.data?.[0];
   return (
     <Page refresh={refresh}>
-      <Greeting />
+      <View style={h.identity}>
+        <View style={[h.avatar, { backgroundColor: c.brand, borderColor: c.line }]}>
+          {student.data?.profile_photo_url || student.data?.passport_url ? (
+            <Image source={{ uri: student.data.profile_photo_url || student.data.passport_url }} style={h.avatarImage} />
+          ) : (
+            <Text variant="heading" color={c.onBrand}>{profile.full_name.split(/\\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') || 'CN'}</Text>
+          )}
+        </View>
+        <View style={s.grow}><Greeting /></View>
+      </View>
       <UpdateCard />
       <Loaded from={classes} rows={2}>{sessions => <NextClass sessions={sessions} onPress={() => nav.navigate('Timetable')} />}</Loaded>
       <Loaded from={dash} rows={3}>{d => {
@@ -156,6 +166,9 @@ export default function HomeScreen() {
 }
 
 const h = StyleSheet.create({
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avatar: { width: 58, height: 58, borderRadius: 29, borderWidth: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  avatarImage: { width: '100%', height: '100%' },
   value: { lineHeight: 30 },
   heroCard: { padding: 0, borderWidth: 0, overflow: 'hidden', borderRadius: 24 },
   hero: { padding: 20, gap: 10, minHeight: 150, justifyContent: 'center' },
