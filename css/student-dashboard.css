@@ -209,4 +209,13 @@
   @media (max-width: 359px) {
     #dashboard .nchsm-progress-grid { grid-template-columns: minmax(0, 1fr) !important; }
   }
+
+  /* Small text: enough contrast in both modes */
+  #dashboard #dashboard-finance-metric { background: linear-gradient(135deg, #064e3b, #046c4e) !important; }
+  #dashboard #dashboard-finance-metric :is(.cn-finance-eyebrow, .nchsm-metric-label, .cn-finance-breakdown-item span, #dashboard-finance-status-display, .cn-finance-view-details) { color: #ecfdf5 !important; }
+  #dashboard .nchsm-action.action-orange { background: #b45309 !important; }
+  #dashboard #quick-next-class .nc-eyebrow { color: #fff !important; }
+  #dashboard .leader-you, #dashboard .events-card .event-date > b { background: var(--sd-deep) !important; color: #fff !important; }
+  body.dark-mode #dashboard :is(#student-welcome-message, .ne-countdown small) { color: #fff !important; }
+  body:not(.dark-mode) #dashboard :is(.nchsm-progress-item :is(span, #dashboard-attendance-score, #dashboard-current-block-label), #streak-status-text, .event-info span, .nchsm-metric-sub, .nchsm-metric-sub *, .nchsm-snapshot-item span) { color: #566076 !important; }
 }
