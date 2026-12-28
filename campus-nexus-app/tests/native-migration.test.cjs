@@ -102,8 +102,8 @@ test('native student workspace integrates native LMS and examination destination
   assert.match(workspace, /NativeLearningScreen/);
   assert.match(workspace, /NativeExamScreen/);
   assert.match(lms, /student_unit_registrations/);
-  assert.match(lms, /online_assignments/);
-  assert.match(lms, /online_submissions/);
+  assert.match(lms, /get_student_online_learning/);
+  assert.match(lms, /NativeAssignmentScreen/);
   assert.match(lms, /institution_timetable_entries/);
   assert.match(exams, /from\('exams'\)/);
   assert.match(exams, /from\('exam_attempts'\)/);
