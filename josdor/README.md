@@ -64,6 +64,6 @@ See [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md) for the feature compl
 Android release builds use a Google-hosted Maven Central mirror as a fallback to reduce Maven Central HTTP 429 rate-limit failures.
 
 
-### Background email notifications
+### Notifications
 
-JOSDOR processes pending email alerts every minute using Supabase `pg_cron` + `pg_net`. The scheduler secret, project URL, and publishable key are stored in Supabase Vault. The `josdor-email-notifications` Edge Function validates the private scheduler token or the signed-in user session, processes due notifications in batches, prevents duplicate sends, and retries transient provider errors up to eight attempts. The existing Brevo sender secrets (`BREVO_API_KEY`, `BREVO_SENDER_EMAIL`) are reused; no separate email provider is introduced.
+JOSDOR stores operational alerts in `josdor_notifications`, delivers in-app updates through Supabase Realtime, and schedules local device notifications for future reminders when the user grants notification permission. The background email dispatcher is currently intentionally disabled; automated email and remote push delivery must not be treated as active until their provider credentials, scheduled dispatcher and end-to-end delivery are configured and tested. Keep provider secrets server-side in Supabase and never embed them in the mobile app.
