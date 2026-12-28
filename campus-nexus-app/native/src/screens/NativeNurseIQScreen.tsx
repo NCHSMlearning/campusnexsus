@@ -74,7 +74,6 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
       // Revision is cumulative: students can revisit all published units in their programme, not only the current block.
       const eligible = (unitRows || []) as Unit[];
       const allowed = new Set(eligible.map(u => Number(u.id)));
-      if (!allowed.size) { setUnits([]); setQuestions([]); setObjectives([]); setSelectedUnit(null); return; }
       const { data: rows, error: questionError } = await supabase.from('medical_assessments')
         .select('*,unit:units_catalog!medical_assessments_unit_catalog_id_fkey(id,unit_code,unit_name,description,program,block,term,year)')
         .eq('institution_id', profile.institution_id).eq('is_active', true).eq('is_published', true).eq('status', 'approved')
