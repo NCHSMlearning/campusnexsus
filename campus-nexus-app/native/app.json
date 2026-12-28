@@ -2,9 +2,9 @@
   "expo": {
     "name": "Campus Nexus",
     "slug": "campus-nexus",
-    "version": "2.3.2",
+    "version": "2.3.3",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "scheme": "campusnexus",
     "ios": {
       "bundleIdentifier": "co.ke.campusnexus.app",
@@ -12,14 +12,35 @@
     },
     "android": {
       "package": "co.ke.campusnexus.app",
-      "versionCode": 127,
-      "edgeToEdgeEnabled": true
+      "versionCode": 128,
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-only.png",
+        "backgroundColor": "#062B57"
+      }
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      "@config-plugins/react-native-blob-util",
+      "@config-plugins/react-native-pdf",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF"
+        }
+      ]
     ],
     "extra": {
       "nativeClientMigration": true
+    },
+    "icon": "./assets/icon-only.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
     }
   }
 }
