@@ -91,6 +91,7 @@ export default function NativeWorkspaceScreen({user,profile,institution,initialT
    const {data:portalAccess,error:portalError}=await supabase.rpc('check_institution_portal_login',{p_school_code:String(institution.school_code),p_product:initialTab});
    if(portalError||!portalAccess?.enabled){setTab('home');setNotice(portalAccess?.message||(initialTab==='lms'?'LMS login is currently disabled for this institution.':'Examination login is currently disabled for this institution.'));}
   }
+  if(initialTab==='nurseiq'&&normalizeRole(current.role)!=='student'){setTab('home');setNotice('Nurse IQ revision is available through student accounts.');}
   if(normalizeRole(current.role)==='student'){
    const {data:studentData,error:studentError}=await supabase.rpc('get_student_dashboard',{p_user_id:user.id});
    if(studentError)throw new Error('Your student overview is temporarily unavailable.');
