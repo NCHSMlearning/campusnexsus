@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Styl
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import NativeAssignmentScreen from './NativeAssignmentScreen';
+import NativeResourceViewerScreen from './NativeResourceViewerScreen';
 import type { NativeInstitution, NativeProfile } from './NativeLoginScreen';
 
 type Props = { user: User; profile: NativeProfile; institution: NativeInstitution };
@@ -23,6 +24,7 @@ const dateLabel=(v?:string)=>{if(!v)return 'No date set';const d=new Date(v);ret
 export default function NativeLearningScreen({user,profile,institution}:Props){
  const [section,setSection]=useState<Section>('units');
  const [selectedAssignment,setSelectedAssignment]=useState<Assignment|null>(null);
+ const [selectedResource,setSelectedResource]=useState<Resource|null>(null);
  const [units,setUnits]=useState<Unit[]>([]);
  const [resources,setResources]=useState<Resource[]>([]);
  const [assignments,setAssignments]=useState<Assignment[]>([]);
@@ -107,10 +109,11 @@ export default function NativeLearningScreen({user,profile,institution}:Props){
  async function openResource(item:Resource){
   const url=String(item.file_url||item.file_path||'').trim();
   if(!url){setNotice('This resource does not have a published file link yet.');return;}
-  if(item.allow_download===false){setNotice('This resource is marked view-only. It will open in the protected LMS viewer when that native viewer is available.');return;}
+  if(item.allow_download===false){setSelectedResource(item);return;}
   try{await Linking.openURL(url);}catch{setNotice('The resource could not be opened. Please try again or contact your lecturer.');}
  }
  const submissionFor=(id:string)=>submissions.filter(s=>s.assignment_id===id).sort((a,b)=>new Date(b.submitted_at||0).getTime()-new Date(a.submitted_at||0).getTime())[0];
+ if(selectedResource)return <NativeResourceViewerScreen resource={selectedResource} institution={institution} onClose={()=>setSelectedResource(null)}/>;
  if(selectedAssignment)return <NativeAssignmentScreen user={user} institution={institution} assignment={selectedAssignment} existing={submissionFor(selectedAssignment.id) as any} onClose={()=>setSelectedAssignment(null)} onSubmitted={saved=>{setSubmissions(previous=>[saved as Submission,...previous.filter(s=>s.assignment_id!==saved.assignment_id)]);setSelectedAssignment(null);setNotice('Assignment submitted successfully.');}}/>;
  const listCount=useMemo(()=>({units:units.length,resources:resources.length,assignments:assignments.length,announcements:announcements.length,classes:classes.length}),[units,resources,assignments,announcements,classes]);
 
