@@ -20,7 +20,7 @@ const TRACKS: { id: Track; title: string; subtitle: string; icon: string; tint: 
 ];
 const clean = (value: unknown) => String(value ?? '').trim().toLowerCase();
 const getOptions = (q: Question) => [q.option_a, q.option_b, q.option_c, q.option_d, q.option_e].filter((v): v is string => !!String(v || '').trim());
-const getTrackText = (q: Question) => [q.category,q.assessment_type,q.question_type,q.topic,q.unit?.unit_name,q.unit?.unit_code].map(clean).join(' ');
+const getTrackText = (q: Question) => [q.category,q.assessment_type,q.question_type,q.topic,q.unit_name,q.unit?.unit_name,q.unit?.unit_code].map(clean).join(' ');
 const normalizePeriod = (v: unknown) => clean(v).replace(/[^a-z0-9]/g,'');
 
 export default function NativeNurseIQScreen({ user, profile, institution }: Props) {
