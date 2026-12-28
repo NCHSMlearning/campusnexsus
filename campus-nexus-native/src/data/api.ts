@@ -25,7 +25,41 @@ export async function fetchStudent(profile: Profile): Promise<Row> {
   if (!student?.institution_id) {
     throw new UserError('Your student record is incomplete. Contact your institution administrator.');
   }
-  return student;
+  const photoPath = String(student.profile_photo_url || '').trim();
+  const passportPath = String(student.passport_url || '').trim();
+  const photoValue = photoPath || passportPath;
+  let profilePhotoDisplayUrl: string | null = null;
+  if (photoValue) {
+    try {
+      if (/^https?:\\/\\//i.test(photoValue) && !/\\/storage\\/v1\\/object\\/(public|sign|authenticated)\\//i.test(photoValue)) {
+        profilePhotoDisplayUrl = photoValue;
+      } else {
+        let bucket = photoPath ? 'user-documents' : 'passports';
+        let objectPath = photoValue;
+        const storageMatch = objectPath.match(/\\/storage\\/v1\\/object\\/(public|sign|authenticated)\\/([^/]+)\\/(.+?)(?:\\?.*)?$/i);
+        if (storageMatch) {
+          bucket = decodeURIComponent(storageMatch[2]);
+          objectPath = decodeURIComponent(storageMatch[3]);
+        } else if (objectPath.startsWith('user-documents/')) {
+          objectPath = objectPath.slice('user-documents/'.length);
+        } else if (objectPath.startsWith('passports/')) {
+          bucket = 'passports';
+          objectPath = objectPath.slice('passports/'.length);
+        } else if (objectPath.startsWith('profiles/') || objectPath.startsWith('documents/')) {
+          bucket = 'user-documents';
+        } else if (photoPath) {
+          objectPath = 'profiles/' + profile.user_id + '/' + objectPath;
+        }
+        const { data, error } = await supabase.storage.from(bucket).createSignedUrl(objectPath, 3600);
+        if (error) throw error;
+        profilePhotoDisplayUrl = data?.signedUrl || null;
+      }
+    } catch (photoError) {
+      // A photo lookup must never block the student's dashboard.
+      console.warn('[Campus Nexus] Profile photo could not be resolved:', photoError);
+    }
+  }
+  return { ...student, profile_photo_display_url: profilePhotoDisplayUrl };
 }
 
 export async function fetchDashboard(profile: Profile): Promise<Row> {
