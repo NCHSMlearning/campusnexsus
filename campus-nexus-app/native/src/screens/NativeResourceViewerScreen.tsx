@@ -2,9 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Pdf from 'react-native-pdf';
 import type { NativeInstitution } from './NativeLoginScreen';
-import type { Resource } from './NativeLearningScreen';
 import { supabase } from '../lib/supabase';
 
+type Resource={id:number;title?:string;file_name?:string;description?:string;file_url?:string;file_path?:string;file_type?:string;unit_code?:string;unit_name?:string;};
 type Props={resource:Resource;institution:NativeInstitution;onClose:()=>void};
 export default function NativeResourceViewerScreen({resource,institution,onClose}:Props){
  const [error,setError]=useState('');
