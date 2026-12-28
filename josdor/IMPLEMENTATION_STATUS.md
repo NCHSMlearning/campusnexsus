@@ -40,7 +40,7 @@ The shared database already contains dedicated JOSDOR tables for farms, farm mem
 1. Complete animal profile lifecycle, movement, transfer, sale and mortality workflows; parentage validation is now enforced.
 2. Add branch selection and branch-scoped reporting across every module.
 3. Configure Expo/EAS project identity, push-token registration and a secured server-side scheduled push dispatcher. Local scheduled notifications and in-app realtime notification records are implemented; remote delivery when all apps are closed is not yet verified.
-4. Add customer statements, ageing reports, credit-limit enforcement and customer account reconciliation.
+4. Add customer statements, receivables ageing reports and customer account reconciliation. Customer credit-limit enforcement is implemented in the sale creation and sale-edit database guards.
 5. Implement M-PESA Daraja STK Push, callback validation and reconciliation in Supabase Edge Functions. Requires the farm owner's Safaricom Daraja credentials, callback URL/domain and production shortcode/passkey; secrets must remain server-side.
 6. Add push notification token registration, scheduled reminders and notification preferences. Requires Expo push configuration and deployment of scheduled server functions.
 7. Add file retention/archiving policies and bulk document exports; individual file upload and signed access are implemented.
