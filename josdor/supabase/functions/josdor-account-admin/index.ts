@@ -142,14 +142,9 @@ Deno.serve(async (req) => {
     }
     if (action === "list_platform_accounts") {
       if (!isSuper) return json({ error: "Super administrator access required." }, 403);
-      const allUsers: any[] = [];
-      for (let page = 1; page <= 200; page++) {
-        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 100 });
-        if (error) return json({ error: error.message }, 500);
-        allUsers.push(...(data?.users || []));
-        if (!data?.users || data.users.length < 100) break;
-      }
-      const { data: profiles, error: profilesError } = await admin.from("josdor_user_profiles").select("user_id,account_type,full_name,is_active,created_at");
+      const { data: profiles, error: profilesError } = await admin
+        .from("josdor_user_profiles")
+        .select("user_id,account_type,full_name,is_active,created_at");
       if (profilesError) return json({ error: profilesError.message }, 500);
       // Only expose accounts that belong to JOSDOR: directly registered profiles
       // or accounts explicitly onboarded through the JOSDOR invitation workflow.
@@ -158,24 +153,48 @@ Deno.serve(async (req) => {
         .select("auth_invitation_id,email,full_name,account_type,farm_id,farm_role");
       if (invitationsError) return json({ error: invitationsError.message }, 500);
       const byId = new Map((profiles || []).map((p: any) => [p.user_id, p]));
-      const invitedById = new Map((invitations || []).filter((i: any) => i.auth_invitation_id).map((i: any) => [i.auth_invitation_id, i]));
-      const accounts = (allUsers || [])
-        .filter((u: any) => byId.has(u.id) || invitedById.has(u.id))
-        .map((u: any) => {
-          const p: any = byId.get(u.id) || {};
-          const invitation: any = invitedById.get(u.id) || {};
-          return {
-            id: u.id,
-            email: u.email,
-            full_name: p.full_name || invitation.full_name || u.user_metadata?.full_name || "",
-            account_type: p.account_type || invitation.account_type || u.app_metadata?.josdor_role || u.user_metadata?.josdor_account_type || "user",
-            registration_source: byId.has(u.id) ? "Registered in app" : "Onboarded by administrator",
-            is_active: p.is_active !== false && !u.banned_until,
-            email_confirmed: !!u.email_confirmed_at,
-            last_sign_in_at: u.last_sign_in_at,
-            created_at: u.created_at
-          };
-        });
+      const invitedById = new Map((invitations || [])
+        .filter((i: any) => i.auth_invitation_id)
+        .map((i: any) => [i.auth_invitation_id, i]));
+      const accountIds = [...new Set([...byId.keys(), ...invitedById.keys()])];
+
+      // Do not call listUsers(): a single malformed Auth row (for example a NULL
+      // confirmation_token) can make Supabase's entire /admin/users endpoint fail.
+      // Resolve JOSDOR users individually so one bad Auth record cannot break the
+      // complete account-management screen. Profile/invitation data remains usable
+      // when an individual Auth lookup is unavailable.
+      const usersById = new Map<string, any>();
+      let cursor = 0;
+      const workers = Array.from({ length: Math.min(8, accountIds.length) }, async () => {
+        while (cursor < accountIds.length) {
+          const userId = accountIds[cursor++];
+          try {
+            const { data, error } = await admin.auth.admin.getUserById(userId);
+            if (!error && data?.user) usersById.set(userId, data.user);
+          } catch (lookupError) {
+            console.warn("JOSDOR Auth lookup unavailable for account", userId, lookupError);
+          }
+        }
+      });
+      await Promise.all(workers);
+
+      const accounts = accountIds.map((id: string) => {
+        const p: any = byId.get(id) || {};
+        const invitation: any = invitedById.get(id) || {};
+        const u: any = usersById.get(id) || null;
+        return {
+          id,
+          email: u?.email || invitation.email || "",
+          full_name: p.full_name || invitation.full_name || u?.user_metadata?.full_name || "",
+          account_type: p.account_type || invitation.account_type || u?.app_metadata?.josdor_role || u?.user_metadata?.josdor_account_type || "user",
+          registration_source: byId.has(id) ? "Registered in app" : "Onboarded by administrator",
+          is_active: p.is_active !== false && !(u?.banned_until),
+          email_confirmed: u ? !!u.email_confirmed_at : null,
+          last_sign_in_at: u?.last_sign_in_at || null,
+          created_at: u?.created_at || p.created_at || null,
+          auth_lookup_available: !!u
+        };
+      });
       return json({ accounts });
     }
 
