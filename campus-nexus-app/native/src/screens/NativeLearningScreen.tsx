@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
@@ -115,7 +115,7 @@ export default function NativeLearningScreen({user,profile,institution}:Props){
  const submissionFor=(id:string)=>submissions.filter(s=>s.assignment_id===id).sort((a,b)=>new Date(b.submitted_at||0).getTime()-new Date(a.submitted_at||0).getTime())[0];
  if(selectedResource)return <NativeResourceViewerScreen resource={selectedResource} institution={institution} onClose={()=>setSelectedResource(null)}/>;
  if(selectedAssignment)return <NativeAssignmentScreen user={user} institution={institution} assignment={selectedAssignment} existing={submissionFor(selectedAssignment.id) as any} onClose={()=>setSelectedAssignment(null)} onSubmitted={saved=>{setSubmissions(previous=>[saved as Submission,...previous.filter(s=>s.assignment_id!==saved.assignment_id)]);setSelectedAssignment(null);setNotice('Assignment submitted successfully.');}}/>;
- const listCount=useMemo(()=>({units:units.length,resources:resources.length,assignments:assignments.length,announcements:announcements.length,classes:classes.length}),[units,resources,assignments,announcements,classes]);
+ const listCount={units:units.length,resources:resources.length,assignments:assignments.length,announcements:announcements.length,classes:classes.length};
 
  return <View style={styles.screen}>
   <View style={styles.heading}><Text style={styles.kicker}>LEARNING MANAGEMENT</Text><Text style={styles.title}>My Learning</Text><Text style={styles.subheading}>{program}{block?' · '+block:''}</Text></View>
