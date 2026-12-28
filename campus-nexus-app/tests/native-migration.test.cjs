@@ -30,7 +30,7 @@ test('native workspace service buttons open the existing role-specific Campus Ne
     assert.ok(workspace.includes(route), 'missing portal route ' + route);
   }
   assert.match(workspace, /async function openModule/);
-  assert.match(workspace, /Alert\.alert\('Could not open service'/);
+  assert.match(workspace, /setNotice/);
 });
 
 test('native workspace has role-specific service sets for the existing Campus Nexus roles', () => {
