@@ -23,6 +23,17 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     const action = String(body.action || "");
+    if (action === "complete_password_change") {
+      const newPassword = String(body.new_password || "");
+      if (newPassword.length < 8) return json({ error: "Choose a new password with at least 8 characters." }, 400);
+      const { error: passwordError } = await admin.auth.admin.updateUserById(callerData.user.id, {
+        password: newPassword,
+        app_metadata: { ...callerData.user.app_metadata, josdor_require_password_change: false },
+        user_metadata: { ...callerData.user.user_metadata, require_password_change: false }
+      });
+      if (passwordError) return json({ error: passwordError.message }, 400);
+      return json({ ok: true, message: "Your password has been changed. You can now access JOSDOR." });
+    }
     if (action === "get_access_context") {
       const { data: profile, error: profileError } = await admin
         .from("josdor_user_profiles")
@@ -307,7 +318,7 @@ Deno.serve(async (req) => {
         return json({ error: "Set an initial password of at least 8 characters." }, 400);
       }
       const metadata = { josdor_account_type: accountType, full_name: fullName, phone, farm_id: farmId, farm_role: farmRole, vendor_id: vendorId, require_password_change: true };
-      const { data: created, error: createError } = await admin.auth.admin.createUser({ email, password: initialPassword, email_confirm: true, user_metadata: metadata });
+      const { data: created, error: createError } = await admin.auth.admin.createUser({ email, password: initialPassword, email_confirm: true, user_metadata: metadata, app_metadata: { josdor_require_password_change: true } });
       if (createError || !created.user) {
         if (vendorId) await admin.from("josdor_vendors").delete().eq("id", vendorId);
         return json({ error: createError?.message || "Account creation failed." }, 400);
