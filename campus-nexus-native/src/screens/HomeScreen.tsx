@@ -129,6 +129,16 @@ export default function HomeScreen() {
           </>
         );
       }}</Loaded>
+      <Section title="Student services">
+        <Card style={s.list}>
+          <Row icon="wallet" title="Fees and payments" detail="Balance, receipts and payment history" onPress={() => nav.navigate('Fees')} />
+          <Row icon="checkmark-circle" title="Attendance" detail="Check-in and attendance history" onPress={() => nav.navigate('Attendance')} />
+          <Row icon="book" title="Learning centre" detail="Units, assignments and resources" onPress={() => nav.navigate('Learn')} />
+          <Row icon="ribbon" title="Results and examinations" detail="Published marks, exam schedules and results" onPress={() => nav.navigate('Results')} />
+          <Row icon="megaphone" title="Announcements" detail={unread ? `${unread} unread updates` : 'Institution updates'} onPress={() => nav.navigate('Announcements')} />
+          <Row last icon="chatbubbles" title="Messages and support" detail="Messages and student help desk" onPress={() => nav.navigate('Messages')} />
+        </Card>
+      </Section>
       {latest && (
         <Section title="Announcements" action="See all" onAction={() => nav.navigate('Announcements')}>
           <Card onPress={() => nav.navigate('Announcements')} label={`Announcement: ${latest.title}`} style={{ gap: 6 }}>
