@@ -395,6 +395,7 @@ const DOC_LABELS={transcript:'Academic transcript',provisional_transcript:'Provi
 function updateSelectedCount(){const all=[...document.querySelectorAll('.ia-doc-check:not(:disabled)')],n=all.filter(x=>x.checked).length;$('iaDocsSelectedCount').textContent=n+' selected';$('iaDocsSelectAll').checked=all.length>0&&n===all.length;$('iaDocsSelectAll').disabled=!all.length;}
 function studentRow(s){
  const has=s.units.length>0,pending=has&&s.units.some(m=>!Number.isFinite(getScore(m))),id=esc(s.id);
+ const state=has?documentState(s,'transcript',selectedScope('transcript')):null,transcriptLabel=!has?'':state.current?'View transcript':state.outdated.length?'Update transcript':'Issue transcript';
  const more=(has?['provisional_transcript','semester_report','examination_statement'].map(t=>'<option value="'+t+'">'+DOC_LABELS[t]+'</option>').join(''):'')+'<option value="preview-certificate">Preview certificate</option>'+(s.eligible?'<option value="certificate">Issue certificate</option>':'');
  return '<tr><td class="docs-check"><input type="checkbox" class="ia-doc-check" value="'+id+'" aria-label="Select '+esc(s.full_name)+'"'+(has?'':' disabled title="No published marks yet"')+'></td>'
   +'<td class="docs-title"><b>'+esc(s.full_name)+'</b><small>'+esc(s.admission_number)+'</small></td>'
@@ -403,14 +404,14 @@ function studentRow(s){
   +'<td class="docs-num" data-label="Average">'+(!has?'—':pending?'Pending':s.average.toFixed(2)+'%')+'</td>'
   +'<td class="docs-num" data-label="Grade"><span>'+(!has||pending?'—':esc(s.grade)+'<small>GPA '+s.gpa.toFixed(2)+'</small>')+'</span></td>'
   +'<td data-label="Certificate"><span><span class="docs-badge '+(s.eligible?'ok':'off')+'">'+(s.eligible?'Eligible':'Not eligible')+'</span>'+(s.eligible?'':'<small>'+esc(s.eligibilityReason)+'</small>')+'</span></td>'
-  +'<td class="docs-actions"><div>'+(has?'<button class="ia-primary-btn" data-act="transcript" data-student="'+id+'">Issue transcript</button>':'')+'<select class="docs-more" data-student="'+id+'" aria-label="More documents for '+esc(s.full_name)+'"><option value="">More…</option>'+more+'</select></div></td></tr>';
+  +'<td class="docs-actions"><div>'+(has?'<button class="ia-primary-btn" data-act="transcript" data-student="'+id+'">'+transcriptLabel+'</button>':'')+'<select class="docs-more" data-student="'+id+'" aria-label="More documents for '+esc(s.full_name)+'"><option value="">More…</option>'+more+'</select></div></td></tr>';
 }
 function renderStudents(){const rows=filtered.slice((page-1)*20,page*20);$('iaDocsStudentRows').innerHTML=rows.length?rows.map(studentRow).join(''):'<tr><td colspan="8" class="ia-empty">No students match these filters.</td></tr>';$('iaDocsPageLabel').textContent=filtered.length?'Showing '+((page-1)*20+1)+'–'+Math.min(page*20,filtered.length)+' of '+filtered.length:'0 students';$('iaDocsPrev').disabled=page===1;$('iaDocsNext').disabled=page*20>=filtered.length;updateSelectedCount();setStats();}
 function runStudentAction(s,act){
  if(act==='preview-certificate')return previewGraduationCertificate(s);
- const prior=docs.filter(d=>d.document_type===act&&d.status==='issued'&&String(d.student_uuid)===String(s.id)),name=DOC_LABELS[act].toLowerCase();
- if(!confirm('Issue a new '+name+' for '+s.full_name+'?\n\nThis creates a permanent, numbered record.'+(prior.length?'\n\nThis student already has '+prior.length+' issued (latest: '+prior[0].document_number+'). To view or download it again, use the Issued register instead.':'')))return;
- const cert=act==='certificate';return issue(s,act,true,cert?'all':$('iaDocsBlock').value,cert?'all':($('iaDocsExam')?.value||'all'),cert?'all':($('iaDocsAcademicYear')?.value||'all'));
+ const scope=selectedScope(act),name=DOC_LABELS[act].toLowerCase(),{current,outdated}=documentState(s,act,scope);
+ if(!current&&!confirm(outdated.length?'The marks or details for '+s.full_name+' have changed since '+outdated.map(d=>d.document_number).join(', ')+' was issued.\n\nIssue an updated '+name+' with a new number and QR code? The old '+(outdated.length>1?'ones':'one')+' will be revoked.':'Issue the '+name+' for '+s.full_name+'?\n\nThe student keeps this number and QR code until their marks change.'))return;
+ return issue(s,act,true,...scope);
 }
 function docHtml(d){
  const s=d.snapshot||{},units=s.units||[],isCert=d.document_type==='certificate',isProvisional=d.document_type==='provisional_transcript';
@@ -484,7 +485,60 @@ function docHtml(d){
  <div class="cn-signatures"><div class="cn-sign"><div class="cn-line"></div><b>Registrar / Academic Registrar</b><span>Date: __________________</span></div><div class="cn-sign"><div class="cn-line"></div><b>Principal / Director</b><span>Date: __________________</span></div></div><div class="cn-qr-bottom"><div class="cn-qr" id="docQr"></div></div><footer class="cn-footer">${esc(institutionName)} · Official academic record · Verify using the QR code and document number.</footer></main>`;
 }
 async function audit(action,student,d,details={}){const {error}=await ctx.db.from('institution_academic_document_audit').insert({institution_id:ctx.institutionId,document_id:d?.id||null,actor_id:ctx.user?.id||null,action,student_name:student?.full_name||d?.student_name||null,admission_number:student?.admission_number||d?.admission_number||null,document_number:d?.document_number||null,details});if(error)console.warn('Audit failed',error);}
-async function issue(s,type,showPreview=true,blockFilter='all',examFilter='all',academicYearFilter='all'){try{if(type==='certificate'&&!s.eligible)throw Error('Certificate blocked: '+s.eligibilityReason);if(type==='certificate'){const c=clearanceFor(s.id);if(c?.final_status!=='approved')throw Error('Certificate blocked: final institutional graduation clearance has not been approved.');const prior=docs.find(d=>d.document_type==='certificate'&&d.status==='issued'&&String(d.student_uuid)===String(s.id));if(prior)return prior;}let scopedUnits=s.units;const isAnnual=['transcript','provisional_transcript'].includes(type);if(isAnnual)blockFilter='all';if(type==='semester_report'&&blockFilter==='all')throw Error('Select the semester/block/term to generate its end-of-period report.');if(blockFilter!=='all')scopedUnits=scopedUnits.filter(m=>normalizePeriod(m.block)===normalizePeriod(blockFilter));if(examFilter!=='all')scopedUnits=scopedUnits.filter(m=>selectedExamMatches(m,examFilter));if(academicYearFilter!=='all')scopedUnits=scopedUnits.filter(m=>markAcademicYear(m)===academicYearFilter);if(!scopedUnits.length)throw Error('No approved and published marks are available for the selected block.');const now=new Date().toISOString();const api=window.CampusInstitutionAdmin||ctx,activeDb=api.db||ctx.db,activeUser=api.user||ctx.user,activeInstitutionId=String(api.institutionId||ctx.institutionId||'').trim();if(!activeDb||!activeUser?.id||!activeInstitutionId)throw new Error('Your authenticated institution workspace is not ready. Refresh the page and try again.');const {data:no,error:numberError}=await activeDb.rpc('next_institution_academic_document_number',{p_institution_id:activeInstitutionId,p_document_type:type});if(numberError||!no){console.error('[Institution documents] Number reservation failed',{code:numberError?.code,message:numberError?.message,institutionId:activeInstitutionId,userId:activeUser?.id});throw new Error('Document number reservation failed'+(numberError?.message?': '+numberError.message:'')+'. Your existing session and institution assignment have not been changed.');}ctx={...ctx,...api,db:activeDb,user:activeUser,institutionId:activeInstitutionId};const units=scopedUnits.map(m=>{const score=getScore(m),g=score===null?{grade:'PENDING',points:0}:calculateOfficialGrade(score,s.course||s.program);return {unit_code:m.unit_code||'',subject_name:m.subject_name||m.unit_name||'',block:m.block||'',score,grade:g.grade,points:g.points,credits:Number(m.credits||m.credit_hours||GRADE_CONFIG.creditHours),retake:Boolean(m.retake_status||Number(m.retake_count)>0||m.retake_score!==null&&m.retake_score!==undefined)};});const scored=units.filter(m=>m.score!==null&&m.score!==undefined&&Number.isFinite(Number(m.score)));const average=scored.length?Math.round(scored.reduce((n,m)=>n+Number(m.score),0)/scored.length*100)/100:0;const gpa=calculateGPA(scopedUnits,s.course||s.program);const examMark=marks.find(m=>markExamValue(m)===examFilter);const examLabel=examFilter==='all'?'All released examinations':(examMark?markExamLabel(examMark):examFilter);const snapshot={student_name:s.full_name,admission_number:s.admission_number,program:s.course||s.program,intake_year:s.intake_year,document_period:type==='semester_report'?'semester_end':isAnnual?'annual':'all',academic_structure_type:s.academicStructure?.type||null,academic_structure_label:s.academicStructure?.singular||'Academic period',academic_periods:s.academicStructure?.periods?.map(p=>p.name)||[],semester_report_period:type==='semester_report'?blockFilter:null,block_scope:blockFilter,exam_scope:examFilter,exam_label:examLabel,academic_year_scope:academicYearFilter,academic_year:academicYearFilter==='all'?'All academic years':academicYearFilter,average,grade:scored.length?grade(average,s.course||s.program):'PENDING',gpa,units,eligibility_reason:s.eligibilityReason,generated_at:now};const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(snapshot))),hashText=[...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('');const {data,error}=await ctx.db.from('institution_academic_documents').insert({institution_id:ctx.institutionId,student_user_id:s.user_id||null,student_uuid:s.id,admission_number:s.admission_number,student_name:s.full_name,program:snapshot.program,intake_year:s.intake_year,document_type:type,document_number:no,status:'issued',snapshot,snapshot_hash:hashText,issued_by:ctx.user?.id||null,issued_at:now}).select('*').single();if(error)throw error;docs.unshift(data);await audit(type+' issued',s,data,{gpa:s.gpa,average:s.average});renderDocs();if(showPreview)await preview(data);return data;}catch(e){alert(e.message);return null;}}
+// One number per document: a student keeps the same number and QR code until the marks
+// (including retakes) or the identity details printed on the document change.
+const issuing=new Set();
+function scopeUnits(s,type,block='all',exam='all',year='all'){
+ if(['transcript','provisional_transcript'].includes(type))block='all';
+ return s.units.filter(m=>(block==='all'||normalizePeriod(m.block)===normalizePeriod(block))&&selectedExamMatches(m,exam)&&(year==='all'||markAcademicYear(m)===year));
+}
+function snapshotUnits(units,program){return units.map(m=>{const score=getScore(m),g=score===null?{grade:'PENDING',points:0}:calculateOfficialGrade(score,program);return {unit_code:m.unit_code||'',subject_name:m.subject_name||m.unit_name||'',block:m.block||'',score,grade:g.grade,points:g.points,credits:Number(m.credits||m.credit_hours||GRADE_CONFIG.creditHours),retake:Boolean(m.retake_status||Number(m.retake_count)>0||m.retake_score!==null&&m.retake_score!==undefined)};});}
+function contentKey(who,units){
+ const clean=v=>String(v??'').trim().toLowerCase().replace(/\s+/g,' ');
+ return JSON.stringify([clean(who.student_name),clean(who.admission_number),clean(who.program),units.map(u=>[clean(u.unit_code||u.subject_name),normalizePeriod(u.block),u.score===null||u.score===undefined||u.score===''?null:Number(u.score),clean(u.grade),Number(u.credits)||0,Boolean(u.retake)].join('|')).sort()]);
+}
+function documentState(s,type,scope,all=docs){
+ const program=s.course||s.program,who={student_name:s.full_name,admission_number:s.admission_number,program},keyFor=sc=>contentKey(who,snapshotUnits(scopeUnits(s,type,...sc),program));
+ const issued=all.filter(d=>d.document_type===type&&d.status==='issued'&&String(d.student_uuid)===String(s.id)),stored=d=>contentKey({student_name:d.student_name,admission_number:d.admission_number,program:d.program},d.snapshot?.units||[]);
+ if(type==='certificate')return {current:issued[0]||null,outdated:[]};
+ const wanted=keyFor(scope);
+ return {current:issued.find(d=>stored(d)===wanted)||null,outdated:issued.filter(d=>stored(d)!==keyFor([d.snapshot?.block_scope||'all',d.snapshot?.exam_scope||'all',d.snapshot?.academic_year_scope||'all']))};
+}
+function selectedScope(type){return type==='certificate'?['all','all','all']:[$('iaDocsBlock').value,$('iaDocsExam')?.value||'all',$('iaDocsAcademicYear')?.value||'all'];}
+async function revokeRecord(d,reason){
+ const now=new Date().toISOString(),{data,error}=await ctx.db.from('institution_academic_documents').update({status:'revoked',revoked_by:ctx.user?.id||null,revoked_at:now,revocation_reason:reason,updated_at:now}).eq('id',d.id).eq('institution_id',ctx.institutionId).eq('status','issued').select('*').maybeSingle();
+ if(error)throw error;
+ if(!data)throw new Error(d.document_number+' could not be revoked. Refresh the records and try again.');
+ const i=docs.findIndex(x=>x.id===d.id);if(i>=0)docs[i]=data;
+ await audit('Document revoked',null,d,{reason});
+}
+async function revoke(d){
+ const reason=prompt('Reason for revoking '+d.document_number+' ('+d.student_name+').\n\nIts QR code will show as revoked. This cannot be undone here.');
+ if(!reason?.trim())return;
+ try{await revokeRecord(d,reason.trim());renderDocs();renderStudents();}catch(e){alert(e.message);}
+}
+async function verify(value){
+ const n=String(value||$('iaDocsVerifyInput').value).trim().toUpperCase(),box=$('iaDocsVerifyResult');
+ if(!n){box.textContent='Enter a document number or scan a QR code.';return;}
+ const {data,error}=await ctx.db.from('institution_academic_documents').select('id,document_number,document_type,student_name,admission_number,program,status,issued_at,revocation_reason').eq('institution_id',ctx.institutionId).eq('document_number',n).maybeSingle();
+ if(error){box.textContent='Verification failed: '+error.message;return;}
+ if(!data){box.textContent='No matching document in this institution.';return;}
+ const ok=data.status==='issued';
+ box.innerHTML='<span class="docs-badge '+(ok?'ok':'bad')+'">'+(ok?'Valid':'Revoked')+'</span> <b>'+esc(data.document_number)+'</b> · '+esc(DOC_LABELS[data.document_type]||data.document_type)+' · '+esc(data.student_name)+' · '+esc(data.admission_number)+(data.revocation_reason?'<br>'+esc(data.revocation_reason):'');
+ await audit('Credential verification',null,data,{status:data.status});
+}
+function csv(name,rows){const text=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),blob=new Blob(['\ufeff',text],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+async function issue(s,type,showPreview=true,blockFilter='all',examFilter='all',academicYearFilter='all'){const lock=s.id+':'+type;if(issuing.has(lock))return null;issuing.add(lock);try{if(type==='certificate'&&!s.eligible)throw Error('Certificate blocked: '+s.eligibilityReason);if(type==='certificate'){const c=clearanceFor(s.id);if(c?.final_status!=='approved')throw Error('Certificate blocked: final institutional graduation clearance has not been approved.');}let scopedUnits=s.units;const isAnnual=['transcript','provisional_transcript'].includes(type);if(isAnnual)blockFilter='all';if(type==='semester_report'&&blockFilter==='all')throw Error('Select the semester/block/term to generate its end-of-period report.');scopedUnits=scopeUnits(s,type,blockFilter,examFilter,academicYearFilter);if(!scopedUnits.length)throw Error('No approved and published marks are available for the selected block.');const now=new Date().toISOString();const api=window.CampusInstitutionAdmin||ctx,activeDb=api.db||ctx.db,activeUser=api.user||ctx.user,activeInstitutionId=String(api.institutionId||ctx.institutionId||'').trim();if(!activeDb||!activeUser?.id||!activeInstitutionId)throw new Error('Your authenticated institution workspace is not ready. Refresh the page and try again.');ctx={...ctx,...api,db:activeDb,user:activeUser,institutionId:activeInstitutionId};
+ // Check the database, not just this page, in case another administrator has issued it.
+ const {data:latest,error:latestError}=await activeDb.from('institution_academic_documents').select('*').eq('institution_id',activeInstitutionId).eq('student_uuid',s.id).eq('document_type',type).order('issued_at',{ascending:false});
+ if(latestError)throw latestError;
+ docs=[...latest,...docs.filter(d=>!latest.some(x=>x.id===d.id))].sort((x,y)=>Date.parse(y.issued_at)-Date.parse(x.issued_at));
+ const {current,outdated}=documentState(s,type,[blockFilter,examFilter,academicYearFilter]);
+ if(current){renderDocs();if(showPreview)await preview(current);return current;}
+ const {data:no,error:numberError}=await activeDb.rpc('next_institution_academic_document_number',{p_institution_id:activeInstitutionId,p_document_type:type});if(numberError||!no){console.error('[Institution documents] Number reservation failed',{code:numberError?.code,message:numberError?.message,institutionId:activeInstitutionId,userId:activeUser?.id});throw new Error('Document number reservation failed'+(numberError?.message?': '+numberError.message:'')+'. Your existing session and institution assignment have not been changed.');}ctx={...ctx,...api,db:activeDb,user:activeUser,institutionId:activeInstitutionId};const units=snapshotUnits(scopedUnits,s.course||s.program);const scored=units.filter(m=>m.score!==null&&m.score!==undefined&&Number.isFinite(Number(m.score)));const average=scored.length?Math.round(scored.reduce((n,m)=>n+Number(m.score),0)/scored.length*100)/100:0;const gpa=calculateGPA(scopedUnits,s.course||s.program);const examMark=marks.find(m=>markExamValue(m)===examFilter);const examLabel=examFilter==='all'?'All released examinations':(examMark?markExamLabel(examMark):examFilter);const snapshot={student_name:s.full_name,admission_number:s.admission_number,program:s.course||s.program,intake_year:s.intake_year,document_period:type==='semester_report'?'semester_end':isAnnual?'annual':'all',academic_structure_type:s.academicStructure?.type||null,academic_structure_label:s.academicStructure?.singular||'Academic period',academic_periods:s.academicStructure?.periods?.map(p=>p.name)||[],semester_report_period:type==='semester_report'?blockFilter:null,block_scope:blockFilter,exam_scope:examFilter,exam_label:examLabel,academic_year_scope:academicYearFilter,academic_year:academicYearFilter==='all'?'All academic years':academicYearFilter,average,grade:scored.length?grade(average,s.course||s.program):'PENDING',gpa,units,eligibility_reason:s.eligibilityReason,generated_at:now};const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(snapshot))),hashText=[...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('');const {data,error}=await ctx.db.from('institution_academic_documents').insert({institution_id:ctx.institutionId,student_user_id:s.user_id||null,student_uuid:s.id,admission_number:s.admission_number,student_name:s.full_name,program:snapshot.program,intake_year:s.intake_year,document_type:type,document_number:no,status:'issued',snapshot,snapshot_hash:hashText,issued_by:ctx.user?.id||null,issued_at:now}).select('*').single();if(error)throw error;docs.unshift(data);await audit(type+' issued',s,data,{gpa:s.gpa,average:s.average,replaces:outdated.map(d=>d.document_number)});
+ try{for(const d of outdated)await revokeRecord(d,'Replaced by '+no+' after the marks or student details were updated.');}
+ catch(e){alert(no+' was issued, but an older copy could not be revoked: '+e.message);}
+ renderDocs();renderStudents();if(showPreview)await preview(data);return data;}catch(e){alert(e.message);return null;}finally{issuing.delete(lock);}}
 async function ensureLib(name,url,globalName){if(window[globalName])return true;if(window['__'+name])return window['__'+name];const pending=new Promise(resolve=>{const x=document.createElement('script');x.src=url;x.async=true;x.onload=()=>resolve(!!window[globalName]);x.onerror=()=>resolve(false);document.head.append(x);});window['__'+name]=pending;const ok=await pending;if(!ok)delete window['__'+name];return ok;}
 async function qrUrl(d){
  const target=location.origin+'/platform/verify-credential?number='+encodeURIComponent(d.document_number);
@@ -750,20 +804,20 @@ async function bulkIssueDocuments(type){
  const scoped=['semester_report','examination_statement'].includes(type),scope=scoped?[$('iaDocsBlock').value,$('iaDocsExam')?.value||'all',$('iaDocsAcademicYear')?.value||'all']:['all','all','all'];
  if(type==='semester_report'&&scope[0]==='all'){alert('Choose a semester, block or term in the filters first, then generate the semester reports.');return;}
  const label=DOC_LABELS[type].toLowerCase()+'s';
- if(!confirm('Generate '+label+' for '+selectedStudents.length+' selected student(s)? Each document will be checked against the institution’s current academic records and eligibility rules.'))return;
+ if(!confirm('Generate '+label+' for '+selectedStudents.length+' selected student(s)? Students whose marks have not changed keep their existing number. If marks have changed, a new number is issued and the old one is revoked.'))return;
  const button=$(type==='certificate'?'iaDocsBulkCertificate':'iaDocsBulkTranscript');
  const original=button?.textContent;
  if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Generating…';}
- let issued=0,failed=0,firstIssued=null;
+ let issued=0,kept=0,failed=0,firstIssued=null;const known=new Set(docs.map(d=>d.id));
  try{
   for(const student of selectedStudents){
    try{
     const documentRecord=await issue(student,type,false,...scope);
-    if(documentRecord){issued++;if(!firstIssued)firstIssued=documentRecord;}else failed++;
+    if(documentRecord){if(known.has(documentRecord.id))kept++;else issued++;if(!firstIssued)firstIssued=documentRecord;}else failed++;
    }catch(error){failed++;console.error('[Institution documents] Bulk '+type+' failed for student',student.id,error);}
   }
   if(firstIssued)await preview(firstIssued);
-  alert('Bulk generation finished. Issued: '+issued+'. Not issued: '+failed+'. Review the document register for the results.');
+  alert('Bulk generation finished. New: '+issued+'. Already up to date: '+kept+'. Not issued: '+failed+'. Review the document register for the results.');
  }finally{
   if(button){button.disabled=false;button.removeAttribute('aria-busy');button.textContent=original|| (type==='certificate'?'Generate selected certificates':'Generate selected transcripts');}
  }
