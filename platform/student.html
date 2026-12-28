@@ -8229,13 +8229,6 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
  --att-border:var(--cn-institution-border,#e5e9ef);
  color:var(--att-ink)!important;
 }
-#attendance>div:first-of-type{
- background:linear-gradient(115deg,var(--att-primary),var(--att-secondary),var(--att-accent-2))!important;
- border:1px solid color-mix(in srgb,var(--att-primary) 28%,white)!important;
- box-shadow:0 9px 26px color-mix(in srgb,var(--att-primary) 18%,transparent)!important;
-}
-#attendance #student-info-badge{background:rgba(255,255,255,.13)!important;border-color:rgba(255,255,255,.22)!important}
-#attendance #student-reg-display,#attendance #student-year-display,#attendance #student-block-display,#attendance #student-intake-display{color:var(--att-accent)!important}
 #attendance #active-sessions-container,#attendance #attendanceStats>div,#attendance>div{border-color:var(--att-border)!important}
 #attendance #active-sessions-container>div:first-child{background:color-mix(in srgb,var(--att-primary) 4%,white)!important}
 #attendance #active-sessions-container h3,#attendance h3{color:var(--att-primary)!important}
@@ -8261,69 +8254,83 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 @media(max-width:768px){
  #attendance{padding:12px!important}
  #attendance>div:first-of-type{padding:18px!important}
- #attendance #student-info-badge{width:100%;gap:6px!important}
  #attendance #attendanceStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- #attendance #geo-attendance-history{min-width:720px}
 }
 /* Institutions choose their own palette, so colours 2-6 may be light or close
    to the primary. Text here relies only on white and the primary colour. */
 #attendance{--att-deep:color-mix(in srgb,var(--att-primary) 82%,var(--att-secondary))}
-#attendance>div:first-of-type{background:linear-gradient(115deg,var(--att-primary),var(--att-deep))!important}
-#attendance .att-gps-badge{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.3)!important}
-#attendance .att-gps-badge span,#attendance>div:first-of-type h2 i{color:#fff!important}
-#attendance #student-info-badge span{color:rgba(255,255,255,.85)!important}
-#attendance #student-info-badge span[id$="-display"]{color:#fff!important}
-#attendance .att-header-export{background:#fff!important;color:var(--att-primary)!important}
 #attendance #active-sessions-count,#attendance #history-count,#attendance .att-history-refresh{background:var(--att-primary)!important;color:#fff!important}
 #attendance #check-in-button:not(:disabled){background:linear-gradient(110deg,var(--att-primary),var(--att-deep))!important}
 #attendance #totalCount,#attendance .distance-verified{color:var(--att-primary)!important}
 #attendance #attendanceStats>div:nth-child(2){border-top-color:#f59e0b!important}
 #attendance #attendanceStats>div:nth-child(4){border-top-color:var(--att-primary)!important}
 body.dark-mode #attendance h3,body.dark-mode #attendance #active-sessions-container h3,body.dark-mode #attendance #presentCount,body.dark-mode #attendance #totalCount,body.dark-mode #attendance .distance-verified{color:color-mix(in srgb,var(--att-primary) 25%,white)!important}
+#attendance .att-hero{background:linear-gradient(115deg,var(--att-primary),var(--att-deep));border-radius:18px;padding:22px 24px;margin-bottom:20px;color:#fff}
+#attendance .att-hero h2{margin:0;color:#fff!important;font-size:26px;font-weight:700;line-height:1.2}
+#attendance .att-hero p{margin:4px 0 16px;color:rgba(255,255,255,.88);font-size:15px}
+#attendance #student-info-badge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 20px;padding-top:14px;border-top:1px solid rgba(255,255,255,.25)}
+#attendance .att-field-label{display:block;color:rgba(255,255,255,.8);font-size:13px}
+#attendance .att-field strong{display:block;color:#fff!important;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+#attendance .att-note{margin:0;color:#64748b;font-size:14px;line-height:1.45}
+#attendance .att-session{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px;margin-bottom:10px;background:#fff;border:1px solid var(--att-border);border-radius:14px}
+#attendance .att-session-title{color:#1e293b;font-size:17px;font-weight:600}
+#attendance .att-session-meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;color:#64748b;font-size:14px}
+#attendance .att-session button{min-height:48px;padding:0 26px;border:0;background:var(--att-primary);color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+#attendance .att-session button:hover,#attendance .att-session button:focus-visible{background:color-mix(in srgb,var(--att-primary) 85%,black)}
+/* The old pale grey, amber and green were too faint on white. */
+body:not(.dark-mode) #attendance [style*="color: #94a3b8"],body:not(.dark-mode) #attendance [style*="color: rgb(148, 163, 184)"],body:not(.dark-mode) #attendance [style*="color: #64748b"]{color:#566275!important}
+body:not(.dark-mode) #attendance #pendingCount,body:not(.dark-mode) #attendance #hist-pending{color:#b45309!important}
+body:not(.dark-mode) #attendance #hist-rate{color:#047857!important}
+#attendance .att-history-actions button[onclick*="exportAttendance"]{background:#047857!important}
+/* Dark mode: the pale inner panels have to turn dark with the cards. */
+body.dark-mode #attendance [style*="background: #f8fafc"],body.dark-mode #attendance [style*="background: #f0f7ff"],body.dark-mode #attendance [style*="background: #f1f5f9"],body.dark-mode #attendance #active-sessions-container>div:first-child,body.dark-mode #attendance #gps-status{background:#101c2f!important;border-color:#33435c!important}
+body.dark-mode #attendance #gps-status,body.dark-mode #attendance #gps-status span,body.dark-mode #attendance button[onclick*="renderActiveSessions"],body.dark-mode #attendance #req-location{color:#e2e8f0!important}
+body.dark-mode #attendance #hist-present,body.dark-mode #attendance #accuracy-value{color:color-mix(in srgb,var(--att-primary) 25%,white)!important}
+body.dark-mode #attendance #absentCount,body.dark-mode #attendance #hist-absent{color:#f87171!important}
+body.dark-mode #attendance #pendingCount,body.dark-mode #attendance #hist-pending{color:#fbbf24!important}
+body.dark-mode #attendance #hist-rate{color:#34d399!important}
+body.dark-mode #attendance .status-badge-present{background:#e9f6ef!important;color:#08784a!important;-webkit-text-fill-color:#08784a!important}
+body.dark-mode #attendance .status-badge-pending{background:#fff5dc!important;color:#8a5a00!important;-webkit-text-fill-color:#8a5a00!important}
+body.dark-mode #attendance .status-badge-absent{background:#fdebed!important;color:#a61b32!important;-webkit-text-fill-color:#a61b32!important}
+body.dark-mode #attendance #check-in-button:disabled{color:#fff!important;opacity:.75!important}
+body.dark-mode #attendance #check-in-button:disabled *{color:#fff!important}
+body.dark-mode #attendance .att-session{background:transparent;border-color:#33435c}
+body.dark-mode #attendance .att-session-title{color:#f1f5f9}
+body.dark-mode #attendance .att-session-meta,body.dark-mode #attendance .att-note{color:#cbd5e1}
+@media(max-width:768px){
+ #attendance .att-hero{padding:18px}
+ #attendance #student-info-badge{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #attendance .att-session button{width:100%}
+ #attendance .att-head-icon{display:none!important}
+ #attendance .att-history-actions{width:100%;display:grid!important;grid-template-columns:minmax(0,1fr) auto auto}
+ #attendance .att-history-actions select{width:100%;min-width:0}
+ #attendance .att-history-actions button{padding:6px 11px!important}
+ #attendance div:has(>#gps-status){flex-wrap:wrap}
+ /* History rows become cards so nothing runs off a phone screen. */
+ #attendance .att-history-table,#attendance #geo-attendance-history{display:block;min-width:0!important;width:100%}
+ #attendance .att-history-table thead{display:none}
+ #attendance #geo-attendance-history tr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:14px 18px;border-bottom:1px solid var(--att-border)}
+ #attendance #geo-attendance-history td{display:block;padding:0!important;border:0!important;max-width:none!important;text-align:left!important;font-size:14px!important}
+ #attendance #geo-attendance-history td:only-child{grid-column:1/-1;padding:18px 0!important;text-align:center!important}
+ #attendance #geo-attendance-history td:nth-child(3){grid-area:1/1;font-size:16px!important;white-space:normal!important}
+ #attendance #geo-attendance-history td:nth-child(4){grid-area:1/2}
+ #attendance #geo-attendance-history td:nth-child(1):not(:only-child){grid-area:2/1}
+ #attendance #geo-attendance-history td:nth-child(2){grid-area:2/2;text-align:right!important}
+ #attendance #geo-attendance-history td:nth-child(5){grid-area:3/1}
+ #attendance #geo-attendance-history td:nth-child(5):before{content:"Distance: "}
+ #attendance #geo-attendance-history td:nth-child(6){grid-area:3/2;text-align:right!important}
+}
 </style>
 
 <!-- ========== HEADER ========== -->
-<div style="background: linear-gradient(115deg, var(--cn-institution-color-1,#7A113E), var(--cn-institution-color-2,#9D0D4B), var(--cn-institution-color-4,#D84B83)); border-radius: 16px; padding: 25px 30px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(10,61,98,0.3);">
-    <div>
-        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-            <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px; font-size: clamp(1.2rem, 2.5vw, 1.8rem);">
-                <i class="fas fa-calendar-check" style="color: var(--cn-institution-color-3,#D9A62E);"></i> Daily Attendance Check-in
-            </h2>
-            <div class="att-gps-badge" style="background: rgba(253,185,19,0.15); padding: 4px 14px; border-radius: 20px; border: 1px solid rgba(253,185,19,0.2);">
-                <span style="color: var(--cn-institution-color-3,#D9A62E); font-size: 13.5px; font-weight: 600;">
-                    <i class="fas fa-robot"></i> Ultra-Accurate GPS
-                </span>
-            </div>
-        </div>
-        <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 15px;">
-            <i class="fas fa-map-marker-alt"></i> Mark your attendance with 5-point GPS verification
-            <span style="background: rgba(255,255,255,0.12); padding: 2px 12px; border-radius: 12px; font-size: 13px; margin-left: 6px; display: inline-flex; align-items: center; gap: 4px;">
-                <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981;"></span> 200m
-                <span style="color: rgba(255,255,255,0.4);">•</span>
-                <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #f59e0b;"></span> 250m
-            </span>
-        </p>
-    </div>
-    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <div id="student-info-badge" style="background: rgba(255,255,255,0.12); padding: 6px 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <span style="color: rgba(255,255,255,0.5); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">Reg:</span>
-            <span id="student-reg-display" style="color: var(--cn-institution-color-3,#D9A62E); font-weight: 600; font-size: 14.5px;">--</span>
-            <span style="color: rgba(255,255,255,0.2);">|</span>
-            <span style="color: rgba(255,255,255,0.5); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">Year:</span>
-            <span id="student-year-display" style="color: var(--cn-institution-color-3,#D9A62E); font-weight: 600; font-size: 14.5px;">--</span>
-            <span style="color: rgba(255,255,255,0.2);">|</span>
-            <span id="student-period-caption" style="color: rgba(255,255,255,0.5); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">Academic period:</span>
-            <span id="student-block-display" style="color: var(--cn-institution-color-3,#D9A62E); font-weight: 600; font-size: 14.5px;">--</span>
-            <span style="color: rgba(255,255,255,0.2);">|</span>
-            <span style="color: rgba(255,255,255,0.5); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">Intake:</span>
-            <span id="student-intake-display" style="color: var(--cn-institution-color-3,#D9A62E); font-weight: 600; font-size: 14.5px;">--</span>
-        </div>
-        <button onclick="window.loadAttendanceHistory?.()" onmouseout="this.style.background='rgba(255,255,255,0.12)'" onmouseover="this.style.background='rgba(255,255,255,0.25)'" style="background: rgba(255,255,255,0.12); color: white; border: 1px solid rgba(255,255,255,0.15); padding: 8px 18px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 15px; transition: all 0.3s ease; display: flex; align-items: center; gap: 6px;">
-            <i class="fas fa-sync-alt"></i> Refresh
-        </button>
-        <button class="att-header-export" onclick="window.exportAttendanceHistory?.()" onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 8px rgba(253,185,19,0.25)'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(253,185,19,0.35)'" style="background: var(--cn-institution-color-3,#D9A62E); color: var(--cn-institution-color-1,#7A113E); border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; transition: all 0.3s ease; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(253,185,19,0.25);">
-            <i class="fas fa-file-export"></i> Export
-        </button>
+<div class="att-hero">
+    <h2>Attendance</h2>
+    <p>Check in to your class or clinical session.</p>
+    <div id="student-info-badge">
+        <div class="att-field"><span class="att-field-label">Reg no.</span><strong id="student-reg-display">--</strong></div>
+        <div class="att-field"><span class="att-field-label">Year</span><strong id="student-year-display">--</strong></div>
+        <div class="att-field"><span class="att-field-label" id="student-period-caption">Academic period</span><strong id="student-block-display">--</strong></div>
+        <div class="att-field"><span class="att-field-label">Intake</span><strong id="student-intake-display">--</strong></div>
     </div>
 </div>
 
@@ -8331,7 +8338,7 @@ body.dark-mode #attendance h3,body.dark-mode #attendance #active-sessions-contai
 <div id="active-sessions-container" style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04); overflow: hidden; margin-bottom: 25px;">
     <div style="padding: 14px 20px; background: #f8fafc; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="width: 36px; height: 36px; border-radius: 50%; background: #10b981; display: flex; align-items: center; justify-content: center;">
+            <div class="att-head-icon" style="width: 36px; height: 36px; border-radius: 50%; background: #10b981; display: flex; align-items: center; justify-content: center;">
                 <i class="fas fa-broadcast-tower" style="color: white; font-size: 16px;"></i>
             </div>
             <h3 style="margin: 0; color: var(--cn-institution-color-1,#7A113E); font-size: 16.5px;">Your Active Sessions</h3>
@@ -8360,17 +8367,15 @@ body.dark-mode #attendance h3,body.dark-mode #attendance #active-sessions-contai
             <span style="font-size: 13px; color: #94a3b8;">Today</span>
         </div>
         <p class="data" id="presentCount" style="font-size: 28px; font-weight: 700; color: var(--cn-institution-color-1,#7A113E); margin: 4px 0 0 0;">0</p>
-        <div style="font-size: 13px; color: #94a3b8;">Verified</div>
     </div>
     <div style="background: white; border-radius: 12px; padding: 16px 18px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border-top: 3px solid #f59e0b;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
             <h3 style="color: #d97706; font-size: 13px; margin: 0; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">
                 <i class="fas fa-clock" style="font-size: 13.5px;"></i> Pending
             </h3>
-            <span style="font-size: 13px; color: #94a3b8;">Review</span>
+            <span style="font-size: 13px; color: #94a3b8;">Today</span>
         </div>
         <p class="data" id="pendingCount" style="font-size: 28px; font-weight: 700; color: #d97706; margin: 4px 0 0 0;">0</p>
-        <div style="font-size: 13px; color: #94a3b8;">Needs approval</div>
     </div>
     <div style="background: white; border-radius: 12px; padding: 16px 18px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border-top: 3px solid #dc2626;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -8380,7 +8385,6 @@ body.dark-mode #attendance h3,body.dark-mode #attendance #active-sessions-contai
             <span style="font-size: 13px; color: #94a3b8;">Today</span>
         </div>
         <p class="data" id="absentCount" style="font-size: 28px; font-weight: 700; color: #dc2626; margin: 4px 0 0 0;">0</p>
-        <div style="font-size: 13px; color: #94a3b8;">Missed</div>
     </div>
     <div style="background: white; border-radius: 12px; padding: 16px 18px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border-top: 3px solid #8B5CF6;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -8390,7 +8394,6 @@ body.dark-mode #attendance h3,body.dark-mode #attendance #active-sessions-contai
             <span style="font-size: 13px; color: #94a3b8;">Month</span>
         </div>
         <p class="data" id="totalCount" style="font-size: 28px; font-weight: 700; color: #6d28d9; margin: 4px 0 0 0;">0</p>
-        <div style="font-size: 13px; color: #94a3b8;">This month</div>
     </div>
 </div>
 
@@ -8398,25 +8401,23 @@ body.dark-mode #attendance h3,body.dark-mode #attendance #active-sessions-contai
 <div style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04); overflow: hidden; margin-bottom: 25px;">
     <div style="padding: 14px 20px; background: #f8fafc; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--cn-institution-color-2,#9D0D4B); display: flex; align-items: center; justify-content: center;">
+            <div class="att-head-icon" style="width: 36px; height: 36px; border-radius: 50%; background: var(--cn-institution-color-2,#9D0D4B); display: flex; align-items: center; justify-content: center;">
                 <i class="fas fa-map-marker-alt" style="color: white; font-size: 16px;"></i>
             </div>
-            <h3 style="margin: 0; color: var(--cn-institution-color-1,#7A113E); font-size: 16.5px;">Check-in Now</h3>
+            <h3 style="margin: 0; color: var(--cn-institution-color-1,#7A113E); font-size: 16.5px;">Clinical check-in</h3>
             <div id="gps-status" style="display: flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 20px; background: #f1f5f9; font-size: 13.5px; color: #64748b;">
                 <i class="fas fa-spinner fa-spin" style="font-size: 14.5px;"></i> <span>Getting location...</span>
             </div>
         </div>
-        <span style="font-size: 13.5px; color: #94a3b8;">
-            <i class="fas fa-shield-alt"></i> 5-Point GPS Verification
-        </span>
     </div>
     <div style="padding: 20px;">
+        <p class="att-note" style="margin-bottom: 16px;">Use this only if your clinical session is not listed under Your Active Sessions.</p>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
             <div>
                 <label style="font-weight: 600; font-size: 14.5px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-graduation-cap"></i> Session Type
                 </label>
-               <select id="session-type" onchange="handleSessionTypeChange && handleSessionTypeChange()" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'" onfocus="this.style.borderColor='var(--cn-institution-color-2,#9D0D4B)'; this.style.boxShadow='0 0 0 3px rgba(76,29,149,0.1)'" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 16px; transition: all 0.3s ease; appearance: none;">
+               <select id="session-type" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'" onfocus="this.style.borderColor='var(--cn-institution-color-2,#9D0D4B)'; this.style.boxShadow='0 0 0 3px rgba(76,29,149,0.1)'" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 16px; transition: all 0.3s ease; appearance: none;">
     <option value="">-- Select session type --</option>
     <option value="clinical">🏥 Clinical Session</option>
 </select>
@@ -8435,10 +8436,10 @@ body.dark-mode #attendance h3,body.dark-mode #attendance #active-sessions-contai
                 </label>
                 <div style="background: #f8fafc; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0;">
                     <div style="display: flex; gap: 12px; flex-wrap: wrap; font-size: 14.5px;">
-                        <span><span style="color: #94a3b8;">Lat:</span> <strong id="latitude" style="color: var(--cn-institution-color-1,#7A113E);">--</strong></span>
-                        <span><span style="color: #94a3b8;">Long:</span> <strong id="longitude" style="color: var(--cn-institution-color-1,#7A113E);">--</strong></span>
-                        <span><span style="color: #94a3b8;">Accuracy:</span> <strong id="accuracy-value" style="color: var(--cn-institution-color-1,#7A113E);">--</strong>m</span>
-                        <span><span style="color: #94a3b8;">Confidence:</span> <strong id="gps-confidence" style="color: var(--cn-institution-color-1,#7A113E);">--</strong></span>
+                        <span hidden><span style="color: #94a3b8;">Lat:</span> <strong id="latitude" style="color: var(--cn-institution-color-1,#7A113E);">--</strong></span>
+                        <span hidden><span style="color: #94a3b8;">Long:</span> <strong id="longitude" style="color: var(--cn-institution-color-1,#7A113E);">--</strong></span>
+                        <span><span style="color: #94a3b8;">GPS accuracy:</span> <strong id="accuracy-value" style="color: var(--cn-institution-color-1,#7A113E);">--</strong>m</span>
+                        <span hidden><span style="color: #94a3b8;">Confidence:</span> <strong id="gps-confidence" style="color: var(--cn-institution-color-1,#7A113E);">--</strong></span>
                     </div>
                     <div id="gps-progress" style="margin-top: 4px;"></div>
                     <div id="accuracy-warning" style="display:none; margin-top: 4px; font-size: 13.5px; color: #f59e0b;">
@@ -8455,13 +8456,10 @@ body.dark-mode #attendance h3,body.dark-mode #attendance #active-sessions-contai
                         <i class="fas fa-fingerprint" style="font-size: 18px;"></i>
                         <span>Check In Now</span>
                     </button>
-                    <div style="text-align: center; margin-top: 6px; font-size: 13.5px; color: #94a3b8;">
-                        <i class="fas fa-info-circle"></i> 5-point GPS verification required
-                    </div>
                 </div>
                 <div style="background: #f8fafc; padding: 10px 14px; border-radius: 8px; border: 1px solid #e5e7eb;">
                     <p style="margin: 0 0 4px 0; font-size: 13.5px; font-weight: 600; color: #475569;">
-                        <i class="fas fa-list-check"></i> Requirements:
+                        <i class="fas fa-list-check"></i> Before you check in
                     </p>
                     <ul style="margin: 0; padding: 0; list-style: none; font-size: 13.5px;">
                         <li id="req-session" style="padding: 2px 0; display: flex; align-items: center; gap: 6px; color: #94a3b8;">
@@ -8482,7 +8480,7 @@ body.dark-mode #attendance h3,body.dark-mode #attendance #active-sessions-contai
                     <div>
                         <strong>How it works:</strong>
                         <span style="display: block; font-size: 13.5px; color: #64748b; margin-top: 1px;">
-                            📡 5 GPS readings averaged • 🏥 Clinical: 200-250m radius • 📚 Class: 50m radius
+                            Allow your camera and location when asked. You must be at the clinical site: if you are outside the allowed area, you may be marked absent.
                         </span>
                     </div>
                 </div>
@@ -8507,13 +8505,13 @@ body.dark-mode #attendance h3,body.dark-mode #attendance #active-sessions-contai
 <div style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04); overflow: hidden;">
     <div style="padding: 14px 20px; background: #f8fafc; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--cn-institution-color-2,#9D0D4B); display: flex; align-items: center; justify-content: center;">
+            <div class="att-head-icon" style="width: 32px; height: 32px; border-radius: 50%; background: var(--cn-institution-color-2,#9D0D4B); display: flex; align-items: center; justify-content: center;">
                 <i class="fas fa-history" style="color: white; font-size: 16px;"></i>
             </div>
             <h3 style="margin: 0; color: var(--cn-institution-color-1,#7A113E); font-size: 16.5px;">Attendance History</h3>
             <span id="history-count" style="background: var(--cn-institution-color-2,#9D0D4B); color: white; padding: 2px 10px; border-radius: 20px; font-size: 13.5px; font-weight: 600;">0 records</span>
         </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        <div class="att-history-actions" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
             <select id="history-filter" onblur="this.style.borderColor='#e2e8f0'" onfocus="this.style.borderColor='var(--cn-institution-color-2,#9D0D4B)'" style="padding: 6px 12px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 14.5px; transition: all 0.3s ease; appearance: none;">
                 <option value="today">📅 Today</option>
                 <option value="week">📆 This Week</option>
@@ -8550,7 +8548,7 @@ body.dark-mode #attendance h3,body.dark-mode #attendance #active-sessions-contai
         </div>
     </div>
     <div style="overflow-x: auto; padding: 0;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 15px;">
+        <table class="att-history-table" style="width: 100%; border-collapse: collapse; font-size: 15px;">
             <thead style="background: #f8fafc; border-bottom: 2px solid #e5e7eb;">
                 <tr>
                     <th style="padding: 10px 14px; text-align: left; font-weight: 600; color: #475569; font-size: 13.5px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap;">
@@ -13357,8 +13355,8 @@ body.dark-mode #attendance h3,body.dark-mode #attendance #active-sessions-contai
 })();
 </script>
 <script src="/js/finance-clearance.js?v=20261221-finance-clearance-v4"></script>
-<script src="/js/attendance.js?v=20261228-history-totals-v5"></script>
-<script src="/js/face-attendance-camera.js?v=20261228-dim-light-v13"></script>
+<script src="/js/attendance.js?v=20261228-simple-layout-v6"></script>
+<script src="/js/face-attendance-camera.js?v=20261228-low-light-v15"></script>
 <script src="/js/courses.js?v=20261127-student-context-gate-v2"></script>
 <script src="/js/exams.js?v=20261202-exam-gps-gate-v1"></script>
 <script src="/js/unit-registration.js?v=20261225-session-gated-initial-v2"></script>

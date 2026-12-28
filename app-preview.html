@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#062b57">
+<meta name="description" content="Download the preview of the new Campus Nexus app for Android.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="/images/logo-icon.png?v=11">
+<title>Campus Nexus Preview for Android</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7fb;color:#12304e;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;display:grid;place-items:center;padding:22px}.card{width:min(100%,480px);background:#fff;border:1px solid #e1eaf3;border-radius:22px;padding:30px;box-shadow:0 18px 55px rgba(10,44,78,.09)}.logo{display:block;width:104px;height:104px;object-fit:contain;margin-bottom:12px}h1{font-size:25px;margin:0 0 8px}p,li{color:#50667c;line-height:1.6;font-size:15px}p{margin:0 0 18px}.download{display:block;text-align:center;padding:15px 22px;border-radius:30px;background:#ffc52f;color:#062b57;font-weight:800;font-size:16px;text-decoration:none}.download:focus-visible,a:focus-visible{outline:3px solid #1268b1;outline-offset:3px}.download:not([href]){background:#e8eef4;color:#50667c}#status{margin:10px 0 22px;font-size:14px;text-align:center}h2{font-size:16px;margin:0 0 6px}ol{margin:0 0 20px;padding-left:20px}.back{color:#1268b1;font-weight:700;font-size:14px}
+</style>
+</head>
+<body>
+<main class="card">
+<img class="logo" src="/images/logo-icon.png?v=11" alt="">
+<h1>Campus Nexus Preview</h1>
+<p>A test version of the new Campus Nexus app for Android. It installs beside your current app and uses the same sign-in details.</p>
+<a id="apk" class="download">Checking for the app</a>
+<p id="status" role="status"></p>
+<h2>To install it</h2>
+<ol>
+<li>Download the app, then open the file.</li>
+<li>If Android asks, allow installs from your browser.</li>
+<li>Open Campus Nexus Preview and sign in.</li>
+</ol>
+<a class="back" href="/app-download">Get the current Campus Nexus app</a>
+</main>
+<script>
+(async function(){
+  var link=document.getElementById('apk'),status=document.getElementById('status');
+  var url='https://github.com/NCHSMlearning/campusnexsus/releases/download/campus-nexus-preview/Campus-Nexus-Preview.apk';
+  function ready(text){link.href=url;link.textContent='Download for Android';status.textContent=text;}
+  try{
+    var r=await fetch('https://api.github.com/repos/NCHSMlearning/campusnexsus/releases/tags/campus-nexus-preview',{headers:{Accept:'application/vnd.github+json'}});
+    var release=r.ok?await r.json():null;
+    var asset=release&&(release.assets||[]).find(function(a){return a.name==='Campus-Nexus-Preview.apk'&&a.state==='uploaded';});
+    if(asset)ready(Math.round(asset.size/1048576)+' MB, updated '+new Date(asset.updated_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}));
+    else if(r.status===404||r.ok){link.textContent='Not ready yet';status.textContent='The app is still being built. Try again in a few minutes.';}
+    else ready('');
+  }catch(e){ready('');}
+})();
+</script>
+</body>
+</html>
