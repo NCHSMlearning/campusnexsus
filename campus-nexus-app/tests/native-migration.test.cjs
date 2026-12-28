@@ -172,3 +172,10 @@ test('Nurse IQ question bank migration removes anonymous and broad cross-tenant 
   assert.match(migration, /REVOKE SELECT ON TABLE public\.medical_assessments FROM anon/);
   assert.match(migration, /REVOKE SELECT ON TABLE public\.units_catalog FROM anon/);
 });
+
+
+test('native assignment editor loads the latest student attempt before resubmission', () => {
+  const assignment = fs.readFileSync(path.join(nativeRoot, 'src', 'screens', 'NativeAssignmentScreen.tsx'), 'utf8');
+  assert.match(assignment, /order\('attempt_number',\{ascending:false\}\)/);
+  assert.match(assignment, /maybeSingle\(\)/);
+});
