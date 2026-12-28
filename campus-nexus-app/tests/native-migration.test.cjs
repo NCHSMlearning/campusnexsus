@@ -179,3 +179,14 @@ test('native assignment editor loads the latest student attempt before resubmiss
   assert.match(assignment, /order\('attempt_number',\{ascending:false\}\)/);
   assert.match(assignment, /maybeSingle\(\)/);
 });
+
+
+test('native LMS preserves view-only resources in a protected native viewer', () => {
+  const lms = fs.readFileSync(path.join(nativeRoot, 'src', 'screens', 'NativeLearningScreen.tsx'), 'utf8');
+  const viewer = fs.readFileSync(path.join(nativeRoot, 'src', 'screens', 'NativeResourceViewerScreen.tsx'), 'utf8');
+  assert.match(lms, /NativeResourceViewerScreen/);
+  assert.match(lms, /allow_download===false/);
+  assert.match(viewer, /react-native-pdf/);
+  assert.match(viewer, /Downloading disabled/);
+  assert.doesNotMatch(viewer, /Share|Download file/);
+});
