@@ -52,30 +52,54 @@
     el.innerHTML = '<option value="">'+esc(placeholder)+'</option>' + values.map(v => '<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
     if (values.includes(old)) el.value = old;
   }
-  function targetMatch(student, scope, target) {
-    if (scope === 'all_students') return true;
-    if (norm(student.program || student.department) !== norm(target.program)) return false;
-    if (scope === 'cohort' && target.intake && norm(student.intake_year) !== norm(target.intake)) return false;
-    if (scope === 'programme') return true;
-    const year = student.academic_year || student.current_academic_year || '';
-    const periods = [student.current_block,student.block,student.current_term,student.term,student.current_semester,student.semester].filter(Boolean);
-    if (target.year && norm(year) !== norm(target.year)) return false;
-    if (target.semester && norm(student.current_semester || student.semester) !== norm(target.semester)) return false;
-    if (target.period && !periods.some(value => norm(value) === norm(target.period))) return false;
-    return true;
+  const academicStructures = new Map();
+  const progressionByStudent = new Map();
+  let audienceLoading = false;
+  function selectedProgramRecord() {
+    const value = norm($('cnAnnouncementProgram')?.value);
+    return (programs || []).find(p => norm(p.program_code) === value || norm(p.program_name) === value) || null;
   }
-  function updateRecipientPreview() {
+  function profileProgram(student) {
+    const value = norm(student.program || student.department);
+    return (programs || []).find(p => norm(p.program_code) === value || norm(p.program_name) === value) || null;
+  }
+  async function calculateProgression(student, structure) {
+    if (!window.CampusAcademicStructure?.resolveCohortProgression) return null;
+    try { return await window.CampusAcademicStructure.resolveCohortProgression(sb, {...student,institution_id:institutionId},structure,new Date()); }
+    catch (error) { console.warn('[Announcements] Cohort progression unavailable for recipient preview',error); return null; }
+  }
+  async function updateRecipientPreview() {
+    if (audienceLoading) return;
+    audienceLoading = true;
     const scope = selectedAudience();
-    const target = {
-      program:$('cnAnnouncementProgram')?.value,
-      intake:$('cnAnnouncementIntake')?.value,
-      year:$('cnAnnouncementYear')?.value,
-      semester:$('cnAnnouncementSemester')?.value,
-      period:$('cnAnnouncementPeriod')?.value
-    };
-    const count = students.filter(s => targetMatch(s,scope,target)).length;
-    if ($('cnAnnouncementRecipientCount')) $('cnAnnouncementRecipientCount').textContent = count.toLocaleString();
-    if ($('cnAnnouncementRecipientHint')) $('cnAnnouncementRecipientHint').textContent = count === 1 ? 'active student matches this audience' : 'active students match this audience';
+    const program = selectedProgramRecord();
+    const intake = $('cnAnnouncementIntake')?.value || '';
+    const year = $('cnAnnouncementYear')?.value || '';
+    const semester = $('cnAnnouncementSemester')?.value || '';
+    const period = $('cnAnnouncementPeriod')?.value || '';
+    let matches = [];
+    try {
+      if (scope === 'all_students') matches = students;
+      else if (program) {
+        const selectedStructure = academicStructures.get(program.program_code);
+        for (const student of students) {
+          const studentProgram = profileProgram(student);
+          if (!studentProgram || norm(studentProgram.program_code) !== norm(program.program_code)) continue;
+          if (scope === 'programme') { matches.push(student); continue; }
+          if (intake && norm(student.intake_year) !== norm(intake)) continue;
+          if (!selectedStructure) continue;
+          const progression = await calculateProgression(student,selectedStructure);
+          if (!progression || progression.status !== 'in_progress') continue;
+          const academicYear = 'Year ' + progression.academicYear;
+          if (year && norm(academicYear) !== norm(year)) continue;
+          if (semester && norm(progression.periodName) !== norm(semester)) continue;
+          if (period && norm(progression.periodName) !== norm(period)) continue;
+          matches.push(student);
+        }
+      }
+    } finally { audienceLoading = false; }
+    if ($('cnAnnouncementRecipientCount')) $('cnAnnouncementRecipientCount').textContent = matches.length.toLocaleString();
+    if ($('cnAnnouncementRecipientHint')) $('cnAnnouncementRecipientHint').textContent = matches.length === 1 ? 'active student matches this audience' : 'active students match this audience';
   }
   async function resolveContext() {
     const context = window.CampusInstitutionAdmin;
@@ -93,23 +117,52 @@
   async function loadAcademicAudience() {
     const [profileResult, programResult] = await Promise.all([
       sb.from('consolidated_user_profiles_table')
-        .select('user_id,program,department,intake_year,academic_year,current_academic_year,year_of_study,semester,current_semester,block,current_block,current_term,term,status,role')
+        .select('user_id,program,department,intake_year,intake_month,academic_year,current_academic_year,year_of_study,semester,current_semester,block,current_block,current_term,term,status,role,program_type,program_level')
         .eq('institution_id',institutionId).eq('role','student'),
-      sb.from('programs').select('program_code,program_name,status').eq('institution_id',institutionId)
+      sb.from('programs').select('id,institution_id,program_code,program_name,program_type,program_level,structure_type,status').eq('institution_id',institutionId)
     ]);
     if (profileResult.error) throw profileResult.error;
     if (programResult.error) throw programResult.error;
     students = (profileResult.data || []).filter(s => ['active','approved','enrolled'].includes(norm(s.status)));
-    programs = unique([
-      ...(programResult.data || []).filter(p => !p.status || ['active','approved'].includes(norm(p.status))).flatMap(p => [p.program_code,p.program_name]),
-      ...students.flatMap(s => [s.program,s.department])
-    ]);
-    fillSelect('cnAnnouncementProgram',programs,'Select programme');
-    fillSelect('cnAnnouncementIntake',unique(students.map(s=>s.intake_year)),'Select intake');
-    fillSelect('cnAnnouncementYear',unique(students.flatMap(s=>[s.academic_year,s.current_academic_year])),'Select academic year');
-    fillSelect('cnAnnouncementSemester',unique(students.flatMap(s=>[s.current_semester,s.semester])),'Select semester');
-    fillSelect('cnAnnouncementPeriod',unique(students.flatMap(s=>[s.current_block,s.block,s.current_term,s.term])),'Select academic period');
-    updateRecipientPreview();
+    programs = (programResult.data || []).filter(p => !p.status || ['active','approved'].includes(norm(p.status)));
+    fillSelect('cnAnnouncementProgram',programs.map(p=>p.program_code || p.program_name),'Select programme');
+    fillSelect('cnAnnouncementIntake',[],'Select intake');
+    fillSelect('cnAnnouncementYear',[],'Select academic year');
+    fillSelect('cnAnnouncementSemester',[],'Select semester');
+    fillSelect('cnAnnouncementPeriod',[],'Select academic period');
+    const programSelect=$('cnAnnouncementProgram');
+    if(programSelect && !programSelect.dataset.structureBound){
+      programSelect.dataset.structureBound='1';
+      programSelect.addEventListener('change',loadSelectedProgrammeStructure);
+    }
+    await loadSelectedProgrammeStructure();
+  }
+  async function loadSelectedProgrammeStructure() {
+    const program=selectedProgramRecord();
+    academicStructures.clear();
+    progressionByStudent.clear();
+    if(!program){fillSelect('cnAnnouncementIntake',[],'Select intake');fillSelect('cnAnnouncementYear',[],'Select academic year');fillSelect('cnAnnouncementSemester',[],'Select academic period');fillSelect('cnAnnouncementPeriod',[],'Select academic period');await updateRecipientPreview();return;}
+    if(!window.CampusAcademicStructure?.resolve) throw new Error('The institution academic-structure service is unavailable. Reload the page and try again.');
+    const structure=await window.CampusAcademicStructure.resolve(sb,institutionId,program.program_code,{refresh:true});
+    if(!structure?.program || !structure.periods?.length) throw new Error('No active academic periods are configured for '+program.program_name+'. Configure them under Academic Structure before targeting this cohort.');
+    academicStructures.set(program.program_code,structure);
+    const intakeResult=await sb.from('program_intakes').select('id,intake_name,intake_year,intake_month,start_date,status')
+      .eq('institution_id',institutionId).eq('program_id',program.id).order('start_date',{ascending:true});
+    if(intakeResult.error)throw intakeResult.error;
+    const intakes=(intakeResult.data||[]).filter(x=>!['cancelled','inactive'].includes(norm(x.status)));
+    const intakeValues=unique(intakes.map(x=>String(x.intake_year)));
+    fillSelect('cnAnnouncementIntake',intakeValues,'Select intake');
+    const config=structure.config||{};
+    const totalYears=Number(config.total_years)||Math.ceil((Number(config.total_periods)||structure.periods.length)/(Number(config.periods_per_year)||1));
+    fillSelect('cnAnnouncementYear',Array.from({length:Math.max(0,Math.min(12,totalYears))},(_,i)=>'Year '+(i+1)),'Select year of study');
+    const periodNames=structure.periods.map(p=>p.name);
+    fillSelect('cnAnnouncementSemester',periodNames,'Select '+structure.lower);
+    fillSelect('cnAnnouncementPeriod',periodNames,'Select '+structure.lower);
+    const label=$('cnAnnouncementSemesterWrap')?.querySelector('label');
+    if(label)label.textContent=structure.singular;
+    const periodLabel=$('cnAnnouncementPeriodWrap')?.querySelector('label');
+    if(periodLabel)periodLabel.textContent=structure.singular+' (optional)';
+    await updateRecipientPreview();
   }
   function renderList() {
     const host = $('cnAnnouncementList');
