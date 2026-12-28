@@ -495,7 +495,7 @@
 #iaApp #view-nck-management .ia-nck-pill.is-published{background:color-mix(in srgb,var(--ia-nck-secondary) 13%,white);border-color:var(--ia-nck-secondary);color:var(--ia-nck-secondary)}
 #iaApp #view-nck-management .ia-nck-pill.is-draft{background:color-mix(in srgb,var(--ia-nck-accent-1) 14%,white);border-color:color-mix(in srgb,var(--ia-nck-accent-1) 55%,white);color:var(--ia-nck-primary)}
 #iaApp #view-nck-management a{color:var(--ia-nck-secondary)}
-</style><link rel="stylesheet" href="/platform/css/clinical-rotation-objectives.css?v=20261228-hod-review-v2"><script src="/platform/js/clinical-rotation-objectives.js?v=20261228-hod-review-v9" defer></script>
+</style><link rel="stylesheet" href="/platform/css/institution-admin-transcripts.css?v=20261228-v1"><link rel="stylesheet" href="/platform/css/clinical-rotation-objectives.css?v=20261228-hod-review-v2"><script src="/platform/js/clinical-rotation-objectives.js?v=20261228-hod-review-v9" defer></script>
 </head>
 <body>
 <div id="iaBoot" class="ia-boot"><div class="ia-boot-card"><div class="ia-brand-mark" id="iaBootLogo"><img src="/images/campus-nexus-original-logo.webp?v=20261222" alt="Campus Nexus logo" decoding="async" fetchpriority="high"></div><h1 id="iaBootTitle">Your Institution</h1><p id="iaBootMessage">Verifying your institution administrator access…</p>
@@ -4323,38 +4323,40 @@
  <div class="ia-stat-grid ia-report-grid">
   <article class="ia-stat-card"><small>Total students</small><strong id="iaDocsTotalStudents">—</strong></article><article class="ia-stat-card"><small>Eligible students</small><strong id="iaDocsEligible">—</strong></article><article class="ia-stat-card"><small>Transcripts issued</small><strong id="iaDocsTranscripts">—</strong></article><article class="ia-stat-card"><small>Certificates issued</small><strong id="iaDocsCertificates">—</strong></article><article class="ia-stat-card"><small>Revoked documents</small><strong id="iaDocsRevoked">—</strong></article>
  </div>
-  <nav id="iaAcademicDocsTabs" aria-label="Academic document sections" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px;padding:4px 0 14px;margin-bottom:12px;overflow:visible">
-  <button type="button" class="ia-secondary-btn" data-doc-section-tab="generator" style="width:100%;min-width:0;min-height:48px;white-space:normal">Generate documents</button><button type="button" class="ia-secondary-btn" data-doc-section-tab="register" style="width:100%;min-width:0;min-height:48px;white-space:normal">Issued register</button><button type="button" class="ia-secondary-btn" data-doc-section-tab="verification" style="width:100%;min-width:0;min-height:48px;white-space:normal">Verification</button><button type="button" class="ia-secondary-btn" data-doc-section-tab="settings" style="width:100%;min-width:0;min-height:48px;white-space:normal">Settings</button><button type="button" class="ia-secondary-btn" data-doc-section-tab="audit" style="width:100%;min-width:0;min-height:48px;white-space:normal">Audit trail</button></nav><div data-doc-section="generator" class="ia-panel" style="padding:16px;margin-bottom:16px">
-  <div class="ia-panel-head"><div><h2>Student eligibility & transcript generator</h2><p>Only institution students with approved and published marks are included. Filters apply to this institution only.</p></div></div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0">
+  <nav id="iaAcademicDocsTabs" aria-label="Academic document sections">
+  <button type="button" class="tab unstyled" data-doc-section-tab="generator">Generate documents</button><button type="button" class="tab unstyled" data-doc-section-tab="register">Issued register</button><button type="button" class="tab unstyled" data-doc-section-tab="verification">Verification</button><button type="button" class="tab unstyled" data-doc-section-tab="settings">Settings</button><button type="button" class="tab unstyled" data-doc-section-tab="audit">Audit trail</button></nav><div data-doc-section="generator" class="ia-panel">
+  <div class="ia-panel-head"><div><h2>Generate documents</h2><p>Documents can be issued once a student has approved, published marks. Those students are listed first.</p></div><button class="ia-secondary-btn" id="iaDocsExportStudents">Export students (CSV)</button></div>
+  <div class="docs-fields">
+   <label class="docs-wide">Search student<input id="iaDocsSearch" class="ia-module-search" type="search" placeholder="Name or admission no."></label>
+   <label>Show<select id="iaDocsReadiness" class="ia-module-search"><option value="all">All students</option><option value="marks">With published marks</option><option value="eligible">Eligible for a certificate</option></select></label>
    <label>Programme<select id="iaDocsProgram" class="ia-module-search"><option value="all">All programmes</option></select></label>
    <label>Intake year<select id="iaDocsIntake" class="ia-module-search"><option value="all">All intakes</option></select></label>
    <label><span data-academic-period-label="singular">Academic period</span><select id="iaDocsBlock" class="ia-module-search"><option value="all">All blocks / terms</option></select></label>
    <label>Academic year<select id="iaDocsAcademicYear" class="ia-module-search"><option value="all">All academic years</option></select></label>
    <label>Examination<select id="iaDocsExam" class="ia-module-search"><option value="all">All released examinations</option></select></label>
-   <label>Search student<input id="iaDocsSearch" class="ia-module-search" type="search" placeholder="Name or admission no."></label>
   </div>
-  <div class="ia-docs-bulkbar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0"><label><input type="checkbox" id="iaDocsSelectAll"> Select all on page</label><select id="iaDocsTranscriptType" class="ia-module-search" style="max-width:190px"><option value="transcript">Academic transcript</option><option value="provisional_transcript">Provisional transcript (annual)</option><option value="semester_report">Semester report (end of semester)</option><option value="examination_statement">Examination results statement</option></select><button class="ia-primary-btn" id="iaDocsBulkTranscript">Generate selected transcripts</button><button class="ia-secondary-btn" id="iaDocsBulkCertificate">Generate selected certificates</button><button class="ia-secondary-btn" id="iaDocsExportStudents">Export student CSV</button><button class="ia-secondary-btn" id="iaDocsExportDocuments">Export documents CSV</button><span id="iaDocsSelectedCount">0 selected</span></div><div class="ia-table-scroll"><table><thead><tr><th>Student</th><th>Admission no.</th><th>Programme</th><th>Intake</th><th>Published units</th><th>Average</th><th>Grade</th><th>Eligibility</th><th>Actions</th></tr></thead><tbody id="iaDocsStudentRows"><tr><td colspan="10" class="ia-empty">Load records to begin.</td></tr></tbody></table></div>
+  <div class="ia-docs-bulkbar"><label><input type="checkbox" id="iaDocsSelectAll"> Select all on page</label><span id="iaDocsSelectedCount" role="status">0 selected</span><select id="iaDocsTranscriptType" class="ia-module-search" aria-label="Document type to generate"><option value="transcript">Academic transcript</option><option value="provisional_transcript">Provisional transcript (annual)</option><option value="semester_report">Semester report (end of semester)</option><option value="examination_statement">Examination results statement</option></select><button class="ia-primary-btn" id="iaDocsBulkTranscript">Generate selected</button><button class="ia-secondary-btn" id="iaDocsBulkCertificate">Generate certificates</button></div><div class="ia-table-scroll"><table><thead><tr><th class="docs-check"><span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Select</span></th><th>Student</th><th>Programme</th><th>Units</th><th>Average</th><th>Grade</th><th>Certificate</th><th>Actions</th></tr></thead><tbody id="iaDocsStudentRows"><tr><td colspan="8" class="ia-empty">Load records to begin.</td></tr></tbody></table></div>
   <div id="iaDocsPagination" style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;gap:10px;flex-wrap:wrap"><span id="iaDocsPageLabel">—</span><div><button class="ia-secondary-btn" id="iaDocsPrev">Previous</button> <button class="ia-secondary-btn" id="iaDocsNext">Next</button></div></div>
  </div>
- <div data-doc-section="register" class="ia-panel" style="padding:16px;margin-bottom:16px">
-  <div class="ia-panel-head"><div><h2>Issued documents register</h2><p>Immutable issue snapshots, document numbers and revocation history.</p></div><input id="iaDocsRegisterSearch" class="ia-module-search" type="search" placeholder="Search issued documents"></div>
-  <div class="ia-table-scroll"><table><thead><tr><th>Document no.</th><th>Student</th><th>Programme</th><th>Type</th><th>Issued</th><th>Status</th><th>Actions</th></tr></thead><tbody id="iaDocsRegisterRows"><tr><td colspan="7" class="ia-empty">No documents loaded.</td></tr></tbody></table></div>
+ <div data-doc-section="register" class="ia-panel">
+  <div class="ia-panel-head"><div><h2>Issued documents register</h2><p>View, download or revoke documents that have already been issued.</p></div><input id="iaDocsRegisterSearch" class="ia-module-search" type="search" placeholder="Search issued documents"></div>
+  <div class="docs-chips" role="group" aria-label="Filter by document type"><button type="button" class="ia-secondary-btn" data-doc-filter="all">All</button><button type="button" class="ia-secondary-btn" data-doc-filter="transcript">Transcripts</button><button type="button" class="ia-secondary-btn" data-doc-filter="provisional_transcript">Provisional</button><button type="button" class="ia-secondary-btn" data-doc-filter="semester_report">Semester reports</button><button type="button" class="ia-secondary-btn" data-doc-filter="examination_statement">Exam statements</button><button type="button" class="ia-secondary-btn" data-doc-filter="certificate">Certificates</button><button type="button" class="ia-secondary-btn" data-doc-filter="revoked">Revoked</button><button type="button" class="ia-secondary-btn docs-export" id="iaDocsExportDocuments">Export (CSV)</button></div>
+  <div class="ia-table-scroll"><table><thead><tr><th>Document</th><th>Student</th><th>Programme</th><th>Issued</th><th>Status</th><th>Actions</th></tr></thead><tbody id="iaDocsRegisterRows"><tr><td colspan="6" class="ia-empty">No documents loaded.</td></tr></tbody></table></div>
  </div>
- <div data-doc-section="verification" class="ia-panel" style="padding:16px">
+ <div data-doc-section="verification" class="ia-panel">
   <div class="ia-panel-head"><div><h2>Credential verification</h2><p>Verify a transcript or certificate using its document number.</p></div></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="iaDocsVerifyInput" class="ia-module-search" style="flex:1;min-width:220px" placeholder="Enter document number"><button class="ia-primary-btn" id="iaDocsVerifyBtn">Verify document</button></div><div id="iaDocsVerifyResult" role="status" style="margin-top:12px"></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="ia-secondary-btn" id="iaDocsQrStart">Scan QR with camera</button><button class="ia-secondary-btn" id="iaDocsQrStop">Stop scanner</button><label class="ia-secondary-btn" for="iaDocsQrImage">Upload QR image</label><input id="iaDocsQrImage" type="file" accept="image/*" style="display:none"></div><video id="iaDocsQrVideo" playsinline hidden style="width:min(100%,420px);margin-top:12px;border-radius:12px"></video><canvas id="iaDocsQrCanvas" hidden></canvas>
  </div>
- <div data-doc-section="settings" class="ia-panel" style="padding:16px;margin-top:16px">
+ <div data-doc-section="settings" class="ia-panel">
   <div class="ia-panel-head"><div><h2>Graduation settings</h2><p>Institution-specific thresholds and ceremony information.</p></div></div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+  <div class="docs-fields">
    <label>Nursing pass mark (%)<input id="iaDocsNursingPass" class="ia-module-search" type="number" min="0" max="100" value="60"></label>
    <label>TVET pass mark (%)<input id="iaDocsTvetPass" class="ia-module-search" type="number" min="0" max="100" value="50"></label>
    <label>Graduation date<input id="iaDocsGraduationDate" class="ia-module-search" type="date"></label>
    <label>Certificate fee (KES)<input id="iaDocsCertificateFee" class="ia-module-search" type="number" min="0" value="0"></label>
   </div><button class="ia-primary-btn" id="iaDocsSaveSettings" style="margin-top:12px">Save graduation settings</button><span id="iaDocsSettingsStatus" style="margin-left:10px"></span>
  </div>
- <div data-doc-section="audit" class="ia-panel" style="padding:16px;margin-top:16px">
+ <div data-doc-section="audit" class="ia-panel">
   <div class="ia-panel-head"><div><h2>Academic document audit trail</h2><p>Institution-scoped record of issuance, verification, printing and revocation.</p></div></div>
   <div class="ia-table-scroll"><table><thead><tr><th>Date</th><th>Action</th><th>Student</th><th>Document no.</th><th>Administrator</th></tr></thead><tbody id="iaDocsAuditRows"><tr><td colspan="5">Loading audit records…</td></tr></tbody></table></div>
  </div>
@@ -4459,7 +4461,7 @@
 <script src="/platform/js/cnseb-live-viewer.js?v=20261125-live-viewer-v1" defer></script>
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
 <script src="/platform/js/institution-admin-fee-governance.js?v=20261213-fee-governance-sync-v7" defer></script>
-<script src="/platform/js/institution-admin-transcripts-certificates.js?v=20261228-pdf-download-v31" defer></script>
+<script src="/platform/js/institution-admin-transcripts-certificates.js?v=20261228-one-number-v33" defer></script>
 <script src="/platform/js/institution-admin-graduation-readiness.js?v=20261227-custom-nck-v7" defer></script>
 
 <style id="ia-graduation-live-data-fix">
