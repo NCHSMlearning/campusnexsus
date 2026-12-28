@@ -1256,6 +1256,7 @@
   }
 
   let institutionLoadPromise = null;
+  let institutionsLoaded = false;
   async function loadInstitutions() {
     // Prevent overlapping refreshes from leaving the management view in a
     // permanent loading state or flooding Supabase with duplicate requests.
@@ -1332,8 +1333,10 @@
             _roleAccess:accessByInstitution.get(i.id) || {student_lms_enabled:true,lecturer_lms_enabled:true,institution_admin_enabled:true}
           };
         });
+        institutionsLoaded = true;
         renderRows();
       } catch (error) {
+        institutionsLoaded = false;
         console.error("Campus Nexus institution list failed:",error);
         if (host) host.innerHTML = '<tr><td colspan="7" class="cn-empty">Unable to load institutions: ' + esc(error.message || "Unknown error") + ' <button type="button" id="cnInstitutionLoadRetry" class="cn-row-action">Try again</button></td></tr>';
         $("cnInstitutionLoadRetry")?.addEventListener("click",() => loadInstitutions().catch(() => {}),{once:true});
@@ -1342,6 +1345,12 @@
     })();
     try { await institutionLoadPromise; }
     finally { institutionLoadPromise = null; }
+  }
+
+  async function ensureInstitutionDataLoaded() {
+    if (institutionsLoaded) return institutions;
+    await loadInstitutions();
+    return institutions;
   }
 
   async function saveInstitution(event) {
@@ -1602,7 +1611,27 @@
     syncPortalChoice();
     try {
       await verifyPlatformAdmin();
-      await loadInstitutions();
+      const loadWhenOpened = () => ensureInstitutionDataLoaded().catch(error => {
+        console.error("Institution workspace data could not be loaded:",error);
+      });
+      // Do not fetch the institution catalogue and its related settings while
+      // the Super Admin is using another workspace. Load on first entry only.
+      const originalShowTab = window.showTab;
+      if (typeof originalShowTab === "function" && !originalShowTab.__cnInstitutionLazyLoad) {
+        const wrappedShowTab = function(tabId,...args) {
+          const result = originalShowTab.apply(this,[tabId,...args]);
+          if (tabId === "institutions") loadWhenOpened();
+          return result;
+        };
+        wrappedShowTab.__cnInstitutionLazyLoad = true;
+        window.showTab = wrappedShowTab;
+      }
+      const institutionSection = $("institutions");
+      if (window.location.hash === "#institutions" || institutionSection?.classList.contains("active")) {
+        await loadWhenOpened();
+      } else if ($("cnInstitutionRows")) {
+        $("cnInstitutionRows").innerHTML = '<tr><td colspan="7" class="cn-empty">Open Institution Management to load the institution catalogue.</td></tr>';
+      }
     } catch (error) {
       console.error("Campus Nexus Institution Management:",error);
       $("cnInstitutionAccessError").hidden = false;
