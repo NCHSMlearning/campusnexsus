@@ -26,7 +26,7 @@ export default function InstitutionGateScreen({ onVerified }: Props) {
     const cleanCode = code.replace(/\D/g, '').slice(0, 3);
     if (!/^\d{3}$/.test(cleanCode)) {
       setError(true);
-      setMessage('Enter your three-digit institution code.');
+      setMessage('Enter your institution code using the code provided by your institution.');
       return;
     }
     setBusy(true);
@@ -68,7 +68,7 @@ export default function InstitutionGateScreen({ onVerified }: Props) {
 
           <Text style={styles.label}>Institution code</Text>
           <TextInput
-            accessibilityLabel="Three-digit institution code"
+            accessibilityLabel="Institution code"
             value={code}
             onChangeText={value => { setCode(value.replace(/\D/g, '').slice(0, 3)); setMessage(''); setInstitution(null); }}
             keyboardType="number-pad"
