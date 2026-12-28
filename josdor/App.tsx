@@ -571,6 +571,7 @@ function openUpdateCenter() {
 
   if (!authReady) return <Splash />;
   if (!session) return <SafeAreaProvider><AuthScreen appUpdate={appUpdate} dismissed={updateDismissed && !updateCenterOpen} onDismiss={() => { setUpdateDismissed(true); setUpdateCenterOpen(false); }} onUpdate={downloadAndInstallUpdate} downloading={downloadingUpdate} progress={downloadProgress} /></SafeAreaProvider>;
+  if (session.user.app_metadata?.josdor_require_password_change === true || session.user.user_metadata?.require_password_change === true) return <SafeAreaProvider><PasswordChangeScreen onComplete={nextSession => { if (nextSession) setSession(nextSession); }} /></SafeAreaProvider>;
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="light-content" backgroundColor="#075B43" />
@@ -745,6 +746,48 @@ function AuthScreen({ appUpdate, dismissed, onDismiss, onUpdate, downloading, pr
           <TouchableOpacity onPress={() => setRegister(!register)} style={{ padding: 10, alignItems: 'center' }}><Text style={s.link}>{register ? 'Already registered? Sign in' : 'New to JOSDOR? Create an account'}</Text></TouchableOpacity>
         </View>
         <Text style={s.authFooter}>PRIVATE FARM WORKSPACE · SECURE ACCESS</Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  </SafeAreaView>;
+}
+
+function PasswordChangeScreen({ onComplete }: { onComplete: (nextSession: Session | null) => void }) {
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    if (password.length < 8) return Alert.alert('Password too short', 'Choose a new password with at least eight characters.');
+    if (password !== confirm) return Alert.alert('Passwords do not match', 'Enter the same new password in both fields.');
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('josdor-account-admin', {
+        body: { action: 'complete_password_change', new_password: password }
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError) throw refreshError;
+      if (!refreshed.session) throw new Error('Your session could not be refreshed. Sign in again with your new password.');
+      onComplete(refreshed.session);
+    } catch (error: any) {
+      Alert.alert('Password change not completed', error?.message || 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <SafeAreaView style={s.authPage}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={s.authContent} keyboardShouldPersistTaps="handled">
+        <View style={s.authBrand}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/main/josdor/assets/josdor-logo.svg" width={180} height={180} /><Text style={s.tagline}>Secure your farm workspace.</Text></View>
+        <View style={s.panel}>
+          <Text style={s.panelTitle}>Change your temporary password</Text>
+          <Text style={s.muted}>Your administrator created this account. Set a private password before continuing to JOSDOR.</Text>
+          <Field label="NEW PASSWORD" value={password} onChangeText={setPassword} placeholder="At least 8 characters" secureTextEntry />
+          <Field label="CONFIRM NEW PASSWORD" value={confirm} onChangeText={setConfirm} placeholder="Enter the new password again" secureTextEntry />
+          <PrimaryButton title={busy ? 'Updating password…' : 'Save new password'} onPress={submit} disabled={busy} />
+        </View>
+        <Text style={s.authFooter}>PASSWORD CHANGE REQUIRED · SECURE ACCESS</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
