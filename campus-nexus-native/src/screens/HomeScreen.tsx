@@ -104,7 +104,7 @@ export default function HomeScreen() {
               resizeMode="cover" onError={() => setPhotoFailed(true)}
               accessibilityLabel={studentName + ' profile photo'} />
           ) : (
-            <Text variant="heading" color={c.brand}>{studentName.trim().split(' ').filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') || 'CN'}</Text>
+            <Text variant="heading" color={c.brand}>{studentName.trim().split(' ').filter(Boolean).slice(0, 2).map((x: string) => x[0].toUpperCase()).join('') || 'CN'}</Text>
           )}
         </View>
         <View style={s.grow}>
@@ -129,7 +129,7 @@ export default function HomeScreen() {
             <View style={s.grow}><Text variant="small" color={c.soft}>TOTAL FEE</Text><Text variant="strong">{finance?.hasAccount ? money(finance.due) : '—'}</Text></View>
             <View style={s.grow}><Text variant="small" color={c.soft}>TOTAL PAID</Text><Text variant="strong">{finance?.hasAccount ? money(finance.paid) : '—'}</Text></View>
           </View>
-          <View style={h.progressTrack}><View style={[h.progressFill,{width: finance?.hasAccount ? finance.progress * 100 + '%' : '0%',backgroundColor:c.brand}]} /></View>
+          <View style={h.progressTrack}><View style={[h.progressFill,{width: (finance?.hasAccount ? Math.round(finance.progress * 100) : 0) + '%' as `${number}%`,backgroundColor:c.brand}]} /></View>
           <View style={s.between}><Text variant="small" color={c.soft}>Payment progress</Text><Text variant="small" color={c.brand}>{finance?.hasAccount ? Math.round(finance.progress*100)+'%' : 'No account linked'}</Text></View>
         </Card>
       </Section>
