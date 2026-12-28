@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let ctx=null,students=[],marks=[],registrations=[],catalog=[],docs=[],clearances=[],filtered=[],page=1,previewHtml='',scannerStream=null,scannerFrame=null,docTypeFilter='all',programStructures=new Map(),programDurations=[],settings={nursing_pass_mark:60,tvet_pass_mark:50,certificate_template:'standard'};
+let ctx=null,students=[],marks=[],registrations=[],catalog=[],docs=[],clearances=[],filtered=[],page=1,previewHtml='',previewDoc=null,scannerStream=null,scannerFrame=null,docTypeFilter='all',programStructures=new Map(),programDurations=[],settings={nursing_pass_mark:60,tvet_pass_mark:50,certificate_template:'standard'};
 const say=(s,bad=false)=>{const e=$('iaDocsLoadStatus');if(e){e.textContent=s;e.style.color=bad?'#b42318':'#047857';}};
 const GRADE_CONFIG = {
     // TVET Competency-Based Grading
@@ -477,14 +477,14 @@ async function qrUrl(d){
 async function previewGraduationCertificate(student){
  const snapshot={student_name:student.full_name,admission_number:student.admission_number,program:student.course||student.program,intake_year:student.intake_year,units:[],gpa:student.gpa,grade:student.grade,academic_structure_type:student.academicStructure?.type||null};
  const draft={document_type:'certificate',document_number:'',student_name:student.full_name,admission_number:student.admission_number,program:snapshot.program,intake_year:student.intake_year,status:'preview',issued_at:new Date().toISOString(),preview:true,snapshot};
- $('iaDocsPreviewTitle').textContent='Graduation certificate design preview';
+ previewDoc=draft;$('iaDocsPreviewTitle').textContent='Graduation certificate design preview';
  $('iaDocsPreviewBody').innerHTML=docHtml(draft);
  const qrHost=$('iaDocsPreviewBody').querySelector('#docQr');
  try{const q=await qrUrl({...draft,document_number:'PREVIEW'});if(q&&qrHost){const img=document.createElement('img');img.src=q;img.alt='Draft QR preview — not a valid credential';img.style='display:block;width:92px;height:92px;object-fit:contain;margin:0 auto';qrHost.append(img);}}catch(err){console.error('[Institution documents] Preview QR generation failed:',err);if(qrHost)qrHost.textContent='QR added when issued';}
  previewHtml=$('iaDocsPreviewBody').innerHTML;
  $('iaDocsPreviewDialog').showModal();
 }
-async function preview(d){$('iaDocsPreviewTitle').textContent=d.document_number;$('iaDocsPreviewBody').innerHTML=docHtml(d);const qrHost=$('iaDocsPreviewBody').querySelector('#docQr');try{const q=await qrUrl(d);if(q&&qrHost){const img=document.createElement('img');img.src=q;img.alt='Scan to verify credential';img.style='display:block;width:88px;height:88px;object-fit:contain;margin:8px auto';qrHost.append(img);}}catch(err){console.error('[Institution documents] QR generation failed:',err);if(qrHost)qrHost.innerHTML='<small style="color:#b42318">QR unavailable — use document number to verify.</small>';}previewHtml=$('iaDocsPreviewBody').innerHTML;$('iaDocsPreviewDialog').showModal();}
+async function preview(d){previewDoc=d;$('iaDocsPreviewTitle').textContent=d.document_number;$('iaDocsPreviewBody').innerHTML=docHtml(d);const qrHost=$('iaDocsPreviewBody').querySelector('#docQr');try{const q=await qrUrl(d);if(q&&qrHost){const img=document.createElement('img');img.src=q;img.alt='Scan to verify credential';img.style='display:block;width:88px;height:88px;object-fit:contain;margin:8px auto';qrHost.append(img);}}catch(err){console.error('[Institution documents] QR generation failed:',err);if(qrHost)qrHost.innerHTML='<small style="color:#b42318">QR unavailable — use document number to verify.</small>';}previewHtml=$('iaDocsPreviewBody').innerHTML;$('iaDocsPreviewDialog').showModal();}
 // Resolves true once the image is decoded and paintable, false if it failed or stalled.
 function printImageReady(img,ms){
  return new Promise(resolve=>{
@@ -522,7 +522,79 @@ async function printPreview(){
   alert('Could not prepare the document for printing: '+err.message);
  }finally{button.disabled=false;}
 }
-function renderDocs(){const q=$('iaDocsRegisterSearch').value.toLowerCase(),list=docs.filter(d=>(docTypeFilter==='all'||(docTypeFilter==='revoked'?d.status==='revoked':d.document_type===docTypeFilter))&&[d.document_number,d.student_name,d.admission_number,d.program].join(' ').toLowerCase().includes(q));document.querySelectorAll('[data-doc-filter]').forEach(b=>{const active=b.dataset.docFilter===docTypeFilter;b.classList.toggle('ia-primary-btn',active);b.classList.toggle('ia-secondary-btn',!active);b.setAttribute('aria-pressed',String(active));});$('iaDocsRegisterRows').innerHTML=list.length?list.map(d=>'<tr><td><b>'+esc(d.document_number)+'</b></td><td>'+esc(d.student_name)+'<br>'+esc(d.admission_number)+'</td><td>'+esc(d.program)+'</td><td>'+esc(d.document_type)+'</td><td>'+new Date(d.issued_at).toLocaleDateString('en-KE')+'</td><td>'+esc(d.status)+'</td><td><button class="ia-secondary-btn" data-act="view" data-id="'+d.id+'">Preview / print</button> <button class="ia-secondary-btn" data-act="qr" data-id="'+d.id+'">Download QR</button> '+(d.status==='issued'?'<button class="ia-secondary-btn" data-act="revoke" data-id="'+d.id+'">Revoke</button>':'')+'</td></tr>').join(''):'<tr><td colspan="7" class="ia-empty">No issued documents.</td></tr>';setStats();}
+// Issued-document HTML with its QR code, built off-screen so a register row can be
+// downloaded without opening the preview first.
+async function documentHtmlWithQr(d){
+ const holder=document.createElement('template');holder.innerHTML=docHtml(d);
+ const img=holder.content.ownerDocument.createElement('img');
+ img.src=await qrUrl(d);img.alt='Scan to verify credential';
+ img.setAttribute('style','display:block;width:88px;height:88px;object-fit:contain;margin:8px auto');
+ holder.content.querySelector('#docQr').append(img);
+ return holder.innerHTML;
+}
+// html2canvas ignores object-fit and cannot read cross-origin pixels, so replace each
+// image with a same-origin copy already fitted to its box.
+async function inlineImageForPdf(img){
+ const box=img.getBoundingClientRect(),abort=new AbortController(),timer=setTimeout(()=>abort.abort(),10000);
+ try{
+  const response=await fetch(img.src,{signal:abort.signal});if(!response.ok)throw new Error('HTTP '+response.status);
+  const url=URL.createObjectURL(await response.blob());
+  try{
+   const source=new Image();source.src=url;await source.decode();
+   const k=4,canvas=document.createElement('canvas');canvas.width=Math.round(box.width*k);canvas.height=Math.round(box.height*k);
+   const fit=Math.min(canvas.width/source.naturalWidth,canvas.height/source.naturalHeight),w=source.naturalWidth*fit,h=source.naturalHeight*fit;
+   canvas.getContext('2d').drawImage(source,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+   img.src=canvas.toDataURL('image/png');await img.decode();return true;
+  }finally{URL.revokeObjectURL(url);}
+ }catch(err){console.error('[Institution documents] PDF image failed:',img.alt,err);return false;}
+ finally{clearTimeout(timer);}
+}
+function pdfFileName(d){
+ const label={certificate:'Certificate',provisional_transcript:'Provisional-Transcript',semester_report:'Semester-Report',examination_statement:'Examination-Statement'}[d?.document_type]||'Transcript';
+ const clean=v=>String(v||'').trim().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'');
+ return [label,clean(d?.student_name),clean(d?.document_number)||'DRAFT'].filter(Boolean).join('_')+'.pdf';
+}
+async function downloadPdf(button,d,getHtml){
+ if(button.disabled)return;
+ const label=button.textContent;button.disabled=true;button.textContent='Preparing PDF…';
+ const frame=document.createElement('iframe');
+ try{
+  const libs=await Promise.all([ensureLib('html2canvas','https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','html2canvas'),ensureLib('jspdf','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','jspdf')]);
+  if(!libs.every(Boolean))throw new Error('The PDF library could not be loaded. Check your internet connection and try again.');
+  const isCert=d.document_type==='certificate',margin=isCert?0:7,widthMm=210-margin*2,heightMm=297-margin*2,widthPx=Math.round(widthMm*96/25.4);
+  frame.setAttribute('aria-hidden','true');frame.style.cssText='position:fixed;left:-10000px;top:0;border:0;background:#fff;width:'+widthPx+'px;height:1123px';
+  document.body.append(frame);
+  // Apply the print rules on screen so the file matches Print / Save PDF.
+  const doc=frame.contentDocument,markup=(await getHtml()).replace(/@media print/g,'@media all');
+  doc.open();doc.write('<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0}</style></head><body>'+markup+'</body></html>');doc.close();
+  const images=[...doc.images],ready=await Promise.all(images.map(inlineImageForPdf)),missing=images.filter((_,i)=>!ready[i]).map(i=>i.alt||'image');
+  if(missing.length&&!confirm('These items did not load and will be missing from the PDF: '+missing.join(', ')+'. Download anyway?'))return;
+  await Promise.race([doc.fonts.ready,new Promise(resolve=>setTimeout(resolve,3000))]);
+  const main=doc.querySelector('main'),top=main.getBoundingClientRect().top,height=main.getBoundingClientRect().height;
+  // Pages may only end after a result row or a whole section, never through one.
+  const ends=[...main.querySelectorAll('.cn-results tbody tr:not(.section-row)'),...main.children].filter(e=>doc.defaultView.getComputedStyle(e).position!=='absolute').map(e=>e.getBoundingClientRect().bottom-top).sort((a,b)=>a-b);
+  const scale=3,canvas=await window.html2canvas(main,{scale,backgroundColor:'#ffffff',logging:false,windowWidth:widthPx});
+  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),pagePx=heightMm*widthPx/widthMm;
+  pdf.setProperties({title:pdfFileName(d).replace(/\.pdf$/,'')});
+  if(isCert){
+   const fit=Math.min(1,pagePx/height);
+   pdf.addImage(canvas.toDataURL('image/jpeg',.95),'JPEG',(210-widthMm*fit)/2,0,widthMm*fit,height*fit*widthMm/widthPx);
+  }else for(let start=0,first=true;start<height-1;first=false){
+   const limit=start+pagePx,end=height<=limit+1?height:(ends.filter(y=>y>start+1&&y<=limit).pop()||limit);
+   const slice=document.createElement('canvas');slice.width=canvas.width;slice.height=Math.max(1,Math.round((end-start)*scale));
+   const g=slice.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,slice.width,slice.height);g.drawImage(canvas,0,-Math.round(start*scale));
+   if(!first)pdf.addPage();
+   pdf.addImage(slice.toDataURL('image/jpeg',.95),'JPEG',margin,margin,widthMm,(end-start)*widthMm/widthPx);
+   start=end;
+  }
+  pdf.save(pdfFileName(d));
+  if(d.id)audit('Document downloaded (PDF)',null,d);
+ }catch(err){
+  console.error('[Institution documents] PDF download failed:',err);
+  alert('Could not create the PDF: '+err.message);
+ }finally{frame.remove();button.disabled=false;button.textContent=label;}
+}
+function renderDocs(){const q=$('iaDocsRegisterSearch').value.toLowerCase(),list=docs.filter(d=>(docTypeFilter==='all'||(docTypeFilter==='revoked'?d.status==='revoked':d.document_type===docTypeFilter))&&[d.document_number,d.student_name,d.admission_number,d.program].join(' ').toLowerCase().includes(q));document.querySelectorAll('[data-doc-filter]').forEach(b=>{const active=b.dataset.docFilter===docTypeFilter;b.classList.toggle('ia-primary-btn',active);b.classList.toggle('ia-secondary-btn',!active);b.setAttribute('aria-pressed',String(active));});$('iaDocsRegisterRows').innerHTML=list.length?list.map(d=>'<tr><td><b>'+esc(d.document_number)+'</b></td><td>'+esc(d.student_name)+'<br>'+esc(d.admission_number)+'</td><td>'+esc(d.program)+'</td><td>'+esc(d.document_type)+'</td><td>'+new Date(d.issued_at).toLocaleDateString('en-KE')+'</td><td>'+esc(d.status)+'</td><td><button class="ia-secondary-btn" data-act="view" data-id="'+d.id+'">Preview / print</button> <button class="ia-secondary-btn" data-act="pdf" data-id="'+d.id+'">Download PDF</button> <button class="ia-secondary-btn" data-act="qr" data-id="'+d.id+'">Download QR</button> '+(d.status==='issued'?'<button class="ia-secondary-btn" data-act="revoke" data-id="'+d.id+'">Revoke</button>':'')+'</td></tr>').join(''):'<tr><td colspan="7" class="ia-empty">No issued documents.</td></tr>';setStats();}
 async function loadAudit(){const body=$('iaDocsAuditRows');if(!body||!ctx?.db||!ctx.institutionId)return;const {data,error}=await ctx.db.from('institution_academic_document_audit').select('*').eq('institution_id',ctx.institutionId).order('created_at',{ascending:false}).limit(300);if(error){body.innerHTML='<tr><td colspan="5">'+esc(error.message)+'</td></tr>';return;}body.innerHTML=(data||[]).map(r=>'<tr><td>'+esc(r.created_at||'—')+'</td><td>'+esc(r.action||'—')+'</td><td>'+esc(r.student_name||'—')+'</td><td>'+esc(r.document_number||'—')+'</td><td>'+esc(r.actor_id||'—')+'</td></tr>').join('')||'<tr><td colspan="5">No audit records.</td></tr>';}
 async function loadGraduationAudit(){const body=$('iaGradAuditRows');if(!body||!ctx?.db||!ctx.institutionId)return;const {data,error}=await ctx.db.from('institution_graduation_clearance_audit').select('*').eq('institution_id',ctx.institutionId).order('created_at',{ascending:false}).limit(300);if(error){body.innerHTML='<tr><td colspan="8">'+esc(error.message)+'</td></tr>';return;}const rows=data||[],ids=[...new Set(rows.map(r=>r.student_id).filter(Boolean))],names=new Map();if(ids.length){const q=await ctx.db.from('students').select('id,full_name').eq('institution_id',ctx.institutionId).in('id',ids);if(!q.error)(q.data||[]).forEach(r=>names.set(String(r.id),r.full_name));}body.innerHTML=rows.map(r=>'<tr><td>'+esc(r.created_at||'—')+'</td><td>'+esc(names.get(String(r.student_id))||'—')+'</td><td>'+esc(r.action||'—')+'</td><td>'+esc(r.field_name||'—')+'</td><td>'+esc(r.old_value||'—')+'</td><td>'+esc(r.new_value||'—')+'</td><td>'+esc(r.reason||'—')+'</td><td>'+esc(r.actor_id||'—')+'</td></tr>').join('')||'<tr><td colspan="8">No graduation decisions yet.</td></tr>';}
 async function loadGraduationStaffOptions(){
@@ -845,7 +917,7 @@ function bind(){if(window.__iaDocsBound)return;applyAcademicDocsLayout();window.
  say('Refreshing graduation records from the database…');
  try{await load();}
  finally{button.innerHTML=original;button.disabled=false;button.removeAttribute('aria-busy');button.dataset.refreshing='false';button.style.opacity='';button.style.cursor='';}
-});$('iaGradAssignAuthority')?.addEventListener('click',assignGraduationAuthority);$('iaGradAuditRefresh')?.addEventListener('click',loadGraduationAudit);$('iaGradForecastSearch')?.addEventListener('input',()=>{graduationRegisterPage=1;renderGraduationForecast();});$('iaGradForecastIntake')?.addEventListener('change',()=>{graduationRegisterPage=1;renderGraduationForecast();});$('iaGradForecastPrev')?.addEventListener('click',()=>{if(graduationRegisterPage>1){graduationRegisterPage--;renderGraduationForecast();}});$('iaGradForecastNext')?.addEventListener('click',()=>{graduationRegisterPage++;renderGraduationForecast();});['iaDocsProgram','iaDocsIntake','iaDocsBlock','iaDocsExam','iaDocsAcademicYear','iaDocsSearch'].forEach(id=>$(id)?.addEventListener('input',filters));$('iaDocsProgram')?.addEventListener('change',()=>{fillPeriodFilter();filters();});$('iaDocsPrev').onclick=()=>{if(page>1){page--;renderStudents();}};$('iaDocsNext').onclick=()=>{if(page*20<filtered.length){page++;renderStudents();}};$('iaDocsStudentRows').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const s=students.find(x=>x.id===b.dataset.student);if(s&&b.dataset.act==='preview-certificate'){previewGraduationCertificate(s);return;}if(s)issue(s,b.dataset.act,true,b.dataset.act==='certificate'?'all':$('iaDocsBlock').value,b.dataset.act==='certificate'?'all':($('iaDocsExam')?.value||'all'),b.dataset.act==='certificate'?'all':($('iaDocsAcademicYear')?.value||'all'));};$('iaDocsRegisterRows').onclick=e=>{const b=e.target.closest('[data-act]'),d=docs.find(x=>x.id===b?.dataset.id);if(!d)return;if(b.dataset.act==='view')preview(d);if(b.dataset.act==='revoke')revoke(d);if(b.dataset.act==='qr')downloadQR(d);};$('iaDocsRegisterSearch').oninput=renderDocs;$('iaGraduationClearanceRows')?.addEventListener('click',async e=>{const b=e.target.closest('[data-clearance-act]');if(!b)return;try{if(b.dataset.clearanceAct==='toggle')await updateClearance(b.dataset.student,b.dataset.field,b.dataset.value);if(b.dataset.clearanceAct==='recommend')await recommendGraduation(b.dataset.student);if(b.dataset.clearanceAct==='finalise')await finaliseGraduation(b.dataset.student);}catch(err){alert(err.message);}});document.querySelectorAll('[data-doc-filter]').forEach(b=>b.addEventListener('click',()=>{docTypeFilter=b.dataset.docFilter;renderDocs();}));$('iaDocsVerifyBtn').onclick=()=>verify();$('iaDocsPreviewClose').onclick=()=>$('iaDocsPreviewDialog').close();$('iaDocsPreviewPrint').onclick=printPreview;$('iaDocsBulkTranscript').onclick=bulkTranscript;$('iaDocsBulkCertificate').onclick=bulkCert;$('iaDocsSaveSettings').onclick=saveSettings;$('iaDocsExportStudents').onclick=()=>csv('institution-students.csv',[['Admission','Name','Programme','Intake','Published units','Average','Grade','GPA','Eligibility'],...filtered.map(s=>[s.admission_number,s.full_name,s.course,s.intake_year,s.units.length,s.average,s.grade,s.gpa,s.eligibilityReason])]);$('iaDocsExportDocuments').onclick=()=>csv('academic-documents.csv',[['Document','Student','Admission','Programme','Type','Status','Issued'],...docs.map(d=>[d.document_number,d.student_name,d.admission_number,d.program,d.document_type,d.status,d.issued_at])]);$('iaDocsSelectAll').onchange=e=>document.querySelectorAll('.ia-doc-check').forEach(x=>x.checked=e.target.checked);$('iaDocsQrStart').onclick=startScanner;$('iaDocsQrStop').onclick=stopScanner;$('iaDocsQrImage').onchange=e=>scanImage(e.target.files?.[0]);}
+});$('iaGradAssignAuthority')?.addEventListener('click',assignGraduationAuthority);$('iaGradAuditRefresh')?.addEventListener('click',loadGraduationAudit);$('iaGradForecastSearch')?.addEventListener('input',()=>{graduationRegisterPage=1;renderGraduationForecast();});$('iaGradForecastIntake')?.addEventListener('change',()=>{graduationRegisterPage=1;renderGraduationForecast();});$('iaGradForecastPrev')?.addEventListener('click',()=>{if(graduationRegisterPage>1){graduationRegisterPage--;renderGraduationForecast();}});$('iaGradForecastNext')?.addEventListener('click',()=>{graduationRegisterPage++;renderGraduationForecast();});['iaDocsProgram','iaDocsIntake','iaDocsBlock','iaDocsExam','iaDocsAcademicYear','iaDocsSearch'].forEach(id=>$(id)?.addEventListener('input',filters));$('iaDocsProgram')?.addEventListener('change',()=>{fillPeriodFilter();filters();});$('iaDocsPrev').onclick=()=>{if(page>1){page--;renderStudents();}};$('iaDocsNext').onclick=()=>{if(page*20<filtered.length){page++;renderStudents();}};$('iaDocsStudentRows').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const s=students.find(x=>x.id===b.dataset.student);if(s&&b.dataset.act==='preview-certificate'){previewGraduationCertificate(s);return;}if(s)issue(s,b.dataset.act,true,b.dataset.act==='certificate'?'all':$('iaDocsBlock').value,b.dataset.act==='certificate'?'all':($('iaDocsExam')?.value||'all'),b.dataset.act==='certificate'?'all':($('iaDocsAcademicYear')?.value||'all'));};$('iaDocsRegisterRows').onclick=e=>{const b=e.target.closest('[data-act]'),d=docs.find(x=>x.id===b?.dataset.id);if(!d)return;if(b.dataset.act==='view')preview(d);if(b.dataset.act==='revoke')revoke(d);if(b.dataset.act==='qr')downloadQR(d);if(b.dataset.act==='pdf')downloadPdf(b,d,()=>documentHtmlWithQr(d));};$('iaDocsRegisterSearch').oninput=renderDocs;$('iaGraduationClearanceRows')?.addEventListener('click',async e=>{const b=e.target.closest('[data-clearance-act]');if(!b)return;try{if(b.dataset.clearanceAct==='toggle')await updateClearance(b.dataset.student,b.dataset.field,b.dataset.value);if(b.dataset.clearanceAct==='recommend')await recommendGraduation(b.dataset.student);if(b.dataset.clearanceAct==='finalise')await finaliseGraduation(b.dataset.student);}catch(err){alert(err.message);}});document.querySelectorAll('[data-doc-filter]').forEach(b=>b.addEventListener('click',()=>{docTypeFilter=b.dataset.docFilter;renderDocs();}));$('iaDocsVerifyBtn').onclick=()=>verify();$('iaDocsPreviewClose').onclick=()=>$('iaDocsPreviewDialog').close();$('iaDocsPreviewPrint').onclick=printPreview;$('iaDocsPreviewDownload').onclick=e=>downloadPdf(e.currentTarget,previewDoc,()=>previewHtml);$('iaDocsBulkTranscript').onclick=bulkTranscript;$('iaDocsBulkCertificate').onclick=bulkCert;$('iaDocsSaveSettings').onclick=saveSettings;$('iaDocsExportStudents').onclick=()=>csv('institution-students.csv',[['Admission','Name','Programme','Intake','Published units','Average','Grade','GPA','Eligibility'],...filtered.map(s=>[s.admission_number,s.full_name,s.course,s.intake_year,s.units.length,s.average,s.grade,s.gpa,s.eligibilityReason])]);$('iaDocsExportDocuments').onclick=()=>csv('academic-documents.csv',[['Document','Student','Admission','Programme','Type','Status','Issued'],...docs.map(d=>[d.document_number,d.student_name,d.admission_number,d.program,d.document_type,d.status,d.issued_at])]);$('iaDocsSelectAll').onchange=e=>document.querySelectorAll('.ia-doc-check').forEach(x=>x.checked=e.target.checked);$('iaDocsQrStart').onclick=startScanner;$('iaDocsQrStop').onclick=stopScanner;$('iaDocsQrImage').onchange=e=>scanImage(e.target.files?.[0]);}
 window.addEventListener('campus:institution-context-ready',e=>{ctx={...(window.CampusInstitutionAdmin||{}),...e.detail};ctx.institutionId=ctx.institutionId||window.CURRENT_INSTITUTION_ID||document.documentElement.dataset.institutionId;bind();if($('view-transcripts-certificates')?.classList.contains('active')||$('view-graduation-management')?.classList.contains('active'))load();});
 document.addEventListener('DOMContentLoaded',()=>{bind();if(window.CampusInstitutionAdmin){ctx=window.CampusInstitutionAdmin;ctx.institutionId=ctx.institutionId||window.CURRENT_INSTITUTION_ID||document.documentElement.dataset.institutionId;if($('view-transcripts-certificates')?.classList.contains('active'))load();}});
 document.addEventListener('click',e=>{if(e.target.closest('#iaNav [data-view="transcripts-certificates"],#iaNav [data-view="graduation-management"]'))setTimeout(load,100);});

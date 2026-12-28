@@ -1,0 +1,327 @@
+/*
+ * Sign-in pages: school code screen, login form, two-factor popups, exam login,
+ * forgot password, admin sign-in. Loaded by login.html, examlogin.html,
+ * forgot-password.html, admin-login.html and superadminlogin.html
+ * (body classes lp-main, lp-exam, lp-forgot, lp-admin, lp-super).
+ *
+ * The rules sit in a cascade layer because an !important rule inside a layer
+ * wins over the older unlayered !important blocks in those pages.
+ * Look only: showing and hiding messages and popups stays with the page scripts.
+ */
+@layer login-pages{
+/* ---------- colours ---------- */
+:root{
+  --lp-p:var(--institution-primary,var(--cn-gate-primary,#0b3f8f));
+  --lp-strong:color-mix(in srgb,var(--lp-p) 90%,#04122a);
+  --lp-deep:color-mix(in srgb,var(--lp-p) 48%,#04122a);
+  --lp-ink:#0f2438;--lp-body:#48596b;--lp-soft:#5b6c7e;
+  --lp-card:#fff;--lp-field:#fff;--lp-raise:#f5f8fb;--lp-line:#d9e2ea;--lp-field-line:#aebccb;
+  --lp-page:#f1f5f9;--lp-accent:var(--lp-strong);--lp-ring:color-mix(in srgb,var(--lp-p) 24%,transparent);
+  --lp-err:#9f1d1d;--lp-err-bg:#fdf0f0;--lp-err-line:#eebcbc;
+  --lp-ok:#0b6344;--lp-ok-bg:#ebf8f2;--lp-ok-line:#b2dfca;
+  --lp-shadow:0 1px 2px rgba(10,30,50,.05),0 18px 44px rgba(10,30,50,.10)}
+:root:has(body.dark-theme),:root.lp-dark{
+  --lp-ink:#f1f6fa;--lp-body:#c2d0dc;--lp-soft:#a5b7c6;
+  --lp-card:#12212f;--lp-field:#0b1823;--lp-raise:#182b3b;--lp-line:#2a4052;--lp-field-line:#4b667b;
+  --lp-page:#0a1520;--lp-accent:color-mix(in srgb,var(--lp-p) 38%,#fff);--lp-ring:color-mix(in srgb,var(--lp-accent) 30%,transparent);
+  --lp-err:#ffc9c9;--lp-err-bg:#3a1a20;--lp-err-line:#74363f;
+  --lp-ok:#b9f0d5;--lp-ok-bg:#103127;--lp-ok-line:#275f4b;
+  --lp-shadow:0 18px 44px rgba(0,0,0,.35)}
+
+/* ---------- school code screen ---------- */
+#cnSchoolGate{display:flex!important;flex-direction:column!important;overflow:auto!important;padding:28px 20px!important;
+  background:radial-gradient(ellipse at 10% 0%,color-mix(in srgb,var(--lp-p) 70%,transparent),transparent 55%),linear-gradient(150deg,var(--lp-deep),#04122a)!important}
+#cnSchoolGate .shell{margin:auto!important;flex:none!important;width:min(100%,560px)!important}
+#cnSchoolGate:has(.portal-options.show) .shell{width:min(100%,900px)!important}
+#cnSchoolGate .brand{margin:0 0 20px!important}
+#cnSchoolGate .brand img{background:#fff!important;border-radius:14px!important;padding:5px!important;width:58px!important;height:58px!important;object-fit:contain!important}
+#cnSchoolGate .brand-name{color:#fff!important}
+#cnSchoolGate .brand small{color:#dfe9f5!important}
+#cnSchoolGate .card{background:var(--lp-card)!important;border:1px solid var(--lp-line)!important;border-radius:20px!important;padding:34px 36px 30px!important;width:100%!important;max-width:none!important;box-shadow:0 24px 70px rgba(0,8,24,.34)!important}
+#cnSchoolGate .card h1{font-size:clamp(25px,3vw,32px)!important;line-height:1.2!important;color:var(--lp-ink)!important}
+#cnSchoolGate .card h1 span{color:var(--lp-accent)!important}
+#cnSchoolGate .intro{color:var(--lp-body)!important;max-width:none!important;margin:8px 0 24px!important}
+#cnSchoolGate #cnGateForm>label{color:var(--lp-ink)!important}
+#cnSchoolGate .entry{height:58px!important;padding:0 16px!important;gap:12px!important;background:var(--lp-field)!important;border:1px solid var(--lp-field-line)!important;border-radius:12px!important;box-shadow:none!important}
+#cnSchoolGate .entry:focus-within{border-color:var(--lp-accent)!important;box-shadow:0 0 0 4px var(--lp-ring)!important}
+#cnSchoolGate .entry .building{color:var(--lp-accent)!important}
+#cnSchoolGate #cnGateCode{background:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;border-radius:0!important;padding:0!important;color:var(--lp-ink)!important;min-width:0!important;height:100%!important;font-size:18px!important}
+#cnSchoolGate #cnGateCode::placeholder{color:var(--lp-soft)!important;font-size:16px!important;letter-spacing:0!important;opacity:1!important}
+#cnSchoolGate #cnGateVerify{height:52px!important;min-height:52px!important;margin-top:14px!important;border-radius:12px!important;border:0!important;background:var(--lp-strong)!important;color:#fff!important;font-size:16px!important;box-shadow:none!important}
+#cnSchoolGate #cnGateVerify:hover{background:var(--lp-deep)!important}
+#cnSchoolGate .status{color:var(--lp-body)!important}
+#cnSchoolGate .status.error{color:var(--lp-err)!important;background:var(--lp-err-bg)!important;border:1px solid var(--lp-err-line)!important;border-radius:10px!important;padding:10px 14px!important;margin:14px 0 0!important;font-size:14px!important;line-height:1.45!important;text-align:left!important}
+#cnSchoolGate .loader{background:var(--lp-raise)!important;border-color:var(--lp-line)!important;color:var(--lp-ink)!important}
+#cnSchoolGate .loader>span:not(.spinner):not(.loader-mark){color:var(--lp-body)!important}
+#cnSchoolGate .loader>strong{color:var(--lp-ink)!important}
+#cnSchoolGate .school{background:var(--lp-raise)!important;border-color:var(--lp-line)!important}
+#cnSchoolGate .school strong{color:var(--lp-ink)!important;font-size:16px!important}
+#cnSchoolGate .school small{color:var(--lp-body)!important;font-size:13px!important}
+#cnSchoolGate #cnGateLogo .monogram{background:var(--lp-strong)!important}
+#cnSchoolGate .help-heading{margin-top:26px!important}
+#cnSchoolGate .help-heading span{color:var(--lp-ink)!important}
+#cnSchoolGate .help-heading small{color:var(--lp-soft)!important;font-size:13px!important}
+#cnSchoolGate .help-item{background:var(--lp-raise)!important;border:1px solid var(--lp-line)!important;box-shadow:none!important;border-radius:12px!important;min-height:0!important}
+#cnSchoolGate .help-item:hover{border-color:var(--lp-accent)!important}
+#cnSchoolGate .help-item strong{color:var(--lp-ink)!important;font-size:14px!important}
+#cnSchoolGate .help-item small{color:var(--lp-soft)!important;font-size:12.5px!important}
+#cnSchoolGate .help-item i,#cnSchoolGate .help-icon{color:var(--lp-accent)!important}
+#cnSchoolGate .help-icon{background:var(--lp-card)!important;border-color:var(--lp-line)!important}
+#cnSchoolGate .trust,#cnSchoolGate .powered{color:#e8eff7!important}
+/* once the school is verified, show the choices without scrolling */
+#cnSchoolGate:has(.portal-options.show) :is(.loader,.intro,#cnGateVerify,.card h1,.help-heading,.help){display:none!important}
+#cnSchoolGate:has(.portal-options.show) .portal-heading{margin-top:22px!important}
+#cnSchoolGate .portal-heading{color:var(--lp-ink)!important;font-size:22px!important}
+#cnSchoolGate .portal-subheading{color:var(--lp-body)!important;font-size:14.5px!important}
+#cnSchoolGate .portal-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
+#cnSchoolGate .portal-choice{background:var(--lp-raise)!important;border:1px solid var(--lp-line)!important;border-radius:14px!important;padding:18px!important;box-shadow:none!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;text-align:left!important}
+#cnSchoolGate .portal-choice:hover{border-color:var(--lp-accent)!important}
+#cnSchoolGate .portal-choice-icon{background:var(--lp-card)!important;border:1px solid var(--lp-line)!important;color:var(--lp-accent)!important}
+#cnSchoolGate .portal-choice h3{color:var(--lp-ink)!important;font-size:16px!important;line-height:1.3!important}
+#cnSchoolGate .portal-choice p{color:var(--lp-body)!important;font-size:13.5px!important;line-height:1.5!important;flex:1!important}
+#cnSchoolGate .portal-action{background:var(--lp-strong)!important;color:#fff!important;border:0!important;border-radius:10px!important;min-height:44px!important;font-size:14px!important;box-shadow:none!important;width:100%!important}
+#cnSchoolGate .portal-action:hover{background:var(--lp-deep)!important}
+/* help popup */
+#cnGateHelpDialog .dialog-card{background:var(--lp-card)!important;border:1px solid var(--lp-line)!important;border-radius:18px!important;padding:28px!important}
+#cnGateHelpDialog h2{color:var(--lp-ink)!important;padding-right:44px!important}
+#cnGateHelpDialog p{color:var(--lp-body)!important;font-size:14.5px!important;line-height:1.6!important}
+#cnGateHelpDialog .dialog-close{position:absolute!important;top:14px!important;right:14px!important;width:40px!important;height:40px!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:10px!important;background:var(--lp-raise)!important;border:1px solid var(--lp-line)!important;color:var(--lp-ink)!important;display:grid!important;place-items:center!important}
+#cnGateHelpDialog .dialog-actions a{background:var(--lp-strong)!important;color:#fff!important;border-radius:10px!important;min-height:44px!important}
+#cnGateHelpDialog .dialog-actions a.secondary{background:var(--lp-raise)!important;color:var(--lp-ink)!important;border:1px solid var(--lp-line)!important}
+
+/* ---------- sign-in form ---------- */
+.lp-main .left-panel{filter:none!important;background-color:var(--lp-deep)!important}
+.lp-main .left-panel::before,.lp-main .left-panel::after{filter:none!important}
+.lp-main .left-panel .feature{background:rgba(4,18,42,.42)!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:none!important}
+.lp-main .left-panel .feature svg{color:#fff!important;stroke:#fff!important}
+.lp-main .left-panel .feature h3{color:#fff!important;font-size:14.5px!important}
+.lp-main .left-panel .feature p{color:#eaf0f6!important;font-size:13px!important;line-height:1.45!important}
+.lp-main .left-panel :is(.cn-login-brand-footer,.login-trust-note) *{color:#eef3f8!important;opacity:1!important}
+.lp-main .left-panel .cn-login-brand-copy span{font-size:12.5px!important}
+.lp-main .left-panel .cn-login-photo-credit{font-size:11px!important}
+.lp-main .right-panel{background:var(--lp-page)!important}
+.lp-main .login-card{background:var(--lp-card)!important;border:1px solid var(--lp-line)!important;border-radius:20px!important;box-shadow:var(--lp-shadow)!important}
+.lp-main .top-controls :is(a,button){min-height:40px!important;background:var(--lp-raise)!important;color:var(--lp-ink)!important;border:1px solid var(--lp-line)!important;border-radius:10px!important;box-shadow:none!important;font-size:13px!important;font-weight:600!important}
+.lp-main .top-controls :is(a,button) svg{color:var(--lp-accent)!important;stroke:currentColor!important;width:16px!important;height:16px!important}
+.lp-main .top-controls :is(a,button):hover{border-color:var(--lp-accent)!important}
+.lp-main .welcome-title{color:var(--lp-ink)!important}
+.lp-main .welcome-title .gold{color:var(--lp-accent)!important;background:none!important;-webkit-text-fill-color:currentColor!important}
+.lp-main .welcome-subtitle{color:var(--lp-body)!important;font-size:14.5px!important;line-height:1.5!important;text-wrap:balance!important}
+.lp-main .mobile-header .college-name,.lp-main .mobile-header .cn-login-school-code,.lp-main .mobile-header .college-tagline,.lp-main .mobile-header .cn-powered-by{color:var(--lp-ink)!important}
+.lp-main .mobile-header :is(.cn-login-school-code,.college-tagline,.cn-powered-by){color:var(--lp-body)!important;font-size:12px!important;letter-spacing:.01em!important}
+.lp-main .last-login-info,.lp-main .attempts-info{background:var(--lp-raise)!important;border:1px solid var(--lp-line)!important;border-radius:10px!important;padding:8px 12px!important;margin:0 0 8px!important;min-height:0!important;color:var(--lp-body)!important}
+.lp-main :is(.last-login-info,.attempts-info) span{color:var(--lp-body)!important;font-size:13px!important}
+.lp-main :is(.last-login-info,.attempts-info) svg{color:var(--lp-accent)!important;width:16px!important;height:16px!important;flex:none!important}
+.lp-main :is(.error-message,.success-message){align-items:flex-start!important;gap:10px!important;padding:12px 14px!important;margin:12px 0 16px!important;border-radius:10px!important;font-size:14px!important;line-height:1.45!important;min-height:0!important;height:auto!important}
+.lp-main .error-message{background:var(--lp-err-bg)!important;border:1px solid var(--lp-err-line)!important;color:var(--lp-err)!important}
+.lp-main .success-message{background:var(--lp-ok-bg)!important;border:1px solid var(--lp-ok-line)!important;color:var(--lp-ok)!important}
+.lp-main :is(.error-message,.success-message) :is(span,svg){color:inherit!important;font-size:14px!important;font-weight:600!important}
+.lp-main :is(.error-message,.success-message) svg{width:18px!important;height:18px!important;flex:none!important;margin:1px 0 0!important}
+.lp-main .form-label{color:var(--lp-ink)!important;font-size:14px!important;font-weight:600!important;margin-bottom:7px!important}
+.lp-main .form-label svg{display:none!important}
+.lp-main .login-form small.sr-only{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+.lp-main .form-group{margin-bottom:16px!important;position:relative!important}
+.lp-main .form-input{height:50px!important;background:var(--lp-field)!important;color:var(--lp-ink)!important;border:1px solid var(--lp-field-line)!important;border-radius:12px!important;font-size:16px!important;box-shadow:none!important;caret-color:var(--lp-accent)!important}
+.lp-main .form-input:-webkit-autofill{-webkit-text-fill-color:var(--lp-ink)!important;box-shadow:inset 0 0 0 99px var(--lp-field)!important}
+.lp-main .form-input::placeholder{color:var(--lp-soft)!important;opacity:1!important}
+.lp-main .form-input:focus{border-color:var(--lp-accent)!important;box-shadow:0 0 0 4px var(--lp-ring)!important;outline:0!important}
+.lp-main .input-wrapper svg{color:var(--lp-soft)!important}
+.lp-main .password-toggle{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--lp-soft)!important}
+.lp-main .form-options{align-items:center!important}
+.lp-main .form-options :is(label,.tooltip){color:var(--lp-body)!important;font-size:14px!important}
+.lp-main .form-options input[type=checkbox]{accent-color:var(--lp-p)!important}
+.lp-main .forgot-link{color:var(--lp-accent)!important;font-size:14px!important;font-weight:600!important;padding:8px 0!important}
+.lp-main .arithmetic-fallback{background:var(--lp-raise)!important;border:1px solid var(--lp-line)!important;border-radius:12px!important}
+.lp-main .arithmetic-fallback *{color:var(--lp-ink)!important}
+.lp-main .arithmetic-fallback input{background:var(--lp-field)!important;border:1px solid var(--lp-field-line)!important;font-size:16px!important}
+.lp-main .turnstile-status{color:var(--lp-body)!important}
+.lp-main .login-button{min-height:50px!important;background:var(--lp-strong)!important;border:0!important;border-radius:12px!important;box-shadow:none!important;color:#fff!important;font-size:16px!important;font-weight:700!important}
+.lp-main .login-button *{color:#fff!important}
+.lp-main .login-button:not(:disabled):hover{background:var(--lp-deep)!important}
+.lp-main .divider{color:var(--lp-soft)!important}
+.lp-main .divider span{color:var(--lp-soft)!important;background:var(--lp-card)!important;font-size:13px!important}
+.lp-main .sso-btn{min-height:46px!important;background:var(--lp-card)!important;color:var(--lp-ink)!important;border:1px solid var(--lp-field-line)!important;border-radius:12px!important;box-shadow:none!important;font-size:14px!important}
+.lp-main .sso-btn span{color:var(--lp-ink)!important}
+.lp-main .sso-btn svg{color:var(--lp-ink)!important}
+.lp-main .sso-btn:hover{border-color:var(--lp-accent)!important;background:var(--lp-raise)!important}
+.lp-main .signup-link{color:var(--lp-accent)!important;background:transparent!important;border-color:var(--lp-field-line)!important;box-shadow:none!important}
+.lp-main .signup-link svg{color:currentColor!important}
+.lp-main .footer :is(p,a,.copyright,.footer-link){color:var(--lp-soft)!important;font-size:12.5px!important;opacity:1!important}
+.lp-main :is(a,button,input[type=checkbox]):focus-visible,#cnSchoolGate button:focus-visible,#cnGateHelpDialog :is(a,button):focus-visible{outline:3px solid var(--lp-ring)!important;outline-offset:2px!important}
+
+/* ---------- two-factor popups ---------- */
+:is(#twoFactorModal,#twoFactorSetupModal){position:fixed!important;inset:0!important;align-items:safe center!important;justify-content:center!important;overflow:auto!important;padding:20px!important;background:rgba(4,14,26,.66)!important;z-index:2147483100!important}
+:is(#twoFactorModal,#twoFactorSetupModal) .modal-content{position:relative!important;width:min(100%,430px)!important;height:auto!important;max-height:none!important;margin:0!important;padding:32px 28px 26px!important;background:var(--lp-card)!important;color:var(--lp-ink)!important;border:1px solid var(--lp-line)!important;border-radius:20px!important;box-shadow:0 30px 80px rgba(0,8,24,.4)!important;text-align:center!important;box-sizing:border-box!important}
+#twoFactorSetupModal .modal-content{width:min(100%,500px)!important;max-height:calc(100dvh - 40px)!important;overflow:auto!important;text-align:left!important}
+:is(#twoFactorModal,#twoFactorSetupModal) .modal-close{position:absolute!important;top:14px!important;right:14px!important;width:40px!important;height:40px!important;min-width:0!important;min-height:0!important;padding:0!important;display:grid!important;place-items:center!important;font-size:22px!important;line-height:1!important;background:var(--lp-raise)!important;border:1px solid var(--lp-line)!important;border-radius:10px!important;color:var(--lp-ink)!important;box-shadow:none!important}
+#twoFactorModal .modal-header{display:block!important;padding:0!important;margin:0 0 20px!important;border:0!important;background:none!important}
+#twoFactorModal .modal-icon{width:56px!important;height:56px!important;margin:0 auto 14px!important;display:grid!important;place-items:center!important;border-radius:16px!important;background:var(--lp-strong)!important}
+#twoFactorModal .modal-icon svg{width:26px!important;height:26px!important;color:#fff!important}
+#twoFactorModal .modal-title{font-size:20px!important;line-height:1.3!important;margin:0 0 6px!important;color:var(--lp-ink)!important}
+#twoFactorModal .modal-subtitle{margin:0!important;font-size:14.5px!important;color:var(--lp-body)!important}
+#twoFactorModal .modal-body{padding:0!important}
+#twoFactorModal .otp-input-group{display:flex!important;gap:8px!important;justify-content:center!important;margin:0 0 20px!important}
+:is(#twoFactorModal,#twoFactorSetupModal) .otp-digit{flex:0 1 48px!important;width:100%!important;max-width:48px!important;min-width:0!important;height:54px!important;padding:0!important;margin:0!important;box-sizing:border-box!important;text-align:center!important;font-size:22px!important;font-weight:700!important;color:var(--lp-ink)!important;background:var(--lp-field)!important;border:1px solid var(--lp-field-line)!important;border-radius:12px!important;box-shadow:none!important}
+:is(#twoFactorModal,#twoFactorSetupModal) .otp-digit:focus{border-color:var(--lp-accent)!important;box-shadow:0 0 0 4px var(--lp-ring)!important;outline:0!important}
+#twoFactorModal .otp-actions{display:grid!important;gap:10px!important}
+:is(#twoFactorModal,#twoFactorSetupModal) .btn-primary{min-height:48px!important;border:0!important;border-radius:12px!important;background:var(--lp-strong)!important;color:#fff!important;font-size:15px!important;font-weight:700!important;box-shadow:none!important}
+#twoFactorModal .btn-secondary{min-height:46px!important;border-radius:12px!important;background:transparent!important;color:var(--lp-ink)!important;border:1px solid var(--lp-field-line)!important;font-size:15px!important;box-shadow:none!important}
+/* codes come from an authenticator app, so there is nothing to resend */
+#twoFactorModal :is(.otp-help,#resendOTP){display:none!important}
+/* a wrong code shows inside the popup */
+.popup-error{margin:0 0 16px!important;padding:10px 14px!important;border-radius:10px!important;background:var(--lp-err-bg)!important;border:1px solid var(--lp-err-line)!important;color:var(--lp-err)!important;font-size:14px!important;font-weight:600!important;line-height:1.45!important;text-align:center!important}
+#twoFactorSetupModal .modal-content .popup-error{margin-top:14px!important;color:var(--lp-err)!important}
+.popup-error:empty{display:none!important}
+#twoFactorSetupModal .modal-content :is(h2,h4,p,li,strong,code,div,ul){color:var(--lp-ink)!important}
+#twoFactorSetupModal .modal-content :is(p,li){color:var(--lp-body)!important}
+#twoFactorSetupModal .modal-content>div:not(:has(#qrCodeImage)):not(:first-of-type),#twoFactorSetupModal div:has(>#secretKey){background:var(--lp-raise)!important;border-color:var(--lp-line)!important}
+#twoFactorSetupModal .modal-content>div:has(.setup-otp){background:none!important}
+#twoFactorSetupModal button[onclick^=copySecret]{background:var(--lp-strong)!important;min-height:42px!important}
+
+/* install banner: at the end of the page, never over the sign-in buttons */
+:is(.lp-main,.lp-exam,.lp-forgot) #cn-pwa-install-card{position:relative!important;inset:auto!important;z-index:1!important;width:min(420px,calc(100% - 28px))!important;margin:18px auto 22px!important;box-sizing:border-box!important;box-shadow:none!important}
+
+/* ---------- exam login ---------- */
+.lp-exam .cn-support-actions a>span:last-child{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+.lp-exam .cn-support-actions a b{color:var(--lp-ink)!important;font-size:13.5px!important}
+.lp-exam .cn-support-actions a small{color:var(--lp-body)!important;font-size:12.5px!important;overflow-wrap:anywhere!important}
+.lp-exam .cn-support-actions{display:grid!important;grid-template-columns:1fr!important;gap:8px!important}
+.lp-exam .cn-support-actions a{display:flex!important;align-items:center!important;gap:12px!important;background:var(--lp-card)!important;border:1px solid var(--lp-line)!important;border-radius:12px!important;padding:10px 14px!important;min-height:0!important;text-decoration:none!important;box-shadow:none!important}
+.lp-exam .cn-support-heading{display:flex!important;gap:12px!important;align-items:center!important}
+.lp-exam .cn-support-heading>div{display:flex!important;flex-direction:column!important;gap:2px!important}
+.lp-exam .cn-support-heading b{color:var(--lp-ink)!important}
+.lp-exam .cn-support-heading small,.lp-exam .cn-support-note{color:var(--lp-body)!important;font-size:12.5px!important;line-height:1.5!important}
+.lp-exam .cn-support-icon{display:grid!important;place-items:center!important}
+.lp-exam .login-wrap{background:var(--lp-page)!important}
+.lp-exam .card{background:var(--lp-card)!important;border-color:var(--lp-line)!important}
+.lp-exam .cn-central-support{background:var(--lp-raise)!important;border:1px solid var(--lp-line)!important;box-shadow:none!important}
+.lp-exam .login-wrap :is(#schoolName,#examLoginTitle,.field>label){color:var(--lp-ink)!important}
+.lp-exam .login-wrap :is(#schoolPortalLabel,.intro,.login-hint,.security,.foot,.foot span,.field small){color:var(--lp-body)!important;font-size:max(12.5px,1em)!important}
+.lp-exam .login-wrap .intro{font-size:14.5px!important}
+.lp-exam .login-wrap .field>label{font-size:12.5px!important}
+.lp-exam .login-wrap .school-status{color:var(--lp-body)!important;font-size:13px!important;line-height:1.5!important}
+.lp-exam .login-wrap input{background:var(--lp-field)!important;color:var(--lp-ink)!important;font-size:16px!important}
+.lp-exam .login-wrap input::placeholder{color:var(--lp-soft)!important;opacity:1!important}
+.lp-exam .login-wrap .login-topline{background:var(--lp-card)!important;color:var(--lp-body)!important;border:1px solid var(--lp-line)!important}
+.lp-exam .login-wrap .login-stepper{background:var(--lp-raise)!important}
+.lp-exam .login-wrap .login-step:not(.active) b{color:var(--lp-body)!important}
+
+/* ---------- forgot password ---------- */
+.lp-forgot .footer,.lp-forgot .footer strong{color:var(--lp-body)!important}
+.lp-forgot .story p{color:var(--lp-body)!important}
+.lp-forgot #sendButton,.lp-forgot #saveButton,.lp-forgot .modal-action{background:#0b6f66!important;color:#fff!important;font-weight:700!important;box-shadow:none!important}
+.lp-forgot .container input{font-size:16px!important;border-color:var(--lp-field-line)!important}
+:root.lp-dark .lp-forgot{background:var(--lp-page)!important;color:var(--lp-body)!important}
+:root.lp-dark .lp-forgot .topbar{background:var(--lp-card)!important;border-color:var(--lp-line)!important}
+:root.lp-dark .lp-forgot :is(h1,h2,label,.brand,.brand-copy strong,.benefit strong){color:var(--lp-ink)!important}
+:root.lp-dark .lp-forgot :is(p,.secure,.brand-copy span,.benefit,.back-link,.password-requirements){color:var(--lp-body)!important}
+:root.lp-dark .lp-forgot h1 em{color:#5fd6c6!important}
+:root.lp-dark .lp-forgot .eyebrow{background:#103430!important;border-color:#24594f!important;color:#a5ecdf!important}
+:root.lp-dark .lp-forgot :is(.container,.success-modal){background:var(--lp-card)!important;border-color:var(--lp-line)!important}
+:root.lp-dark .lp-forgot :is(.card-icon,.benefit-icon,.password-requirements,.password-toggle){background:var(--lp-raise)!important;border-color:var(--lp-line)!important;color:#8be3d5!important}
+:root.lp-dark .lp-forgot .container input{background:var(--lp-field)!important;color:var(--lp-ink)!important}
+:root.lp-dark .lp-forgot .container input::placeholder{color:var(--lp-soft)!important;opacity:1!important}
+:root.lp-dark .lp-forgot #message.error{background:var(--lp-err-bg)!important;border-color:var(--lp-err-line)!important;color:var(--lp-err)!important}
+:root.lp-dark .lp-forgot #message.success{background:var(--lp-ok-bg)!important;border-color:var(--lp-ok-line)!important;color:var(--lp-ok)!important}
+:root.lp-dark .lp-forgot #message.info{background:var(--lp-raise)!important;border-color:var(--lp-line)!important;color:var(--lp-ink)!important}
+
+@media(max-width:900px){
+  #cnSchoolGate{padding:max(20px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom))!important}
+  #cnSchoolGate .card{padding:26px 20px 22px!important}
+  #cnSchoolGate .brand{gap:12px!important;margin-bottom:16px!important}
+  .lp-main .left-panel{display:none!important}
+  .lp-exam .exam-visual-features,.lp-exam .exam-visual-footer,.lp-exam .exam-visual-showcase,.lp-exam .exam-visual-copy p,.lp-exam .exam-visual-kicker{display:none!important}
+  .lp-exam .exam-login-visual{min-height:0!important;height:auto!important;padding-block:20px!important}
+}
+@media(max-width:700px){
+  #cnSchoolGate .portal-grid{grid-template-columns:1fr!important;gap:10px!important}
+  #cnSchoolGate .portal-choice{display:grid!important;grid-template-columns:44px 1fr!important;column-gap:12px!important;padding:14px!important}
+  #cnSchoolGate .portal-choice-icon{grid-row:1/3!important;margin:0!important}
+  #cnSchoolGate .portal-choice h3{margin:0!important}
+  #cnSchoolGate .portal-choice p{margin:4px 0 12px!important}
+  #cnSchoolGate .portal-action{grid-column:1/-1!important}
+  #cnSchoolGate .help{gap:8px!important}
+}
+@media(max-width:380px){
+  #cnSchoolGate .brand-name{font-size:25px!important;white-space:nowrap!important}
+  #cnSchoolGate .brand small{font-size:9px!important;letter-spacing:.12em!important}
+  :is(#twoFactorModal,#twoFactorSetupModal) .modal-content{padding:28px 18px 20px!important}
+  #twoFactorModal .otp-input-group{gap:6px!important}
+}
+
+/* ---------- finishing touches ---------- */
+#cnSchoolGate :is(.intro,h1),.lp-forgot .story h1{text-wrap:balance!important}
+#cnSchoolGate .status:empty{display:none!important}
+#cnSchoolGate .portal-options{margin-top:0!important}
+.lp-main .login-form{margin-top:16px!important}
+/* the counter only matters once an attempt has failed */
+.lp-main .attempts-info:has(#attemptsProgress[style*="width: 100%"]){display:none!important}
+/* dark mode: buttons need an edge against the dark card */
+:root:has(body.dark-theme) :is(#cnGateVerify,.portal-action,.login-button,#twoFactorModal .btn-primary,#twoFactorSetupModal .btn-primary,.dialog-actions a:not(.secondary)){border:1px solid color-mix(in srgb,var(--lp-p) 62%,#fff)!important}
+
+/* ---------- exam login, continued ---------- */
+:root:has(body.lp-exam){--lp-p:var(--institution-primary,#0b5560)}
+.lp-exam .login-wrap :is(.security,.foot,.foot span,.login-hint,.field small,#schoolPortalLabel){font-size:12.5px!important}
+.lp-exam .login-wrap .login-step.active{background:var(--lp-strong)!important}
+.lp-exam .login-wrap .login-step.active :is(b,span){font-weight:700!important}
+.lp-exam .login-wrap .login-step.active b{color:#fff!important}
+.lp-exam .login-wrap .login-step>span{color:var(--lp-ink)!important;background:var(--lp-card)!important}
+.lp-exam .login-wrap .login-step b{font-size:12.5px!important}
+.lp-exam .login-wrap .login-eyebrow{color:var(--lp-accent)!important}
+.lp-exam .login-wrap .login-options a{color:var(--lp-accent)!important;font-size:13px!important;font-weight:600!important;padding:8px 0!important}
+.lp-exam :is(#loadSchoolBtn,#submitBtn){background:var(--lp-strong)!important;color:#fff!important;border:0!important;border-radius:12px!important;box-shadow:none!important;min-height:50px!important;font-size:15px!important}
+.lp-exam :is(#loadSchoolBtn,#submitBtn):hover{background:var(--lp-deep)!important}
+.lp-exam #submitBtn :is(span,b){color:#fff!important;font-size:15px!important}
+.lp-exam .login-wrap .field-icon{background:var(--lp-raise)!important;color:var(--lp-accent)!important;border-color:var(--lp-field-line)!important}
+.lp-exam .login-wrap .toggle{background:var(--lp-raise)!important;color:var(--lp-accent)!important;border-color:var(--lp-field-line)!important;font-size:13px!important}
+.lp-exam .login-wrap .verified-account-banner{background:var(--lp-ok-bg)!important;border:1px solid var(--lp-ok-line)!important}
+.lp-exam .login-wrap .verified-account-banner :is(b,small){color:var(--lp-ok)!important;font-size:13px!important}
+.lp-exam .login-wrap .school-code{background:var(--lp-raise)!important;color:var(--lp-ink)!important;border:1px solid var(--lp-line)!important}
+.lp-exam #message{font-size:14px!important;line-height:1.45!important;border-radius:10px!important}
+.lp-exam #message.error{background:var(--lp-err-bg)!important;border:1px solid var(--lp-err-line)!important;color:var(--lp-err)!important}
+.lp-exam #message.success{background:var(--lp-ok-bg)!important;border:1px solid var(--lp-ok-line)!important;color:var(--lp-ok)!important}
+.lp-exam #message.info,.lp-exam #cnsebDevicePendingNotice{background:var(--lp-raise)!important;border:1px solid var(--lp-line)!important;color:var(--lp-ink)!important}
+:root.lp-dark .lp-exam #schoolStatus[style*="165, 43, 43"]{color:var(--lp-err)!important}
+:root.lp-dark .lp-exam #schoolStatus[style*="20, 116, 95"]{color:var(--lp-ok)!important}
+:root.lp-dark .lp-exam .login-wrap :is(input,.school-lookup,.credential-input-wrap){border-color:var(--lp-field-line)!important}
+:root.lp-dark .lp-exam :is(#loadSchoolBtn,#submitBtn){border:1px solid color-mix(in srgb,var(--lp-p) 62%,#fff)!important}
+.lp-exam .cn-support-actions a{justify-content:flex-start!important;text-align:left!important}
+.lp-exam .cn-support-method-icon{flex:none!important;width:36px!important;height:36px!important;display:grid!important;place-items:center!important;border-radius:10px!important;background:var(--lp-raise)!important;color:var(--lp-accent)!important}
+.lp-exam .cn-support-icon{background:var(--lp-card)!important;color:var(--lp-accent)!important}
+
+/* ---------- administrator sign-in ---------- */
+.lp-admin .login-container{border-radius:20px!important}
+.lp-admin .logo span,.lp-admin .form-options a{color:#0a7350!important}
+.lp-admin .logo small{color:#52647a!important;font-size:12.5px!important}
+.lp-admin .btn-login{background:#0a7350!important;color:#fff!important;box-shadow:none!important;border-radius:12px!important;min-height:48px!important}
+.lp-admin .btn-login:hover{background:#085a3f!important}
+.lp-admin .form-group input{font-size:16px!important;border-color:#aebccb!important}
+.lp-super #superAdminLoginButton{background:#0a4a78!important;color:#fff!important;box-shadow:none!important}
+.lp-super #superAdminLoginButton:hover{background:#07365a!important}
+.lp-super .heading p,.lp-super .foot{color:#52647a!important;font-size:13.5px!important}
+.lp-super .wrap input:not([type=checkbox]){font-size:16px!important}
+.lp-super .hero .feature small,.lp-super .hero .hero-foot span{color:#eef4f9!important;font-size:12.5px!important}
+.lp-exam{background:var(--lp-page)!important}
+.lp-exam .login-wrap .login-step>span{flex:none!important}
+@media(max-width:600px){
+  .lp-exam .login-wrap .login-step b{font-size:12px!important;white-space:nowrap!important}
+  .lp-exam .login-wrap .login-step{gap:6px!important;padding-inline:8px!important}
+  .lp-exam .login-wrap .login-stepper{display:flex!important;gap:4px!important}
+  .lp-exam .login-wrap .login-stepper .login-step{flex:1 1 0!important;width:auto!important;min-width:0!important;justify-content:center!important}
+  .lp-exam .login-wrap .login-step-connector{display:none!important}
+  .lp-exam .login-wrap input::placeholder{font-size:14px!important}
+  .lp-main .sso-btn{padding-inline:6px!important;gap:6px!important}
+  .lp-main .sso-btn span{font-size:13px!important}
+}
+.lp-exam #schoolCodeField.is-verified{background:var(--lp-ok-bg)!important;border-color:var(--lp-ok-line)!important}
+/* the "Institution verified" banner below already says this */
+.lp-exam #schoolCodeField.is-verified .school-status{display:none!important}
+.lp-exam .login-wrap .login-options{align-items:center!important;gap:12px!important}
+.lp-exam .login-wrap .login-options a{white-space:nowrap!important}
+:root:has(.lp-exam){background:var(--lp-page)!important}
+.lp-main .signup-link{font-size:14px!important}
+.lp-main .left-panel :is(.motto,.cn-powered-by,.cn-login-school-code){color:#fff!important;opacity:1!important;font-size:12.5px!important}
+.lp-main .left-panel .login-trust-note{background:rgba(4,18,42,.42)!important}
+.lp-admin .form-options{flex-wrap:nowrap!important;white-space:nowrap!important}
+.lp-super .hero .hero-foot span{white-space:normal!important}
+}
