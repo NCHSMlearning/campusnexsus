@@ -19,6 +19,7 @@ import { AccountsScreen, StaffHomeScreen } from './src/screens/StaffScreens';
 import { AnnouncementsScreen, AttendanceScreen, ProfileScreen, SupportScreen, TeachingScreen } from './src/screens/MoreScreens';
 import ResultsScreen from './src/screens/ResultsScreen';
 import TimetableScreen from './src/screens/TimetableScreen';
+import ClinicalPortfolioScreen from './src/screens/ClinicalPortfolioScreen';
 import { Icon, IconName } from './src/ui/kit';
 import { ThemeProvider, useTheme } from './src/ui/theme';
 
@@ -104,6 +105,7 @@ function SignedIn() {
         <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
         <Stack.Screen name="Fees" component={FeesScreen} options={{ title: 'Fees and payments' }} />
         <Stack.Screen name="Attendance" component={AttendanceScreen} />
+        <Stack.Screen name="ClinicalPortfolio" component={ClinicalPortfolioScreen} options={{ title: 'Clinical portfolio' }} />
         <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
         <Stack.Screen name="Support" component={SupportScreen} options={{ title: 'Help and support' }} />
         <Stack.Screen name="Messages" component={MessagesScreen} />
