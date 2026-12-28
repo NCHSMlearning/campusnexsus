@@ -1337,6 +1337,9 @@ class DashboardModule {
             });
             
             if (error) throw error;
+            // The RPC reports internal failures as a successful response with
+            // all-zero metrics. Use the fallback instead of showing those zeros.
+            if (data?.error) throw new Error('Dashboard RPC failed: ' + data.error);
 
             // Expose the authoritative RPC payload for the dashboard HTML bridge.
             window.nchsmDashboardRPCData = data || null;
@@ -1491,11 +1494,6 @@ class DashboardModule {
             // ✅ FIX: Force NurseIQ display
             await this.fixNurseIQDisplay();
             
-            // Update announcement
-            if (this.elements.announcementText) {
-                this.elements.announcementText.textContent = data?.announcement || 'No new announcements at this time.';
-            }
-            
             // Update last updated time
             if (this.elements.dashboardLastUpdated) {
                 const now = this.getKenyaNow();
@@ -1509,7 +1507,10 @@ class DashboardModule {
             }            console.log('✅ Dashboard core data loaded from DATABASE');
 
             // Independent dashboard cards load concurrently after the main RPC.
+            // Announcements use loadAnnouncement() because the RPC value ignores
+            // publication status, schedule and cohort targeting.
             await Promise.all([
+                this.loadAnnouncement(),
                 this.updateExamsMetric(),
                 this.loadLeaderboardData('all'),
                 this.loadQuickNextClass(),
@@ -1575,6 +1576,8 @@ class DashboardModule {
             this.updateExamsMetric(),
             this.loadXPMetrics(),
             this.loadAnnouncement(),
+            this.loadLeaderboardData('all'),
+            this.loadQuickNextClass(),
             this.loadReviewsSnapshot(),
             this.loadNewsletterSnapshot(),
             this.loadDashboardCourses(),
@@ -1592,15 +1595,17 @@ class DashboardModule {
     async loadAttendanceMetrics() {
         if (!this.userId || !this.sb) return;
         
+        // Check-ins are linked by user_id; student_id may hold the admission number.
+        const ownRecord = `user_id.eq.${this.userId},student_id.eq.${this.userId}`;
         try {
             const [totalResult, verifiedResult] = await Promise.all([
                 this.sb.from('geo_attendance_logs')
                     .select('id', { count: 'exact', head: true })
-                    .eq('student_id', this.userId)
+                    .or(ownRecord)
                     .eq('institution_id', this.userProfile?.institution_id),
                 this.sb.from('geo_attendance_logs')
                     .select('id', { count: 'exact', head: true })
-                    .eq('student_id', this.userId)
+                    .or(ownRecord)
                     .eq('institution_id', this.userProfile?.institution_id)
                     .eq('is_verified', true)
             ]);
@@ -1939,7 +1944,7 @@ class DashboardModule {
             const kenyaNow = this.getKenyaNow();
             const userBlock = this.userProfile.block || this.userProfile.current_block || 'Introductory';
             
-            const { data: exams, error } = await this.sb
+            const { data: examRows, error } = await this.sb
                 .from('exams')
                 .select('*')
                 .eq('institution_id', this.userProfile.institution_id)
@@ -1958,7 +1963,10 @@ class DashboardModule {
                 return;
             }
             
-            if (!exams || exams.length === 0) {
+            const exams = (examRows || []).filter(exam =>
+                String(exam.status || '').trim().toLowerCase() !== 'draft');
+
+            if (exams.length === 0) {
                 upcomingText = 'No exams scheduled';
                 if (this.elements.upcomingExam) {
                     this.elements.upcomingExam.innerText = upcomingText;
