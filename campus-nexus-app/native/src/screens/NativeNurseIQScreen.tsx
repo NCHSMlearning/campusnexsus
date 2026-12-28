@@ -6,6 +6,7 @@ import type { NativeInstitution, NativeProfile } from './NativeLoginScreen';
 
 type Track = 'fqe' | 'skills' | 'clinical';
 type Unit = { id: number; unit_code?: string; unit_name?: string; description?: string; program?: string; block?: string; term?: string; year?: number | string };
+type Objective = { id: string; rotation_name?: string; objective_code?: string; objective_text?: string; nck_form?: string; nck_area?: string; block?: string; intake_year?: string };
 type Question = {
   id: string; question_text?: string; option_a?: string; option_b?: string; option_c?: string; option_d?: string;
   correct_answer?: string; explanation?: string; difficulty?: string; category?: string; assessment_type?: string;
@@ -26,6 +27,7 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
   const [track, setTrack] = useState<Track>('fqe');
   const [units, setUnits] = useState<Unit[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [objectives, setObjectives] = useState<Objective[]>([]);
   const [selectedUnit, setSelectedUnit] = useState<number | null>(null);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -41,10 +43,14 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
   const currentUnit = units.find(u => Number(u.id) === selectedUnit);
   const trackQuestions = useMemo(() => {
     const tagged = questions.filter(q => currentTrack.terms.some(term => getTrackText(q).includes(term)));
-    // FQE is the broad revision bank. Skills and clinical tracks only show questions
-    // explicitly mapped to those categories; no unrelated questions are silently relabelled.
-    return track === 'fqe' ? (tagged.length ? tagged : questions) : tagged;
+    if (track === 'fqe') return questions;
+    if (track === 'clinical') {
+      const clinicalUnits = questions.filter(q => /medical|midwifery|pediatric|paediatric|immuni[sz]ation|community health|mental health|psychiatr/i.test(String(q.unit?.unit_name || q.unit_name || '')));
+      return [...new Map([...tagged, ...clinicalUnits].map(q => [q.id,q])).values()];
+    }
+    return tagged;
   }, [questions, currentTrack, track]);
+  const trackObjectives = useMemo(() => track === 'fqe' ? [] : objectives, [objectives, track]);
   const unitQuestions = useMemo(() => trackQuestions.filter(q => Number(q.unit_catalog_id ?? q.unit?.id) === selectedUnit), [trackQuestions, selectedUnit]);
   const question = unitQuestions[index];
 
@@ -62,20 +68,9 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
         .select('id,unit_code,unit_name,description,program,block,term,year')
         .eq('institution_id', profile.institution_id).ilike('program', program).ilike('status', 'active');
       if (unitError) throw unitError;
-      const periodKey = normalizePeriod(period);
-      const eligible = ((unitRows || []) as Unit[]).filter(unit => {
-        const unitPeriod = [unit.block,unit.term].map(normalizePeriod).filter(Boolean);
-        const samePeriod = !periodKey || unitPeriod.includes(periodKey);
-        const unitYear = unit.year == null || unit.year === '' ? null : Number(unit.year);
-        if (studentYear && unitYear !== null && Number.isFinite(unitYear)) {
-          if (unitYear > studentYear) return false;
-          if (unitYear < studentYear) return true;
-          return samePeriod;
-        }
-        return !periodKey || samePeriod;
-      });
+      // Revision is cumulative: students can revisit all published units in their programme, not only the current block.\n      const eligible = (unitRows || []) as Unit[];
       const allowed = new Set(eligible.map(u => Number(u.id)));
-      if (!allowed.size) { setUnits([]); setQuestions([]); setSelectedUnit(null); return; }
+      if (!allowed.size) { setUnits([]); setQuestions([]); setObjectives([]); setSelectedUnit(null); return; }
       const { data: rows, error: questionError } = await supabase.from('medical_assessments')
         .select('*,unit:units_catalog!medical_assessments_unit_catalog_id_fkey(id,unit_code,unit_name,description,program,block,term,year)')
         .eq('institution_id', profile.institution_id).eq('is_active', true).eq('is_published', true).eq('status', 'approved')
@@ -84,11 +79,17 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
       const safeQuestions = ((rows || []) as Question[]).filter(q => allowed.has(Number(q.unit_catalog_id ?? q.unit?.id)));
       setUnits(eligible.filter(u => safeQuestions.some(q => Number(q.unit_catalog_id ?? q.unit?.id) === Number(u.id))));
       setQuestions(safeQuestions);
+      const { data: objectiveRows, error: objectiveError } = await supabase.from('clinical_rotation_objectives')
+        .select('id,rotation_name,objective_code,objective_text,nck_form,nck_area,block,intake_year')
+        .eq('institution_id', profile.institution_id).ilike('program', program)
+        .eq('is_active', true).eq('status', 'published').order('display_order', { ascending: true });
+      if (objectiveError) throw objectiveError;
+      setObjectives((objectiveRows || []) as Objective[]);
       setSelectedUnit(null); setIndex(0); setSelected(null); setChecked(false); setFinished(false); setCorrectCount(0); setAnsweredCount(0);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The Nurse IQ question bank could not be loaded.');
     } finally { setLoading(false); }
-  }, [profile.institution_id, profile.program, profile.current_block, profile.block, profile.current_semester, profile.semester, profile.current_term, profile.term, profile.year_of_study, profile.year]);
+  }, [profile.institution_id, profile.program]);
 
   useEffect(() => { void loadBank(); }, [loadBank]);
 
@@ -130,8 +131,9 @@ export default function NativeNurseIQScreen({ user, profile, institution }: Prop
       <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>{selectedUnit === null ? 'Choose a revision unit' : currentUnit?.unit_name || 'Practice questions'}</Text><Pressable onPress={() => { setSelectedUnit(null); setFinished(false); }}><Text style={styles.backLink}>{selectedUnit === null ? 'Refresh' : 'All units'}</Text></Pressable></View>
       {loading ? <View style={styles.loading}><ActivityIndicator color="#6946C8"/><Text style={styles.muted}>Loading approved revision questions…</Text></View> : null}
       {!!error && <View style={styles.errorCard}><Text style={styles.errorText}>{error}</Text><Pressable onPress={() => {setError('');void loadBank();}}><Text style={styles.retry}>Try again</Text></Pressable></View>}
-      {!loading && !error && selectedUnit === null && units.length === 0 ? <View style={styles.empty}><Text style={styles.emptyTitle}>No revision units available yet</Text><Text style={styles.muted}>There are no approved, published Nurse IQ questions mapped to your active programme and academic period for this revision track.</Text></View> : null}
+      {!loading && !error && selectedUnit === null && units.length === 0 && trackObjectives.length === 0 ? <View style={styles.empty}><Text style={styles.emptyTitle}>No revision units available yet</Text><Text style={styles.muted}>There are no approved, published Nurse IQ questions mapped to your active programme and academic period for this revision track.</Text></View> : null}
       {!loading && !error && selectedUnit === null && units.length > 0 ? <View style={styles.unitList}>{units.filter(u => trackQuestions.some(q => Number(q.unit_catalog_id ?? q.unit?.id)===Number(u.id))).map(unit => {const count=trackQuestions.filter(q=>Number(q.unit_catalog_id ?? q.unit?.id)===Number(unit.id)).length;return <Pressable key={unit.id} onPress={() => startUnit(Number(unit.id))} style={styles.unitCard}><View style={styles.unitIcon}><Text style={styles.unitIconText}>▤</Text></View><View style={styles.unitBody}><Text style={styles.unitCode}>{unit.unit_code || 'NURSING UNIT'}</Text><Text style={styles.unitName}>{unit.unit_name || 'Untitled unit'}</Text><Text style={styles.unitMeta}>{count} approved questions · {unit.block || unit.term || 'Programme revision'}</Text></View><Text style={styles.arrow}>›</Text></Pressable>;})}</View> : null}
+      {!loading && !error && selectedUnit === null && trackObjectives.length > 0 ? <View style={styles.objectiveSection}><Text style={styles.objectiveHeading}>{track === 'skills' ? 'Clinical skills objectives' : 'Clinical practice objectives'}</Text><Text style={styles.objectiveIntro}>Institution-published objectives for your programme. Use these to guide your practical and clinical revision.</Text>{trackObjectives.map(item => <View key={item.id} style={styles.objectiveCard}><Text style={styles.objectiveCode}>{item.objective_code || item.nck_area || item.nck_form || 'CLINICAL OBJECTIVE'}</Text><Text style={styles.objectiveTitle}>{item.rotation_name || 'Clinical practice'}</Text><Text style={styles.objectiveText}>{item.objective_text}</Text><Text style={styles.objectiveMeta}>{item.block || 'Programme-wide'}{item.nck_area ? ' · '+item.nck_area : ''}</Text></View>)}</View> : null}
       {selectedUnit !== null && !loading && !error && !finished && question ? <View style={styles.questionCard}><View style={styles.questionMeta}><Text style={styles.questionCount}>QUESTION {index+1} OF {unitQuestions.length}</Text><Text style={styles.difficulty}>{String(question.difficulty || 'STANDARD').toUpperCase()}</Text></View><View style={styles.progressTrack}><View style={[styles.progressFill,{width:((index+1)/unitQuestions.length*100)+'%'}]}/></View><Text style={styles.questionText}>{question.question_text || 'Question text unavailable.'}</Text>{getOptions(question).map((option,i)=>{const correct=checked&&option===question.correct_answer;const wrong=checked&&selected===i&&!correct;return <Pressable key={i} disabled={checked} onPress={() => setSelected(i)} style={[styles.option,selected===i&&!checked&&styles.optionSelected,correct&&styles.optionCorrect,wrong&&styles.optionWrong]}><Text style={[styles.optionLetter,correct&&styles.optionLetterCorrect]}>{String.fromCharCode(65+i)}</Text><Text style={styles.optionText}>{option}</Text>{correct?<Text style={styles.resultIcon}>✓</Text>:null}</Pressable>;})}{checked?<View style={styles.explanation}><Text style={styles.explanationTitle}>{getOptions(question)[selected ?? -1]===String(question.correct_answer||'')?'Correct answer':'Review the correct answer'}</Text><Text style={styles.explanationText}>{question.explanation || 'No explanation has been provided for this question yet.'}</Text></View>:null}<Pressable disabled={selected===null||saving} onPress={checked?nextQuestion:checkAnswer} style={[styles.primaryButton,(selected===null&&!checked||saving)&&styles.disabled]}>{saving?<ActivityIndicator color="#fff"/>:<Text style={styles.primaryText}>{checked?(index+1===unitQuestions.length?'Finish revision':'Next question'):'Check answer'}</Text>}</Pressable></View> : null}
       {selectedUnit !== null && !loading && !error && finished ? <View style={styles.resultCard}><Text style={styles.resultEmoji}>✦</Text><Text style={styles.resultTitle}>Revision completed</Text><Text style={styles.resultScore}>{correctCount} / {unitQuestions.length}</Text><Text style={styles.resultCopy}>Your attempt has been saved to your Nurse IQ progress.</Text><Pressable style={styles.primaryButton} onPress={() => startUnit(Number(selectedUnit))}><Text style={styles.primaryText}>Practise again</Text></Pressable></View> : null}
       <Text style={styles.disclaimer}>Practice content is drawn from institution-approved and published question banks. Always follow your institution's clinical skills and assessment guidance.</Text>
@@ -145,7 +147,7 @@ const styles=StyleSheet.create({
  trackGrid:{gap:9},trackCard:{backgroundColor:'#fff',borderWidth:1.5,borderRadius:16,padding:13,flexDirection:'row',alignItems:'center',gap:11},trackActive:{backgroundColor:'#FBFAFF'},trackIcon:{width:39,height:39,borderRadius:13,alignItems:'center',justifyContent:'center'},trackIconText:{fontSize:21,fontWeight:'900'},trackTitle:{fontSize:13,fontWeight:'900',color:'#1D2942'},trackSubtitle:{fontSize:10,color:'#718096',marginTop:3,flex:1},activeLabel:{fontSize:8,fontWeight:'900',letterSpacing:.7},
  sectionHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:24,marginBottom:11},sectionTitle:{fontSize:16,fontWeight:'900',color:'#1D2942',flex:1},backLink:{fontSize:11,fontWeight:'800',color:'#6B4BC3',padding:7},
  loading:{padding:25,alignItems:'center',gap:9},muted:{fontSize:11,lineHeight:17,color:'#738096'},errorCard:{padding:15,backgroundColor:'#FFF1F1',borderRadius:14},errorText:{fontSize:12,color:'#9F3434'},retry:{fontSize:12,fontWeight:'900',color:'#8E2D2D',marginTop:10},empty:{padding:20,borderRadius:16,backgroundColor:'#fff',gap:7},emptyTitle:{fontSize:14,fontWeight:'900',color:'#26324A'},
- unitList:{gap:9},unitCard:{backgroundColor:'#fff',borderRadius:15,padding:13,flexDirection:'row',alignItems:'center',gap:12,borderWidth:1,borderColor:'#E8ECF2'},unitIcon:{width:42,height:42,borderRadius:13,backgroundColor:'#F0ECFC',alignItems:'center',justifyContent:'center'},unitIconText:{fontSize:20,color:'#6946C8'},unitBody:{flex:1},unitCode:{fontSize:9,fontWeight:'900',letterSpacing:1,color:'#775BC6'},unitName:{fontSize:13,fontWeight:'800',color:'#24304A',marginTop:3},unitMeta:{fontSize:10,color:'#8390A3',marginTop:4},arrow:{fontSize:24,color:'#8994A7'},
+ objectiveSection:{marginTop:16,gap:9},objectiveHeading:{fontSize:14,fontWeight:'900',color:'#25324A'},objectiveIntro:{fontSize:10,lineHeight:16,color:'#7B8799',marginBottom:3},objectiveCard:{backgroundColor:'#fff',padding:14,borderRadius:14,borderWidth:1,borderColor:'#E6EAF1'},objectiveCode:{fontSize:8,fontWeight:'900',letterSpacing:1,color:'#0D8A78'},objectiveTitle:{fontSize:12,fontWeight:'900',color:'#26334A',marginTop:6},objectiveText:{fontSize:11,lineHeight:17,color:'#58657A',marginTop:6},objectiveMeta:{fontSize:9,color:'#8A95A5',marginTop:7},unitList:{gap:9},unitCard:{backgroundColor:'#fff',borderRadius:15,padding:13,flexDirection:'row',alignItems:'center',gap:12,borderWidth:1,borderColor:'#E8ECF2'},unitIcon:{width:42,height:42,borderRadius:13,backgroundColor:'#F0ECFC',alignItems:'center',justifyContent:'center'},unitIconText:{fontSize:20,color:'#6946C8'},unitBody:{flex:1},unitCode:{fontSize:9,fontWeight:'900',letterSpacing:1,color:'#775BC6'},unitName:{fontSize:13,fontWeight:'800',color:'#24304A',marginTop:3},unitMeta:{fontSize:10,color:'#8390A3',marginTop:4},arrow:{fontSize:24,color:'#8994A7'},
  questionCard:{backgroundColor:'#fff',padding:17,borderRadius:18,borderWidth:1,borderColor:'#E6EAF1'},questionMeta:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},questionCount:{fontSize:9,fontWeight:'900',letterSpacing:1,color:'#6B4BC3'},difficulty:{fontSize:9,fontWeight:'900',color:'#8B6D26',backgroundColor:'#FFF5D9',paddingHorizontal:9,paddingVertical:5,borderRadius:9},progressTrack:{height:5,backgroundColor:'#EDF0F5',borderRadius:5,marginTop:13,marginBottom:19},progressFill:{height:5,backgroundColor:'#7456C8',borderRadius:5},questionText:{fontSize:16,fontWeight:'800',lineHeight:24,color:'#1E2A43',marginBottom:17},option:{flexDirection:'row',alignItems:'center',gap:11,padding:12,borderRadius:12,borderWidth:1,borderColor:'#E5E9F0',marginBottom:9,backgroundColor:'#fff'},optionSelected:{borderColor:'#785ACB',backgroundColor:'#F6F2FF'},optionCorrect:{borderColor:'#159B72',backgroundColor:'#EDFBF5'},optionWrong:{borderColor:'#D35D68',backgroundColor:'#FFF2F3'},optionLetter:{width:27,height:27,borderRadius:9,backgroundColor:'#EEF1F6',textAlign:'center',textAlignVertical:'center',overflow:'hidden',fontSize:11,fontWeight:'900',color:'#536078',paddingTop:6},optionLetterCorrect:{backgroundColor:'#D3F4E5',color:'#087B55'},optionText:{flex:1,fontSize:12,lineHeight:18,color:'#344057'},resultIcon:{fontSize:17,fontWeight:'900',color:'#087B55'},explanation:{backgroundColor:'#F1F8F6',borderRadius:12,padding:13,marginTop:6,marginBottom:12},explanationTitle:{fontSize:11,fontWeight:'900',color:'#14785C'},explanationText:{fontSize:11,lineHeight:17,color:'#435E56',marginTop:5},primaryButton:{height:49,borderRadius:13,backgroundColor:'#6946C8',alignItems:'center',justifyContent:'center',marginTop:12},primaryText:{fontSize:13,fontWeight:'900',color:'#fff'},disabled:{opacity:.45},
  resultCard:{backgroundColor:'#fff',padding:22,borderRadius:18,alignItems:'center'},resultEmoji:{fontSize:28,color:'#7456C8'},resultTitle:{fontSize:18,fontWeight:'900',color:'#24304A',marginTop:7},resultScore:{fontSize:35,fontWeight:'900',color:'#6946C8',marginTop:8},resultCopy:{fontSize:11,color:'#728096',marginTop:6,textAlign:'center'},disclaimer:{fontSize:9,lineHeight:15,color:'#98A1B0',marginTop:22,textAlign:'center'}
 });
