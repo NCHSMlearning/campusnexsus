@@ -94,8 +94,7 @@ export default function NativeWorkspaceScreen({user,profile,institution,initialT
   if(initialTab==='nurseiq'&&normalizeRole(current.role)!=='student'){setTab('home');setNotice('Nurse IQ revision is available through student accounts.');}
   if(normalizeRole(current.role)==='student'){
    const {data:studentData,error:studentError}=await supabase.rpc('get_student_dashboard',{p_user_id:user.id});
-   if(studentError)throw new Error('Your student overview is temporarily unavailable.');
-   setDashboard(studentData||{});
+   setDashboard(studentError?{}:(studentData||{}));
   }else setDashboard(null);
  },[user.id,profile.role,institution.institution_id,institution.school_code,initialTab]);
 
@@ -121,7 +120,7 @@ export default function NativeWorkspaceScreen({user,profile,institution,initialT
    <View><Text style={styles.brand}>CAMPUS <Text style={styles.brandAccent}>NEXUS</Text></Text><Text style={styles.caption}>YOUR CAMPUS, CONNECTED</Text></View>
    <View style={styles.tenantPill}><View style={styles.onlineDot}/><Text style={styles.tenantText}>{institution.school_code}</Text></View>
   </View>
-  {tab==='lms'&&isStudent?<NativeLearningScreen user={user} profile={verifiedProfile} institution={institution}/>:tab==='exams'&&isStudent?<NativeExamScreen user={user} profile={verifiedProfile} institution={institution}/>:tab==='nurseiq'&&isStudent?<NativeNurseIQScreen user={user} profile={verifiedProfile} institution={institution}/>:tab==='profile'?<ScrollView contentContainerStyle={styles.body}>
+  {busy?<View style={styles.loading}><ActivityIndicator color="#65D5E8"/><Text style={styles.muted}>Verifying your secure account and academic access…</Text></View>:error?<View style={styles.errorCard}><Text style={styles.errorTitle}>Workspace verification</Text><Text style={styles.errorText}>{error}</Text><Pressable onPress={refresh} style={styles.retry}><Text style={styles.retryText}>Retry verification</Text></Pressable></View>:tab==='lms'&&isStudent?<NativeLearningScreen user={user} profile={verifiedProfile} institution={institution}/>:tab==='exams'&&isStudent?<NativeExamScreen user={user} profile={verifiedProfile} institution={institution}/>:tab==='nurseiq'&&isStudent?<NativeNurseIQScreen user={user} profile={verifiedProfile} institution={institution}/>:tab==='profile'?<ScrollView contentContainerStyle={styles.body}>
    <Text style={styles.pageTitle}>Your account</Text><View style={styles.profileCard}><View style={styles.avatar}><Text style={styles.avatarText}>{firstName.slice(0,1).toUpperCase()}</Text></View><Text style={styles.profileName}>{name}</Text><Text style={styles.profileRole}>{roleLabel}</Text><View style={styles.profileDivider}/><Text style={styles.detailLabel}>INSTITUTION</Text><Text style={styles.detailValue}>{institution.institution_name||'Campus Nexus'}</Text><Text style={styles.detailLabel}>INSTITUTION CODE</Text><Text style={styles.detailValue}>{institution.school_code}</Text><Text style={styles.detailLabel}>ACCOUNT EMAIL</Text><Text style={styles.detailValue}>{user.email||verifiedProfile.email||'—'}</Text></View><Pressable onPress={onSignOut} style={styles.signOut}><Text style={styles.signOutText}>Sign out securely</Text></Pressable>
   </ScrollView>:<ScrollView contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#6946C8"/>}>
    <View style={styles.hero}><Text style={styles.heroEyebrow}>{roleLabel}</Text><Text style={styles.heroTitle}>Good day, {firstName}</Text><Text style={styles.heroSub}>{institution.institution_name||'Campus Nexus'} · Institution {institution.school_code}</Text></View>
