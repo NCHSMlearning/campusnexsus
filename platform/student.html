@@ -2168,7 +2168,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 #sidebar .sidebar-nav-premium a.active .nav-icon-wrapper{color:var(--cn-institution-primary,var(--institution-primary,#2454d8))!important;background:color-mix(in srgb,var(--cn-institution-primary,var(--institution-primary,#2454d8)) 12%,white)!important}
 </style>
 <link href="/css/student-portal-theme-contrast.css?v=20261218-all-sections-audit-v13" rel="stylesheet"/>
-<link href="/css/student-portal-mobile-layout.css?v=20261228-units-layout-v7" rel="stylesheet"/><style id="cn-dashboard-finance-next-class-fix">
+<link href="/css/student-portal-mobile-layout.css?v=20261228-units-layout-v8" rel="stylesheet"/><style id="cn-dashboard-finance-next-class-fix">
 /* Keep the Finance amount fully readable at every dashboard width. */
 #dashboard .nchsm-metrics{
   display:grid!important;
@@ -19922,6 +19922,62 @@ html body #dashboard .quick-actions-card .nchsm-action-grid>.action-teal{backgro
   }
   html body #dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row>i{
     justify-self:end!important;align-self:center!important;font-size:15px!important;
+  }
+}
+</style>
+
+
+<style id="cn-dashboard-units-four-column-final-v1">
+/* Loaded after the legacy inline dashboard styles so all four row children
+   keep their own grid cell and unit names are never clipped. */
+html body #dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row{
+  display:grid!important;
+  grid-template-columns:48px max-content minmax(0,1fr) 18px!important;
+  grid-auto-flow:row!important;
+  align-items:center!important;
+  column-gap:12px!important;
+  width:100%!important;min-width:0!important;
+  min-height:76px!important;height:auto!important;max-height:none!important;
+  padding:10px 14px!important;box-sizing:border-box!important;
+  overflow:visible!important;
+}
+html body #dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row>.course-subject-icon{
+  grid-column:1!important;grid-row:1!important;
+  width:46px!important;height:46px!important;min-width:46px!important;
+  max-width:46px!important;justify-self:center!important;
+}
+html body #dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row>.course-code{
+  grid-column:2!important;grid-row:1!important;
+  justify-self:start!important;width:max-content!important;
+  max-width:100%!important;white-space:nowrap!important;
+}
+html body #dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row>strong{
+  grid-column:3!important;grid-row:1!important;
+  display:block!important;width:100%!important;min-width:0!important;
+  max-width:100%!important;white-space:normal!important;
+  overflow:visible!important;overflow-wrap:anywhere!important;
+  word-break:normal!important;text-overflow:clip!important;
+  line-height:1.3!important;
+}
+html body #dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row>.course-row-arrow{
+  grid-column:4!important;grid-row:1!important;
+  justify-self:end!important;align-self:center!important;
+  position:static!important;transform:none!important;
+}
+@media(max-width:640px){
+  html body #dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row{
+    grid-template-columns:40px max-content minmax(0,1fr) 14px!important;
+    column-gap:8px!important;min-height:68px!important;padding:9px 10px!important;
+  }
+  html body #dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row>.course-subject-icon{
+    width:38px!important;height:38px!important;min-width:38px!important;
+    max-width:38px!important;font-size:19px!important;
+  }
+  html body #dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row>.course-code{
+    font-size:10.5px!important;padding:7px 8px!important;
+  }
+  html body #dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row>strong{
+    font-size:14px!important;line-height:1.28!important;
   }
 }
 </style>
