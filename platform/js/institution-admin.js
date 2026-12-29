@@ -60,7 +60,7 @@ async function verifyAccess(){
  if(state.isHod&&!state.department)throw new Error("Your HOD account has no department assignment. Ask the Institutional Administrator to assign your department before submitting timetables.");
  if(state.profile.institution_id&&state.profile.institution_id!==state.institutionId)throw new Error("Your profile and institution membership do not match. Contact platform support.");
  bootStage("Loading your institution code…");
- const i=await withTimeout(state.db.from("institutions").select("id,name,school_code,short_code,institution_type,logo_url,primary_color,secondary_color,brand_colors,status,admin_email,contact_email,contact_phone,website_url").eq("id",state.institutionId).single(),"Institution details lookup");
+ const i=await withTimeout(state.db.from("institutions").select("id,name,school_code,short_code,institution_type,logo_url,primary_color,secondary_color,brand_colors,status,admin_email,contact_email,contact_phone,website_url,postal_address,physical_address").eq("id",state.institutionId).single(),"Institution details lookup");
  if(i.error)throw i.error;state.institution=i.data;
  // Apply tenant identity to the boot card as soon as institution details arrive.
  // Do not wait for module-entitlement lookup to finish before showing the institution logo.
