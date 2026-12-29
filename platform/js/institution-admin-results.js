@@ -363,7 +363,7 @@
     const body=$("iaReadyToPublishRows");if(!body)return;
     const grouped=new Map();
     rows.forEach(r=>{const key=studentPublishKey(r);if(key){if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(r);}});
-    if(!grouped.size){empty("iaReadyToPublishRows",10,"No approved student results match these filters.");return;}
+    if(!grouped.size){const stats=$("iaPMGroupSummary");if(stats)stats.textContent="0 students · 0 marks";empty("iaReadyToPublishRows",10,"No approved student results match these filters.");return;}
     body.replaceChildren();
     const ordered=[...grouped.entries()].sort((a,b)=>String(a[1][0].student_name||a[0]).localeCompare(String(b[1][0].student_name||b[0])));
     const visible=ordered.filter(([key,items])=>{
