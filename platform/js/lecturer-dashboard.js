@@ -321,13 +321,13 @@ const LecturerDashboard = {
 
             if (window.CURRENT_PROGRAM) {
                 this.currentProgram = canonicalProgram(window.CURRENT_PROGRAM);
-                this.isTVET = this.currentProgram.toUpperCase() !== 'KRCHN';
+                this.isTVET = !/^(KRCHN|DCHN|NURSING)$/i.test(this.currentProgram);
             } else if (profile.program) {
                 this.currentProgram = canonicalProgram(profile.program);
-                this.isTVET = this.currentProgram.toUpperCase() !== 'KRCHN';
+                this.isTVET = !/^(KRCHN|DCHN|NURSING)$/i.test(this.currentProgram);
             } else if (this.currentProgram && this.currentProgram.toUpperCase() !== 'NURSING') {
                 this.currentProgram = canonicalProgram(this.currentProgram);
-                this.isTVET = this.currentProgram.toUpperCase() !== 'KRCHN';
+                this.isTVET = !/^(KRCHN|DCHN|NURSING)$/i.test(this.currentProgram);
             } else {
                 const department = normalize(profile.department).toLowerCase();
                 const stored = canonicalProgram(localStorage.getItem('lecturerProgram'));
@@ -336,7 +336,7 @@ const LecturerDashboard = {
                     this.isTVET = false;
                 } else if (stored && stored.toUpperCase() !== 'NURSING') {
                     this.currentProgram = stored;
-                    this.isTVET = this.currentProgram.toUpperCase() !== 'KRCHN';
+                    this.isTVET = !/^(KRCHN|DCHN|NURSING)$/i.test(this.currentProgram);
                 } else if (department.includes('tvet')) {
                     this.currentProgram = stored || 'TVET';
                     this.isTVET = true;
@@ -975,7 +975,7 @@ const LecturerDashboard = {
             // Assignment is optional. Keep it null until the institution allocates units.
             this.currentProgram = String(window.CURRENT_PROGRAM || profile.program || staff.program || this.currentProgram || 'KRCHN').trim();
             if (this.currentProgram) {
-                this.isTVET = this.currentProgram.toUpperCase() !== 'KRCHN';
+                this.isTVET = !/^(KRCHN|DCHN|NURSING)$/i.test(this.currentProgram);
             } else if (String(staff.department || '').toLowerCase().includes('nursing')) {
                 this.currentProgram = 'KRCHN';
                 this.isTVET = false;
