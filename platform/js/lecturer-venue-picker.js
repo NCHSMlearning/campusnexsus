@@ -23,11 +23,14 @@ window.LecturerVenuePicker = (function () {
         const id = input.id;
         const field = () => document.getElementById(id) || input;
         pickers[id]?.destroy();
+        // A rebuilt form carries a dead copy of the old box.
+        document.querySelectorAll(`[data-vp-for="${id}"]`).forEach(old => old.remove());
 
         let point = current && current.lat && current.lng ? { lat: Number(current.lat), lng: Number(current.lng) } : null;
         let touched = false, map = null, marker = null, circle = null, autoName = '';
 
         const box = document.createElement('div');
+        box.dataset.vpFor = id;
         box.style.cssText = 'margin:8px 0 15px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;font-size:14.5px;';
         const control = 'padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:14.5px;max-width:100%;';
         box.innerHTML = `

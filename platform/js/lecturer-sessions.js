@@ -1624,6 +1624,8 @@ const LecturerSessions = {
                 e.preventDefault();
                 this.handleAddSession(e);
             });
+            // The copy has no working picker; give the new fields one.
+            this.setupAddPicker(true);
         }
 
         const blockSelect = document.getElementById('sessionBlockTerm');
