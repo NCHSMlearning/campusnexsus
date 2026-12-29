@@ -14,15 +14,16 @@ Deno.serve(async(req)=>{
   const {data:{user},error:userErr}=await userClient.auth.getUser();
   if(userErr||!user)return out({success:false,error:"Authentication required"},401);
   const body=await req.json(); const reportId=String(body.report_id||""); const event=String(body.event||"");
-  if(!/^[0-9a-f-]{36}$/i.test(reportId)||!["pending","approved"].includes(event))return out({success:false,error:"Invalid notification request"},400);
+  if(!/^[0-9a-f-]{36}$/i.test(reportId)||!["pending","approved","rejected"].includes(event))return out({success:false,error:"Invalid notification request"},400);
   const db=createClient(URL,SERVICE,{auth:{persistSession:false}});
   const {data:report,error:re}=await db.from("session_reports").select("*").eq("id",reportId).single();
   if(re||!report)return out({success:false,error:"Session report not found"},404);
   const {data:actor}=await db.from("consolidated_user_profiles_table").select("role,institution_id").eq("user_id",user.id).maybeSingle();
   if(!actor||actor.institution_id!==report.institution_id)return out({success:false,error:"Institution access denied"},403);
-  if(event==="approved"&&!["institution_admin","institutional_admin","admin","super_admin","superadmin"].includes(String(actor.role||"").toLowerCase()))return out({success:false,error:"Admin role required"},403);
+  if(event!=="pending"&&!["institution_admin","institutional_admin","admin","super_admin","superadmin"].includes(String(actor.role||"").toLowerCase()))return out({success:false,error:"Admin role required"},403);
   if(event==="pending"&&report.approval_status!=="pending")return out({success:false,error:"Report is no longer pending"},409);
   if(event==="approved"&&report.approval_status!=="approved")return out({success:false,error:"Report is not approved"},409);
+  if(event==="rejected"&&report.approval_status!=="rejected")return out({success:false,error:"Report is not rejected"},409);
   const {data:student}=await db.from("consolidated_user_profiles_table").select("user_id,email,full_name,program,student_id,institution_id").eq("student_id",report.student_id).eq("institution_id",report.institution_id).eq("role","student").maybeSingle();
   if(!student?.email)return out({success:false,error:"Student email unavailable"},404);
   if(event==="pending"&&student.user_id!==user.id)return out({success:false,error:"You may only receive a receipt for your own session report"},403);
@@ -34,8 +35,8 @@ Deno.serve(async(req)=>{
    rows=`<tr><td style="padding:10px;color:#596273;border-bottom:1px solid #e8e2eb">Fee added this period</td><td style="padding:10px;color:#241b32;font-weight:bold;border-bottom:1px solid #e8e2eb">KES ${Number(charge?.amount||0).toLocaleString("en-KE")}</td></tr><tr><td style="padding:10px;color:#596273;border-bottom:1px solid #e8e2eb">Total fees charged</td><td style="padding:10px;color:#241b32;border-bottom:1px solid #e8e2eb">KES ${Number(account?.total_due||0).toLocaleString("en-KE")}</td></tr><tr><td style="padding:10px;color:#596273;border-bottom:1px solid #e8e2eb">Total payments received</td><td style="padding:10px;color:#241b32;border-bottom:1px solid #e8e2eb">KES ${Number(account?.total_paid||0).toLocaleString("en-KE")}</td></tr><tr><td style="padding:10px;color:#596273;border-bottom:1px solid #e8e2eb">Outstanding balance</td><td style="padding:10px;color:#241b32;font-weight:bold;border-bottom:1px solid #e8e2eb">KES ${Number(account?.balance??account?.outstanding??0).toLocaleString("en-KE")}</td></tr>`;
   }
   const name=esc(student.full_name||report.student_name||"Student"), school=esc(inst?.name||"Your institution"), period=esc(report.session), year=esc(report.academic_year);
-  const approved=event==="approved";
-  const subject=approved?`Enrollment approved — ${school}`:`Session report received — ${school}`;
+  const approved=event==="approved", rejected=event==="rejected";
+  const subject=approved?`Enrollment approved — ${school}`:rejected?`Session report not approved — ${school}`:`Session report received — ${school}`;
   const html=`
   <div style="margin:0;padding:24px 12px;background-color:#f4f3f8;font-family:Arial,Helvetica,sans-serif;color:#241b32">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:620px;margin:0 auto;border-collapse:collapse;background-color:#ffffff;border:1px solid #e5dce8">
@@ -43,17 +44,17 @@ Deno.serve(async(req)=>{
         <div style="font-size:22px;font-weight:800;color:#35105f">Campus Nexus</div><div style="margin-top:10px;color:#514957;font-size:14px">${school}</div>
       </td></tr>
       <tr><td bgcolor="#ffffff" style="padding:28px;background-color:#ffffff;color:#241b32">
-        <div style="color:#8b126b;font-size:12px;font-weight:bold;letter-spacing:1px">${approved?"ENROLLMENT APPROVAL":"APPLICATION RECEIVED"}</div>
-        <h1 style="margin:12px 0 18px;color:#35105f;font-size:27px;line-height:1.25">${approved?"Your enrollment is approved":"Your session report has been received"}</h1>
+        <div style="color:#8b126b;font-size:12px;font-weight:bold;letter-spacing:1px">${approved?"ENROLLMENT APPROVAL":rejected?"ACTION NEEDED":"APPLICATION RECEIVED"}</div>
+        <h1 style="margin:12px 0 18px;color:#35105f;font-size:27px;line-height:1.25">${approved?"Your enrollment is approved":rejected?"Your session report was not approved":"Your session report has been received"}</h1>
         <p style="margin:0 0 14px;color:#241b32;font-size:15px;line-height:1.7">Hello ${name},</p>
-        <p style="margin:0 0 22px;color:#3f4652;font-size:14px;line-height:1.7">${approved?"Your session reporting request has been approved. Your academic profile and finance account have been updated.":"We have received your session reporting request. It is awaiting review. Your academic profile and semester fees will only change after approval."}</p>
+        <p style="margin:0 0 22px;color:#3f4652;font-size:14px;line-height:1.7">${approved?"Your session reporting request has been approved. Your academic profile and finance account have been updated.":rejected?"Your session report was reviewed and not approved, so your academic details and fees have not changed. Please submit a new report for the correct academic period: choose your next period if you are progressing, or Repeating if you are repeating your current one. If you are not sure, contact your institution's office.":"We have received your session reporting request. It is awaiting review. Your academic profile and semester fees will only change after approval."}</p>
         <table role="presentation" width="100%" cellpadding="10" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background-color:#faf7fb;color:#241b32;font-size:14px">
           <tr><td style="width:48%;color:#596273;border-bottom:1px solid #e8e2eb">Academic year</td><td style="color:#241b32;font-weight:bold;border-bottom:1px solid #e8e2eb">${year}</td></tr>
           <tr><td style="color:#596273;border-bottom:1px solid #e8e2eb">Year / semester / term</td><td style="color:#241b32;font-weight:bold;border-bottom:1px solid #e8e2eb">${period}</td></tr>
-          <tr><td style="color:#596273;border-bottom:1px solid #e8e2eb">Status</td><td style="color:${approved?"#17643a":"#8b5b12"};font-weight:bold;border-bottom:1px solid #e8e2eb">${approved?"APPROVED":"PENDING REVIEW"}</td></tr>
+          <tr><td style="color:#596273;border-bottom:1px solid #e8e2eb">Status</td><td style="color:${approved?"#17643a":rejected?"#b91c1c":"#8b5b12"};font-weight:bold;border-bottom:1px solid #e8e2eb">${approved?"APPROVED":rejected?"NOT APPROVED":"PENDING REVIEW"}</td></tr>
           ${rows}
         </table>
-        <p style="margin:24px 0 18px;color:#3f4652;font-size:14px;line-height:1.7">Sign in to your Campus Nexus student portal to view your current academic details, finance balance and available units for registration.</p>
+        <p style="margin:24px 0 18px;color:#3f4652;font-size:14px;line-height:1.7">${rejected?"Sign in to your Campus Nexus student portal to submit a new session report.":"Sign in to your Campus Nexus student portal to view your current academic details, finance balance and available units for registration."}</p>
         <a href="https://campusnexus.co.ke/" style="display:inline-block;background-color:#a41478;color:#ffffff;text-decoration:none;padding:13px 20px;border-radius:8px;font-weight:bold">Open Student Portal</a>
       </td></tr>
       <tr><td bgcolor="#35105f" style="background-color:#35105f;padding:18px 28px;color:#ffffff;font-size:12px;line-height:1.6">${school}<br>Automated notification from Campus Nexus.</td></tr>

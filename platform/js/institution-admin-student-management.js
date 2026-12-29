@@ -205,7 +205,7 @@
     const client=db();
     if(!client?.functions?.invoke)return {sent:false,reason:"Campus Nexus notification service is unavailable."};
     const result=await client.functions.invoke("session-report-notification",{
-      body:{report_id:report.id,event:decision==="approved"?"approved":"pending"}
+      body:{report_id:report.id,event:decision}
     });
     if(result.error)return {sent:false,reason:result.error.message||"Notification service request failed."};
     if(!result.data?.success)return {sent:false,reason:result.data?.error||"Email provider did not accept the notification."};
