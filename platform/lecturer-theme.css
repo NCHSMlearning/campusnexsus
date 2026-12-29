@@ -307,7 +307,7 @@ html body #sidebar#sidebar .side-brand > div { position: static !important; flex
 html body #sidebar#sidebar .side-brand p { opacity: 1 !important; color: var(--lt-muted) !important; }
 
 /* Dark theme: the light hover tint would hide the pale text. */
-html[data-cn-dashboard-theme="dark"] body #sidebar#sidebar #mainNav a:hover, html[data-cn-dashboard-theme="dark"] body #sidebar#sidebar #mainNav .open > a { background: #2b3d5c !important; color: #fff !important; }
-html[data-cn-dashboard-theme="dark"] body #sidebar#sidebar #mainNav a:hover *, html[data-cn-dashboard-theme="dark"] body #sidebar#sidebar #mainNav .open > a * { color: #fff !important; }
+html[data-cn-dashboard-theme="dark"] body #sidebar#sidebar #mainNav a:hover:not(#_):not(#_), html[data-cn-dashboard-theme="dark"] body #sidebar#sidebar #mainNav .open > a:not(#_):not(#_) { background: #2b3d5c !important; color: #fff !important; }
+html[data-cn-dashboard-theme="dark"] body #sidebar#sidebar #mainNav a:hover:not(#_):not(#_) *, html[data-cn-dashboard-theme="dark"] body #sidebar#sidebar #mainNav .open > a:not(#_):not(#_) * { color: #fff !important; }
 html[data-cn-dashboard-theme="dark"] body .nchsm-search-result:is(:hover, :focus) { background: #2b3d5c; }
 html[data-cn-dashboard-theme="dark"] body #dashboard-content :is(.nrd-card > header button, .nchsm-view-btn, .nrd-panel-action, .lec-exam-secondary, .li-unit-heading button, .nrd-actions button):hover { background: #2b3d5c; }

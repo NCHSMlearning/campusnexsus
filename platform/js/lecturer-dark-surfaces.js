@@ -3,7 +3,7 @@
 // screen and marked. The styles apply only while the dark theme is on.
 (function () {
     const root = document.documentElement;
-    const SKIP = 'script,style,svg,svg *,img,video,canvas,iframe,option,.leaflet-container,.leaflet-container *,#cnDuTheme,#sidebar,#sidebar *,[data-keep-light],[data-keep-light] *';
+    const SKIP = 'script,style,svg,svg *,img,video,canvas,iframe,option,.leaflet-container,.leaflet-container *,#cnDuTheme,[data-keep-light],[data-keep-light] *';
     const PANEL = 'rgb(17, 28, 46)';
 
     const style = document.createElement('style');
