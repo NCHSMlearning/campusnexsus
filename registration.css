@@ -2094,3 +2094,6 @@ body {
   .register-container { padding: 18px 12px; border-radius: 15px; }
   .register-container h2 { font-size: 1.4rem; }
 }
+
+/* The hidden attribute must win over .form-group and button display rules. */
+.register-container [hidden]{display:none!important}

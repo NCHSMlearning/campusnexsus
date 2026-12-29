@@ -19,20 +19,20 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
     <!-- External CSS -->
-    <link rel="stylesheet" href="registration.css?v=20261129-registration-ux-v12">
+    <link rel="stylesheet" href="registration.css?v=20261229-form-fixes-v1">
 <link rel="stylesheet" href="/css/campus-nexus-buttons.css?v=20261204-global-buttons-v1">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261229-nohas-v1">
 <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3"></script>
 <link rel="stylesheet" href="/css/campus-nexus-light-mode-system.css?v=20261218-light-system-v1">
 <link rel="stylesheet" href="/css/login-pages.css?v=20261229-v3"><script>try{if(localStorage.getItem('nchsm_theme')==='dark')document.documentElement.classList.add('lp-dark')}catch(e){}</script></head>
-<body class="lp-reg"><script src="/js/login-theme.js?v=20261228-v1" defer></script>
+<body class="lp-reg" data-form="admissions"><script src="/js/login-theme.js?v=20261228-v1" defer></script>
 
 <div class="register-container">
     <header class="logo-area institution-masthead" id="campus-nexus-registration-brand" aria-live="polite">
         <div class="institution-brand-loading">Verifying your institution…</div>
     </header>
 
-    <h2 class="registration-heading">Apply for Admission</h2>
+    <h2 class="registration-heading">Start Your Admission Application</h2>
     <p class="registration-intro">Complete the admission application below. Select your programme and intake, provide your details and upload the required documents. The institution will review your application.</p>
 
     <!-- Progress Indicator -->
@@ -55,25 +55,29 @@
         </div>
     </div>
 
-    <form id="register-form" enctype="multipart/form-data">
+    <section id="school-code-gate" hidden style="max-width:560px;margin:24px auto;">
+        <h2>Enter your school code</h2>
+        <p>Enter the school code or registration link code provided by your institution.</p>
+        <input type="text" id="school-code-input" maxlength="64" autocomplete="off" aria-label="School or registration code" placeholder="Enter your institution school code">
+        <button type="button" class="btn-success" id="school-code-submit">Continue</button>
+        <p id="school-code-message" role="status" style="min-height:20px;color:#b91c1c;"></p>
+    </section>
+
+    <form id="register-form" enctype="multipart/form-data" novalidate>
         <!-- ============================================ -->
         <!-- STEP 1: PERSONAL INFORMATION -->
         <!-- ============================================ -->
         <div class="form-section" data-section="1">
-            <div class="form-group">
-                <label><i data-feather="user"></i> Application Type</label>
-                <select id="role" name="role" required>
-                    <option value="student" selected>Student</option>
-                </select>
-            </div>
+            <div class="admissions-smart-intro"><strong>Step 1 · Your details</strong><p>Enter your legal names and active contact details. These will be used for admission communication and your student profile.</p></div>
+            <input type="hidden" id="role" name="role" value="student">
 
             <div class="form-group">
-                <label><i data-feather="user"></i> Full Name</label>
+                <label for="full_name"><i data-feather="user"></i> Full Name</label>
                 <input type="text" id="full_name" name="full_name" autocomplete="name" placeholder="Enter your full name" required>
             </div>
 
             <div class="form-group">
-                <label><i data-feather="mail"></i> Email Address <span style="color: red;">*</span></label>
+                <label for="email"><i data-feather="mail"></i> Email Address <span style="color: red;">*</span></label>
                 <input type="email" id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Enter your email address" required>
                 <div id="email-status" class="help-text" role="status" aria-live="polite" style="font-weight: 600; margin-top: 4px; min-height: 20px;"></div>
                 <div class="help-text">We will check if this email is already registered</div>
@@ -81,29 +85,29 @@
 
             <div class="two-columns">
                 <div class="form-group">
-                    <label><i data-feather="phone"></i> Phone Number</label>
+                    <label for="phone"><i data-feather="phone"></i> Phone Number</label>
                     <input type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel" placeholder="07XXXXXXXX" required>
                 </div>
                 <div class="form-group">
-                    <label><i data-feather="phone-call"></i> Alternative Phone</label>
+                    <label for="alt_phone"><i data-feather="phone-call"></i> Alternative Phone</label>
                     <input type="tel" id="alt_phone" name="alt_phone" placeholder="Alternative contact number">
                 </div>
             </div>
 
             <div class="two-columns">
                 <div class="form-group">
-                    <label><i data-feather="credit-card"></i> National ID / Passport No.</label>
+                    <label for="national_id"><i data-feather="credit-card"></i> National ID / Passport No.</label>
                     <input type="text" id="national_id" name="national_id" placeholder="e.g., 12345678">
                 </div>
                 <div class="form-group">
-                    <label><i data-feather="calendar"></i> Date of Birth <span style="color: red;">*</span></label>
+                    <label for="dob"><i data-feather="calendar"></i> Date of Birth <span style="color: red;">*</span></label>
                     <input type="date" id="dob" name="dob" required>
                 </div>
             </div>
 
             <div class="two-columns">
                 <div class="form-group">
-                    <label><i data-feather="users"></i> Gender</label>
+                    <label for="gender"><i data-feather="users"></i> Gender</label>
                     <select id="gender" name="gender" required>
                         <option value="">-- Select Gender --</option>
                         <option value="M">Male</option>
@@ -111,7 +115,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label><i data-feather="map-pin"></i> Physical Address</label>
+                    <label for="address"><i data-feather="map-pin"></i> Physical Address</label>
                     <input type="text" id="address" name="address" placeholder="Your residential address">
                 </div>
             </div>
@@ -156,12 +160,13 @@
         <!-- STEP 2: ACADEMIC INFORMATION -->
         <!-- ============================================ -->
         <div class="form-section" data-section="2" style="display: none;">
+            <div class="admissions-smart-intro"><strong>Step 2 · Programme and intake</strong><p>Programme choices are loaded from your selected institution. Your admission number is assigned when you submit.</p></div>
 
             <!-- STUDENT FIELDS -->
             <div id="student-fields" class="role-fields" style="display: block;">
                 <!-- PROGRAM SELECTION -->
                 <div class="form-group">
-                    <label><i data-feather="book"></i> Program <span style="color: red;">*</span></label>
+                    <label for="program_type"><i data-feather="book"></i> Program <span style="color: red;">*</span></label>
                     <select id="program_type" name="program_type" required disabled><option value="">Verify your institution to load programmes</option></select>
                     <div class="program-description" id="programDescription">
                         Select a program above to see details
@@ -170,91 +175,31 @@
                 
 
                 <div id="intake-container">
-                    <!-- Nursing Intake -->
-                    <div id="krchn-intake" class="intake-section">
+                    <div class="two-columns">
                         <div class="form-group">
-                            <label><i data-feather="calendar"></i> Academic / Intake Year</label>
-                            <select id="krchn_intake_year" name="krchn_intake_year">
-                                <option value="">-- Select Intake Year --</option>
-                                <option value="2024">2024</option>
-                                <option value="2025">2025</option>
-                                <option value="2026">2026</option>
-                                <option value="2027">2027</option>
-                                <option value="2028">2028</option>
-                            </select>
-                            <div class="help-text">Select the academic or intake year for your institution.</div>
-                            <div class="form-group" id="registration-intake-month-field" style="margin-top:12px;">
-                                <label for="registration_intake_month"><i data-feather="calendar"></i> Intake Month <span style="color:#dc2626">*</span></label>
-                                <select id="registration_intake_month" name="intake_month" required>
-                                    <option value="">-- Select Intake Month --</option>
-                                    <option value="01">January</option><option value="02">February</option>
-                                    <option value="03">March</option><option value="04">April</option>
-                                    <option value="05">May</option><option value="06">June</option>
-                                    <option value="07">July</option><option value="08">August</option>
-                                    <option value="09">September</option><option value="10">October</option>
-                                    <option value="11">November</option><option value="12">December</option>
-                                </select>
-                                <div class="help-text">Choose the month the student is joining the programme.</div>
-                            </div>
-                            <div class="form-group" id="nyanchwa-semester-field" style="display:block;margin-top:12px;">
-                                <label for="nyanchwa_semester"><i data-feather="calendar"></i> Semester <span style="color:#dc2626">*</span></label>
-                                <select id="nyanchwa_semester" name="semester">
-                                    <option value="">-- Select Semester --</option>
-                                    <option value="1">Semester 1</option>
-                                    <option value="2">Semester 2</option>
-                                </select>
-                                <div class="help-text">Nyanchwa DCHN and KRCHN programmes follow a semester academic calendar.</div>
-                                <div class="intake-preview">Selected: <strong id="nyanchwaSemesterDisplay">Choose a semester</strong></div>
-                            </div>
-                            <div class="intake-preview">📅 Selected intake: <strong id="krchnDisplay">Select your programme and intake</strong></div>
+                            <label for="intake_year"><i data-feather="calendar"></i> Intake Year <span style="color:#dc2626">*</span></label>
+                            <select id="intake_year" name="intake_year"></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="intake_month"><i data-feather="calendar"></i> Intake Month <span style="color:#dc2626">*</span></label>
+                            <select id="intake_month" name="intake_month"><option value="">-- Select Intake Month --</option><option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option><option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option><option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
                         </div>
                     </div>
-
-                    <div id="tvet-intake" class="intake-section hidden">
-                        <div class="form-group">
-                            <label><i data-feather="calendar"></i> Intake</label>
-                            <div class="tvet-intake-row">
-                                <select id="tvet_intake_month" name="tvet_intake_month">
-                                    <option value="01">January (01)</option>
-                                    <option value="02">February (02)</option>
-                                    <option value="03" selected>March (03)</option>
-                                    <option value="04">April (04)</option>
-                                    <option value="05">May (05)</option>
-                                    <option value="06">June (06)</option>
-                                    <option value="07">July (07)</option>
-                                    <option value="08">August (08)</option>
-                                    <option value="09">September (09)</option>
-                                    <option value="10">October (10)</option>
-                                    <option value="11">November (11)</option>
-                                    <option value="12">December (12)</option>
-                                </select>
-                                                          
-                                <select id="tvet_intake_year" name="tvet_intake_year">
-                                    <option value="2021">2021</option>
-                                    <option value="2022">2022</option>
-                                    <option value="2023">2023</option>
-                                    <option value="2024">2024</option>
-                                    <option value="2025">2025</option>
-                                    <option value="2026" selected>2026</option>
-                                    <option value="2027">2027</option>
-                                    <option value="2028">2028</option>
-                                    <option value="2029">2029</option>
-                                    <option value="2030">2030</option>
-                                </select>
-                            </div>
-                            <div class="help-text">TVET intake: Select month (01-12) and year</div>
-                            <div class="intake-preview">📅 Will display as: <strong id="tvetDisplay">March 2026 Intake</strong></div>
-                        </div>
+                    <div class="form-group" id="academic-period-field" hidden>
+                        <label for="academic_period"><i data-feather="layers"></i> <span id="academicPeriodLabel">Academic period</span> <span style="color:#dc2626">*</span></label>
+                        <select id="academic_period" name="semester"></select>
+                        <div class="help-text" id="academicPeriodHelp"></div>
                     </div>
+                    <div class="intake-preview">📅 Selected intake: <strong id="intakeDisplay">Choose your intake month and year</strong></div>
                 </div>
 
                 <div class="two-columns">
                     <div class="form-group">
-                        <label><i data-feather="heart"></i> Parent/Guardian Name</label>
+                        <label for="guardian_name"><i data-feather="heart"></i> Parent/Guardian Name</label>
                         <input type="text" id="guardian_name" name="guardian_name" placeholder="Parent or guardian full name">
                     </div>
                     <div class="form-group">
-                        <label><i data-feather="phone"></i> Guardian Phone</label>
+                        <label for="guardian_phone"><i data-feather="phone"></i> Guardian Phone</label>
                         <input type="tel" id="guardian_phone" name="guardian_phone" placeholder="e.g., 07XXXXXXXX">
                     </div>
                 </div>
@@ -274,237 +219,16 @@
                     <div class="help-text">Do not calculate this from semester or block. Your institution determines the correct year of study.</div>
                 </div>
 
-                <!-- Student Type Selection -->
-                <div class="form-group">
-                    <label><i data-feather="users"></i> Student Type <span style="color:red;">*</span></label>
-                    <div class="student-type-selector" id="studentTypeSelector">
-                        <div class="student-type-card" data-type="continuing" onclick="selectStudentType('continuing')">
-                            <input type="radio" name="student_type" value="continuing" id="student_type_continuing">
-                            <span class="type-icon">🔄</span>
-                            <div class="type-name">Continuing Student</div>
-                            <div class="type-desc">Already has a student ID/Reg number</div>
-                            <span class="check-mark">✓</span>
-                        </div>
-                        <div class="student-type-card selected" data-type="new" onclick="selectStudentType('new')">
-                            <input type="radio" name="student_type" value="new" id="student_type_new" checked>
-                            <span class="type-icon">✨</span>
-                            <div class="type-name">New Student</div>
-                            <div class="type-desc">New admission - Generate registration number</div>
-                            <span class="check-mark">✓</span>
-                        </div>
-                    </div>
-                    <!-- HIDDEN INPUT FOR VALIDATION -->
-                    <input type="hidden" id="student_type_hidden" name="student_type" value="new">
-                    <div id="studentTypeError" style="color: #DC2626; font-size: 0.75rem; margin-top: 6px; display: none;">
-                        ⚠️ Please select whether you are a Continuing or New student.
-                    </div>
-                </div>
+                <input type="hidden" id="student_type_hidden" value="new">
 
-                <!-- Student ID / Registration Number -->
                 <div class="form-group" id="studentIdGroup">
-                    <label>
-                        <i data-feather="user-check"></i> 
-                        <span id="studentIdLabel">Student ID / Registration Number</span>
-                        <span style="color:red;">*</span>
-                        <span style="font-weight:400;color:#64748B;font-size:0.7rem;" id="studentIdHint">
-                            (Enter your existing Student ID)
-                        </span>
-                    </label>
-                    
-                    <input type="text" id="student_id_number" name="student_id_number" 
-                           placeholder="e.g., KRCHN/0032/MAR/2024 or DCHN/0001/MAR/2026 or DPOTT/00001/05/26" required>
-                    
-                    <div id="student-id-status" class="help-text" role="status" aria-live="polite" style="font-weight: 600; margin-top: 4px; min-height: 20px;"></div>
-                    
-                    <!-- Program Required Message (for New Students) -->
-                    <div class="program-required-msg" id="programRequiredMsg">
-                        ⚠️ Please select your <strong>Program</strong> first to generate your registration number.
-                    </div>
+                    <label for="student_id_number"><i data-feather="user-check"></i> Existing Registration Number <span style="color:red;">*</span></label>
+                    <input type="text" id="student_id_number" name="student_id_number" placeholder="Enter your registration number exactly as issued">
+                    <div id="student-id-status" class="help-text" role="status" aria-live="polite" style="min-height:20px;"></div>
                 </div>
 
-                <!-- Auto-generated Registration Number Display -->
-                <div class="reg-number-display" id="regNumberDisplay" style="display: none;">
-                    <div class="reg-label">📋 Your New Registration Number</div>
-                    <div class="reg-value" id="generatedRegNumber">DCHN/0001/MAR/2026</div>
-                    <div class="reg-hint">This number will be assigned to you as a new student. Please save it.</div>
-                    <button type="button" class="regenerate-btn" onclick="regenerateStudentId()" style="margin-top:8px;padding:8px 16px;font-size:0.75rem;width:auto;background:#6b7280;color:white;border:none;border-radius:40px;cursor:pointer;">
-                        🔄 Generate New Number
-                    </button>
-                </div>
-
-
-                
-                <div class="help-text">📌 Block will be set by Admin after approval</div>
-
-                <!-- Format Instructions -->
-                <div style="margin-top: 12px; padding: 14px 16px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 13px;">
-                    
-                    <div style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed #e2e8f0;">
-                        <span style="background: #dbeafe; color: #1e40af; padding: 2px 10px; border-radius: 12px; font-weight: 700; font-size: 11px; white-space: nowrap;">🎓 NURSING (CONTINUING)</span>
-                        <div>
-                            <code style="background: #e5e7eb; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">KRCHN/XXXX/MAR/YYYY</code>
-                            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
-                                Example: <span style="color: #0A3D62; font-weight: 500;">KRCHN/0032/MAR/2024</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed #e2e8f0;">
-                        <span style="background: #dbeafe; color: #1e40af; padding: 2px 10px; border-radius: 12px; font-weight: 700; font-size: 11px; white-space: nowrap;">🎓 NURSING (NEW)</span>
-                        <div>
-                            <code style="background: #e5e7eb; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">DCHN/XXXX/MAR/YYYY</code>
-                            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
-                                Example: <span style="color: #0A3D62; font-weight: 500;">DCHN/0001/MAR/2026</span>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed #e2e8f0;">
-                        <span style="background: #fef3c7; color: #92400e; padding: 2px 10px; border-radius: 12px; font-weight: 700; font-size: 11px; white-space: nowrap;">🔧 TVET</span>
-                        <div>
-                            <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
-                                <code style="background: #e5e7eb; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">PROGRAM/XXXXX/MM/YY</code>
-                                <span style="color: #94a3b8; font-size: 11px;">OR</span>
-                                <code style="background: #e5e7eb; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">PROGRAM/XXXXX/MM/YYYY</code>
-                            </div>
-                            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
-                                Example: <span style="color: #0A3D62; font-weight: 500;">DPOTT/00001/05/26</span>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div>
-                        <div style="font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 4px;">
-                            <i class="fas fa-check-circle" style="color: #10b981;"></i> Valid TVET Programs:
-                        </div>
-                        <div style="display: flex; flex-wrap: wrap; gap: 4px;">
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">DPOTT</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">DCH</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">DHRIT</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">DSL</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">DSW</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">DCJS</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">DHSS</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">DICT</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">DME</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">CPOTT</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">CCH</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">CHRIT</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">CPC</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">CSL</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">CSW</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">CCJS</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">CAG</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">CHSS</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">CICT</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">CCG</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">COMT</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">ACH</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">AAG</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">ASW</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">CCA</span>
-                            <span style="background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; color: #1e293b;">PTE</span>
-                        </div>
-                    </div>
-                    
-                    <div style="margin-top: 10px; padding: 10px 12px; background: #fef3c7; border-radius: 6px; border-left: 3px solid #f59e0b;">
-                        <div style="font-size: 11px; color: #92400e; display: flex; align-items: flex-start; gap: 8px;">
-                            <span style="font-size: 14px;">💡</span>
-                            <div>
-                                <strong>Quick Tips:</strong>
-                                <ul style="margin: 4px 0 0 0; padding-left: 18px; font-size: 11px;">
-                                    <li><strong>KRCHN</strong> = Continuing Nursing students (keep existing ID)</li>
-                                    <li><strong>DCHN</strong> = New Nursing students (starts from 0001)</li>
-                                    <li>Program code must be in <strong>UPPERCASE</strong></li>
-                                    <li>Student ID number: <strong>4 digits</strong> for Nursing, <strong>5 digits</strong> for TVET</li>
-                                    <li>Month must be <strong>01-12</strong></li>
-                                    <li>Year can be <strong>2-digit (21-30)</strong> or <strong>4-digit (2021-2030)</strong></li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- LECTURER FIELDS -->
-            <div id="lecturer-fields" class="role-fields" style="display: none;">
-                <div style="background:#e8f4f8;padding:12px 16px;border-radius:12px;margin-bottom:16px;border-left:4px solid #0A3D62;">
-                    <p style="font-size:0.8rem;color:#0A3D62;margin:0;font-weight:500;">
-                        🆔 <strong>Your institution will assign your staff ID</strong> after your registration is reviewed.
-                    </p>
-                </div>
-                
-                <div class="two-columns">
-                    <div class="form-group">
-                        <label><i data-feather="briefcase"></i> Department <span style="color:red;">*</span></label>
-                       <input type="text" id="department" name="department" placeholder="Enter your department" autocomplete="organization-title">
-                    </div>
-                    <div class="form-group">
-                        <label><i data-feather="calendar"></i> Employment Date <span style="font-weight:400;color:#64748B;">(Optional)</span></label>
-                        <input type="date" id="employment_date" name="employment_date">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="professional_bio"><i data-feather="user"></i> Professional Bio <span style="font-weight:400;color:#64748B;">(Optional)</span></label>
-                    <textarea id="professional_bio" name="professional_bio" rows="3" maxlength="3000" placeholder="Briefly describe your professional experience and teaching interests"></textarea>
-                </div>
-                <div class="two-columns">
-                    <div class="form-group">
-                        <label for="qualifications"><i data-feather="award"></i> Qualifications <span style="font-weight:400;color:#64748B;">(Optional)</span></label>
-                        <textarea id="qualifications" name="qualifications" rows="3" maxlength="2000" placeholder="List your academic and professional qualifications"></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label for="specialization"><i data-feather="book-open"></i> Specialization <span style="font-weight:400;color:#64748B;">(Optional)</span></label>
-                        <textarea id="specialization" name="specialization" rows="3" maxlength="2000" placeholder="Your clinical, academic or technical specialization"></textarea>
-                    </div>
-                </div>
-                <div style="margin-top:12px;">
-                    <p style="font-weight:600;font-size:0.8rem;color:#1e293b;margin-bottom:8px;">
-                        📁 Lecturer Documents <span style="font-weight:400;color:#64748B;">(Optional)</span>
-                    </p>
-                    <div class="documents-grid">
-                        <div class="doc-card" id="doc_lecturer_id">
-                            <div class="doc-icon">🪪</div>
-                            <div class="doc-name">National ID / Passport</div>
-                            <div class="doc-status" id="doc_lecturer_id_status">Not uploaded</div>
-                            <div class="doc-badge">✓</div>
-                            <div class="doc-remove" onclick="removeDocument('lecturer_id')">✕ Remove</div>
-                            <input type="file" id="doc_lecturer_id_input" accept=".pdf,.jpg,.png,.jpeg" onchange="handleDocumentUpload(event, 'lecturer_id')">
-                            <div class="doc-file-name" id="doc_lecturer_id_filename"></div>
-                        </div>
-                        
-                        <div class="doc-card" id="doc_kra_pin">
-                            <div class="doc-icon">📄</div>
-                            <div class="doc-name">KRA PIN Certificate</div>
-                            <div class="doc-status" id="doc_kra_pin_status">Not uploaded</div>
-                            <div class="doc-badge">✓</div>
-                            <div class="doc-remove" onclick="removeDocument('kra_pin')">✕ Remove</div>
-                            <input type="file" id="doc_kra_pin_input" accept=".pdf,.jpg,.png,.jpeg" onchange="handleDocumentUpload(event, 'kra_pin')">
-                            <div class="doc-file-name" id="doc_kra_pin_filename"></div>
-                        </div>
-                        
-                        <div class="doc-card" id="doc_university_cert">
-                            <div class="doc-icon">🎓</div>
-                            <div class="doc-name">University Certificate</div>
-                            <div class="doc-status" id="doc_university_cert_status">Not uploaded</div>
-                            <div class="doc-badge">✓</div>
-                            <div class="doc-remove" onclick="removeDocument('university_cert')">✕ Remove</div>
-                            <input type="file" id="doc_university_cert_input" accept=".pdf,.jpg,.png,.jpeg" onchange="handleDocumentUpload(event, 'university_cert')">
-                            <div class="doc-file-name" id="doc_university_cert_filename"></div>
-                        </div>
-                        
-                        <div class="doc-card" id="doc_cv">
-                            <div class="doc-icon">📝</div>
-                            <div class="doc-name">CV / Resume</div>
-                            <div class="doc-status" id="doc_cv_status">Not uploaded</div>
-                            <div class="doc-badge">✓</div>
-                            <div class="doc-remove" onclick="removeDocument('cv')">✕ Remove</div>
-                            <input type="file" id="doc_cv_input" accept=".pdf,.jpg,.png,.jpeg" onchange="handleDocumentUpload(event, 'cv')">
-                            <div class="doc-file-name" id="doc_cv_filename"></div>
-                        </div>
-                    </div>
-                    <div class="help-text" style="margin-top:6px;">📌 <strong>Optional:</strong> Upload ID, KRA PIN, University Certificate, or CV if available</div>
-                </div>
+                <div class="help-text" id="newNumberNote">🎫 Your admission number is assigned when you submit and is sent in your confirmation email.</div>
+                <div class="help-text">📌 Your institution confirms your class or block when it approves you.</div>
             </div>
 
             <div style="display: flex; gap: 10px; margin-top: 0.5rem;">
@@ -521,6 +245,7 @@
         <!-- STEP 3: DOCUMENT UPLOADS -->
         <!-- ============================================ -->
         <div class="form-section" data-section="3" style="display: none;">
+            <div class="admissions-smart-intro"><strong>Step 3 · Supporting documents</strong><p>Upload clear, readable files. Your institution will verify the documents during application review.</p><div class="admissions-checklist"><div class="admissions-check"><i>✓</i><span>KCSE certificate or result slip</span></div><div class="admissions-check"><i>✓</i><span>National ID, passport or birth certificate</span></div></div></div>
             
             <div style="background:#f0f7ff;padding:12px 16px;border-radius:12px;margin-bottom:16px;">
                 <p style="font-size:0.75rem;color:#1e293b;margin:0;">
@@ -573,11 +298,12 @@
 <!-- STEP 4: SECURITY & SUBMIT -->
 <!-- ============================================ -->
 <div class="form-section" data-section="4" style="display: none;">
+            <div class="admissions-smart-intro"><strong>Step 4 · Secure your application</strong><p>Create the password for your Campus Nexus applicant account, complete the security check and submit. Your application remains pending until reviewed by the institution.</p></div>
 
     <div class="two-columns">
         <!-- Password Field with Eye Toggle -->
         <div class="form-group">
-            <label><i data-feather="lock"></i> Password</label>
+            <label for="password"><i data-feather="lock"></i> Password</label>
             <div class="password-toggle-wrapper">
                 <input type="password" id="password" name="password" placeholder="Create a password (letters + numbers)" required>
                 <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('password', this)" aria-label="Toggle password visibility">
@@ -593,7 +319,7 @@
 
         <!-- Confirm Password Field with Eye Toggle -->
         <div class="form-group">
-            <label><i data-feather="lock"></i> Confirm Password</label>
+            <label for="confirm_password"><i data-feather="lock"></i> Confirm Password</label>
             <div class="password-toggle-wrapper">
                 <input type="password" id="confirm_password" name="confirm_password" placeholder="Confirm your password" required>
                 <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('confirm_password', this)" aria-label="Toggle password visibility">
@@ -637,7 +363,7 @@
 
 
     <button type="submit" id="register-btn" style="width:100%; padding: 14px; background: #0A3D62; color: white; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease;">
-        <span id="button-text">Create Account</span>
+        <span id="button-text">Submit Application</span>
     </button>
     
     <button type="button" onclick="goToStep(3)" style="margin-top: 0.5rem; width:100%; padding: 12px; background: #6b7280; color: white; border: none; border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
@@ -645,7 +371,11 @@
     </button>
 </div>
 
-    <div id="message" class="message"></div>
+    <div id="upload-retry" class="message error show" hidden>
+        <p id="uploadRetryText"></p>
+        <button type="button" class="btn-success" id="uploadRetryButton">Retry upload</button>
+    </div>
+    <div id="message" class="message" role="status"></div>
     <div id="redirect-countdown" class="redirect-countdown"></div>
 </div>
 <!-- ============================================ -->
@@ -676,7 +406,7 @@
         <div class="terms-body">
             <p style="color:#64748B;margin-bottom:12px;"><strong>Last Updated:</strong> November 2026</p>
             <h4>1. Acceptance of Terms</h4>
-            <p>By accessing and using the this institution's digital campus, you agree to comply with and be bound by these Terms and Conditions.</p>
+            <p>By accessing and using this institution's digital campus, you agree to comply with and be bound by these Terms and Conditions.</p>
             <h4>2. User Accounts</h4>
             <p>You must provide accurate and complete information when creating your account. You are responsible for maintaining the confidentiality of your login credentials and for all activities that occur under your account.</p>
             <h4>3. Acceptable Use Policy</h4>
@@ -691,9 +421,9 @@
             <h4>4. Academic Integrity</h4>
             <p>All academic work submitted through the portal must be your own. Plagiarism, cheating, or any form of academic dishonesty is strictly prohibited and may result in disciplinary action.</p>
             <h4>5. Intellectual Property</h4>
-            <p>All content, materials, and resources provided through the the institution's digital campus are protected by copyright and other intellectual property laws.</p>
+            <p>All content, materials, and resources provided through the institution's digital campus are protected by copyright and other intellectual property laws.</p>
             <h4>6. Privacy and Data Protection</h4>
-            <p>Your use of the portal is also governed by our Privacy Policy.</p>
+            <p>Your use of the portal is also governed by our <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
             <h4>7. Termination</h4>
             <p>Your institution reserves the right to suspend or terminate your access to the portal for violation of these terms.</p>
             <h4>8. Limitation of Liability</h4>
@@ -716,6 +446,7 @@
     <div class="success-card">
         <div class="check-circle">✅</div>
         <h2>🎉 Registration Successful!</h2>
+        <p id="successNumberNote" hidden>Your admission number is in your confirmation email.</p>
         <p>Your registration has been submitted. Verify your email and wait for your institution administrator to approve your account before logging in.</p>
         <div id="successIntake" style="background: #f0f7ff; padding: 10px; border-radius: 8px; margin: 15px 0; font-size: 0.9rem;">
             <strong>Intake:</strong> <span id="successIntakeText">March 2026</span>
@@ -733,453 +464,8 @@
 <!-- JAVASCRIPT - registration.js -->
 <!-- ============================================ -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=cnRegistrationTurnstileOnload" async defer></script>
-<script src="registration.js?v=20261220-semester-display-fix-v64"></script>
+<script src="registration.js?v=20261229-form-fixes-v1"></script>
 <script src="code-protection.js"></script>
-
-<!-- ============================================ -->
-<!-- INLINE FIX WITH VALIDATION -->
-<!-- ============================================ -->
-
-    <!-- ============================================ -->
-<!-- CSRF PRODUCTION FIX -->
-<!-- ============================================ -->
-<script>
-// Ensure CSRF token exists on every page load
-(function() {
-    // Helper to generate token
-    function generateToken() {
-        const array = new Uint8Array(32);
-        crypto.getRandomValues(array);
-        return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
-    }
-    
-    // Check and generate token
-    function ensureToken() {
-        let storedData = sessionStorage.getItem('csrf_token');
-        let token = null;
-        let isValid = false;
-        
-        if (storedData) {
-            try {
-                const parsed = JSON.parse(storedData);
-                token = parsed.token;
-                const expires = parsed.expires || parsed.created + (30 * 60 * 1000);
-                isValid = Date.now() < expires;
-            } catch (e) {
-                // Old format - treat as valid but refresh
-                token = storedData;
-                isValid = true;
-                // Upgrade to new format
-                const newData = {
-                    token: token,
-                    created: Date.now(),
-                    expires: Date.now() + (30 * 60 * 1000)
-                };
-                sessionStorage.setItem('csrf_token', JSON.stringify(newData));
-            }
-        }
-        
-        if (!token || !isValid) {
-            // Generate new token
-            token = generateToken();
-            const tokenData = {
-                token: token,
-                created: Date.now(),
-                expires: Date.now() + (30 * 60 * 1000)
-            };
-            sessionStorage.setItem('csrf_token', JSON.stringify(tokenData));
-            console.log('✅ New CSRF token generated');
-        }
-        
-        // Set token in form
-        const form = document.getElementById('register-form');
-        if (form) {
-            let csrfInput = document.getElementById('csrf_token_input');
-            if (!csrfInput) {
-                csrfInput = document.createElement('input');
-                csrfInput.type = 'hidden';
-                csrfInput.id = 'csrf_token_input';
-                csrfInput.name = 'csrf_token';
-                form.appendChild(csrfInput);
-            }
-            csrfInput.value = token;
-        }
-        
-        return token;
-    }
-    
-    // Run on page load
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', ensureToken);
-    } else {
-        ensureToken();
-    }
-    
-    // Also ensure token before form submit
-    document.addEventListener('DOMContentLoaded', function() {
-        const form = document.getElementById('register-form');
-        if (form) {
-            form.addEventListener('submit', function() {
-                const storedData = sessionStorage.getItem('csrf_token');
-                let token = null;
-                if (storedData) {
-                    try {
-                        const parsed = JSON.parse(storedData);
-                        token = parsed.token;
-                    } catch (e) {
-                        token = storedData;
-                    }
-                }
-                
-                const input = document.getElementById('csrf_token_input');
-                if (token && input) {
-                    input.value = token;
-                } else if (input) {
-                    // Generate new token if missing
-                    const newToken = Array.from(crypto.getRandomValues(new Uint8Array(32)))
-                        .map(b => b.toString(16).padStart(2, '0'))
-                        .join('');
-                    const tokenData = {
-                        token: newToken,
-                        created: Date.now(),
-                        expires: Date.now() + (30 * 60 * 1000)
-                    };
-                    sessionStorage.setItem('csrf_token', JSON.stringify(tokenData));
-                    input.value = newToken;
-                }
-            });
-        }
-    });
-    
-    // Override the verifyCSRFToken function if it exists
-    if (window.verifyCSRFToken) {
-        const originalVerify = window.verifyCSRFToken;
-        window.verifyCSRFToken = function() {
-            try {
-                return originalVerify();
-            } catch (error) {
-                console.warn('⚠️ CSRF verification failed, generating new token:', error.message);
-                ensureToken();
-                return true;
-            }
-        };
-    }
-    
-    console.log('✅ CSRF production fix applied');
-})();
-</script>
-<script>
-// Complete goToStep with validation
-window.goToStep = function(step) {
-    // VALIDATION: Check Step 1 before going to Step 2
-    if (step === 2) {
-        const errors = [];
-        
-        // Check Full Name
-        const fullName = document.getElementById('full_name');
-        if (!fullName.value.trim()) {
-            errors.push({ field: 'Full Name', message: 'Please enter your full name.' });
-            fullName.style.borderColor = '#DC2626';
-        } else {
-            fullName.style.borderColor = '#e2e8f0';
-        }
-        
-        // Check Email
-        const email = document.getElementById('email');
-        if (!email.value.trim()) {
-            errors.push({ field: 'Email Address', message: 'Please enter your email address.' });
-            email.style.borderColor = '#DC2626';
-        } else {
-            email.style.borderColor = '#e2e8f0';
-        }
-        
-        // Check Phone
-        const phone = document.getElementById('phone');
-        if (!phone.value.trim()) {
-            errors.push({ field: 'Phone Number', message: 'Please enter your phone number.' });
-            phone.style.borderColor = '#DC2626';
-        } else {
-            phone.style.borderColor = '#e2e8f0';
-        }
-        
-        // Check Date of Birth
-        const dob = document.getElementById('dob');
-        if (!dob.value) {
-            errors.push({ field: 'Date of Birth', message: 'Please select your date of birth.' });
-            dob.style.borderColor = '#DC2626';
-        } else {
-            dob.style.borderColor = '#e2e8f0';
-        }
-        
-        // Check Gender
-        const gender = document.getElementById('gender');
-        if (!gender.value) {
-            errors.push({ field: 'Gender', message: 'Please select your gender.' });
-            gender.style.borderColor = '#DC2626';
-        } else {
-            gender.style.borderColor = '#e2e8f0';
-        }
-        
-        if (errors.length > 0) {
-            // Show validation modal
-            const modal = document.getElementById('validationModal');
-            const errorList = document.getElementById('validationErrorList');
-            if (modal && errorList) {
-                errorList.innerHTML = '';
-                errors.forEach(error => {
-                    const li = document.createElement('li');
-                    li.innerHTML = `
-                        <span class="error-icon">📝</span>
-                        <div>
-                            <span class="error-field">${error.field}:</span>
-                            <span>${error.message}</span>
-                        </div>
-                    `;
-                    errorList.appendChild(li);
-                });
-                modal.classList.add('show');
-            }
-            return;
-        }
-    }
-    
-    // VALIDATION: Check Step 2 before going to Step 3
-    if (step === 3) {
-        const errors = [];
-        const role = document.getElementById('role').value;
-        
-        if (role === 'student') {
-            // Check Student Type
-            const hiddenInput = document.getElementById('student_type_hidden');
-            if (!hiddenInput || !hiddenInput.value) {
-                errors.push({ field: 'Student Type', message: 'Please select whether you are a Continuing or New student.' });
-                document.getElementById('studentTypeError').style.display = 'block';
-            } else {
-                document.getElementById('studentTypeError').style.display = 'none';
-            }
-            
-            // Check Student ID
-            const studentId = document.getElementById('student_id_number');
-            if (!studentId.value.trim()) {
-                errors.push({ field: 'Student ID', message: 'Please enter your Student ID or generate one.' });
-                studentId.style.borderColor = '#DC2626';
-            } else {
-                studentId.style.borderColor = '#e2e8f0';
-            }
-            
-            // Check Program
-            const program = document.getElementById('program_type');
-            if (!program.value) {
-                errors.push({ field: 'Program', message: 'Please select your program.' });
-                program.style.borderColor = '#DC2626';
-            } else {
-                program.style.borderColor = '#e2e8f0';
-            }
-        }
-        
-        if (role === 'lecturer') {
-            // Check Department
-            const department = document.getElementById('department');
-            if (!department.value) {
-                errors.push({ field: 'Department', message: 'Please select your department.' });
-                department.style.borderColor = '#DC2626';
-            } else {
-                department.style.borderColor = '#e2e8f0';
-            }
-        }
-        
-        if (errors.length > 0) {
-            const modal = document.getElementById('validationModal');
-            const errorList = document.getElementById('validationErrorList');
-            if (modal && errorList) {
-                errorList.innerHTML = '';
-                errors.forEach(error => {
-                    const li = document.createElement('li');
-                    li.innerHTML = `
-                        <span class="error-icon">📝</span>
-                        <div>
-                            <span class="error-field">${error.field}:</span>
-                            <span>${error.message}</span>
-                        </div>
-                    `;
-                    errorList.appendChild(li);
-                });
-                modal.classList.add('show');
-            }
-            return;
-        }
-    }
-    
-    // Hide all sections
-    document.querySelectorAll('.form-section').forEach(section => {
-        section.style.display = 'none';
-    });
-    
-    // Show target section
-    const targetSection = document.querySelector(`.form-section[data-section="${step}"]`);
-    if (targetSection) {
-        targetSection.style.display = 'block';
-    }
-    if (step === 4) {
-        // Let the visible security panel lay out before rendering Turnstile.
-        requestAnimationFrame(() => window.renderRegistrationTurnstile?.());
-    }
-    
-    // Handle Step 2 - Show role-specific fields
-    if (step === 2) {
-        const role = document.getElementById('role').value;
-        const studentFields = document.getElementById('student-fields');
-        const lecturerFields = document.getElementById('lecturer-fields');
-        const studentDocs = document.getElementById('student-docs');
-        
-        if (role === 'student') {
-            if (studentFields) {
-                studentFields.style.display = 'block';
-                studentFields.classList.add('active');
-            }
-            if (lecturerFields) {
-                lecturerFields.style.display = 'none';
-                lecturerFields.classList.remove('active');
-            }
-            if (studentDocs) {
-                studentDocs.style.display = 'grid';
-            }
-        } else if (role === 'lecturer') {
-            if (studentFields) {
-                studentFields.style.display = 'none';
-                studentFields.classList.remove('active');
-            }
-            if (lecturerFields) {
-                lecturerFields.style.display = 'block';
-                lecturerFields.classList.add('active');
-            }
-            if (studentDocs) {
-                studentDocs.style.display = 'none';
-            }
-        }
-    }
-    
-    // Update progress
-    document.querySelectorAll('.progress-step').forEach(el => {
-        const stepNum = parseInt(el.dataset.step);
-        el.classList.remove('active', 'completed');
-        if (stepNum === step) {
-            el.classList.add('active');
-        } else if (stepNum < step) {
-            el.classList.add('completed');
-        }
-    });
-    
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-};
-
-// selectStudentType function
-;
-
-// Regenerate student ID
-;
-
-// Modal functions
-function closeValidationModal() {
-    const modal = document.getElementById('validationModal');
-    if (modal) modal.classList.remove('show');
-}
-
-function openTermsModal(e) {
-    if (e) e.preventDefault();
-    const modal = document.getElementById('termsModal');
-    if (modal) modal.classList.add('show');
-}
-
-function closeTermsModal() {
-    const modal = document.getElementById('termsModal');
-    if (modal) modal.classList.remove('show');
-}
-
-function acceptTerms() {
-    const checkbox = document.getElementById('terms');
-    if (checkbox) checkbox.checked = true;
-    closeTermsModal();
-}
-
-// Draft save/load are implemented in registration.js.
-
-// Update intake preview
-;
-
-// Initialize
-document.addEventListener('DOMContentLoaded', function() {
-    // Run updateIntakePreview
-    setTimeout(function() {
-        if (typeof window.updateIntakePreview === 'function') {
-            window.updateIntakePreview();
-        }
-    }, 100);
-    
-    // Set up event listeners for intake
-    const krchnYear = document.getElementById('krchn_intake_year');
-    if (krchnYear) krchnYear.addEventListener('change', window.updateIntakePreview);
-    
-    const tvetMonth = document.getElementById('tvet_intake_month');
-    if (tvetMonth) tvetMonth.addEventListener('change', window.updateIntakePreview);
-    
-    const tvetYear = document.getElementById('tvet_intake_year');
-    if (tvetYear) tvetYear.addEventListener('change', window.updateIntakePreview);
-    
-    // Program change
-    const programSelect = document.getElementById('program_type');
-    if (programSelect) {
-        programSelect.addEventListener('change', function() {
-            if (typeof window.updateIntakePreview === 'function') {
-                window.updateIntakePreview();
-            }
-            const selected = this.options[this.selectedIndex];
-            const desc = selected?.dataset?.desc || 'Select a program above to see details';
-            const descEl = document.getElementById('programDescription');
-            if (descEl) descEl.textContent = desc;
-            if (document.getElementById('student_type_hidden')?.value === 'new' && typeof window.selectStudentType === 'function') window.selectStudentType('new');
-        });
-    }
-    
-    // Role change
-    const roleSelect = document.getElementById('role');
-    if (roleSelect) {
-        roleSelect.addEventListener('change', function() {
-            const isStudent = this.value === 'student';
-            const studentFields = document.getElementById('student-fields');
-            const lecturerFields = document.getElementById('lecturer-fields');
-            const studentDocs = document.getElementById('student-docs');
-            
-            if (studentFields) {
-                studentFields.style.display = isStudent ? 'block' : 'none';
-                studentFields.classList.toggle('active', isStudent);
-            }
-            if (lecturerFields) {
-                lecturerFields.style.display = isStudent ? 'none' : 'block';
-                lecturerFields.classList.toggle('active', !isStudent);
-            }
-            if (studentDocs) {
-                studentDocs.style.display = isStudent ? 'grid' : 'none';
-            }
-            
-            if (isStudent) {
-                const hiddenInput = document.getElementById('student_type_hidden');
-                if (hiddenInput && !hiddenInput.value) {
-                    selectStudentType('continuing');
-                }
-            }
-        });
-    }
-    
-    // Initialize feather icons
-    if (typeof feather !== 'undefined') {
-        feather.replace();
-    }
-    
-    console.log('✅ Registration form loaded with Step 2 student type selector and validation');
-});
-</script>
-
 
 <style id="cn-register-split-transition-v1">
 /* Matching diagonal welcome panel for the existing multi-step registration form */
@@ -1271,18 +557,6 @@ body.cn-auth-returning-login:before{transition:clip-path .4s ease;clip-path:poly
 body.cn-auth-returning-login:after{opacity:0;transition:opacity .25s ease}
 </style>
 
-<script id="cn-admissions-student-only-v1">
-document.addEventListener('DOMContentLoaded', function () {
-  const role = document.getElementById('role');
-  if (!role) return;
-  role.value = 'student';
-  const group = role.closest('.form-group');
-  if (group) group.hidden = true;
-  role.dispatchEvent(new Event('change', { bubbles: true }));
-});
-</script>
-
-
 <style id="cn-smart-admissions-v1">
 .admissions-smart-intro{background:linear-gradient(135deg,#eff8ff,#f7fbff);border:1px solid #cfe5f5;border-radius:14px;padding:15px 17px;margin:12px 0 20px;color:#173b56}
 .admissions-smart-intro strong{display:block;font-size:14px;margin-bottom:4px}
@@ -1293,76 +567,5 @@ document.addEventListener('DOMContentLoaded', function () {
 .admissions-field-note{font-size:11px;color:#64748b;margin-top:5px;line-height:1.5}
 @media(max-width:560px){.admissions-checklist{grid-template-columns:1fr}}
 </style>
-<script id="cn-smart-admissions-controller-v1">
-(function(){
- 'use strict';
- function init(){
-   const form=document.getElementById('register-form');
-   if(!form||form.dataset.smartAdmissionsReady==='1')return;
-   form.dataset.smartAdmissionsReady='1';
-   const heading=document.querySelector('.registration-heading');
-   if(heading)heading.textContent='Start Your Admission Application';
-   const intro=document.querySelector('.registration-intro');
-   if(intro)intro.textContent='A guided application that adapts to your programme and student category. Complete each step, upload the documents requested and review your details before submitting.';
-   const role=document.getElementById('role');
-   if(role){role.value='student';role.dispatchEvent(new Event('change',{bubbles:true}));const g=role.closest('.form-group');if(g)g.hidden=true;}
-   const typeWrap=document.getElementById('studentTypeSelector');
-   // This is the public NEW-APPLICANT route. Existing students use their student portal;
-   // do not expose the continuing-student registration path here.
-   if(typeWrap){const typeGroup=typeWrap.closest('.form-group');if(typeGroup)typeGroup.hidden=true;}
-   const hiddenApplicantType=document.getElementById('student_type_hidden');
-   if(hiddenApplicantType)hiddenApplicantType.value='new';
-   if(typeWrap){
-     const cards=typeWrap.querySelectorAll('.student-type-card');
-     cards.forEach(card=>{
-       const desc=card.querySelector('.type-desc');
-       if(card.dataset.type==='new'&&desc)desc.textContent='Applying to join this institution for the first time';
-       if(card.dataset.type==='continuing'&&desc)desc.textContent='Already enrolled; use this only if your institution requests re-registration';
-     });
-   }
-   const personal=document.querySelector('[data-section="1"]');
-   if(personal&&!personal.querySelector('.admissions-smart-intro')){
-     const note=document.createElement('div');note.className='admissions-smart-intro';
-     note.innerHTML='<strong>Step 1 · Your details</strong><p>Enter your legal names and active contact details. These will be used for admission communication and your student profile.</p>';
-     personal.insertBefore(note,personal.firstElementChild);
-   }
-   const academic=document.querySelector('[data-section="2"]');
-   if(academic&&!academic.querySelector('.admissions-smart-intro')){
-     const note=document.createElement('div');note.className='admissions-smart-intro';
-     note.innerHTML='<strong>Step 2 · Programme and intake</strong><p>Programme choices are loaded from your selected institution. New applicants receive a system-generated admission number after selecting a programme and intake.</p>';
-     academic.insertBefore(note,academic.firstElementChild);
-   }
-   const docs=document.querySelector('[data-section="3"]');
-   if(docs&&!docs.querySelector('.admissions-smart-intro')){
-     const note=document.createElement('div');note.className='admissions-smart-intro';
-     note.innerHTML='<strong>Step 3 · Supporting documents</strong><p>Upload clear, readable files. Your institution will verify the documents during application review.</p><div class="admissions-checklist"><div class="admissions-check"><i>✓</i><span>KCSE certificate or result slip</span></div><div class="admissions-check"><i>✓</i><span>National ID, passport or birth certificate</span></div></div>';
-     docs.insertBefore(note,docs.firstElementChild);
-   }
-   const security=document.querySelector('[data-section="4"]');
-   if(security&&!security.querySelector('.admissions-smart-intro')){
-     const note=document.createElement('div');note.className='admissions-smart-intro';
-     note.innerHTML='<strong>Step 4 · Secure your application</strong><p>Create the password for your Campus Nexus applicant account, complete the security check and submit. Your application remains pending until reviewed by the institution.</p>';
-     security.insertBefore(note,security.firstElementChild);
-   }
-   // Admissions is for new applicants by default; continuing applicants can deliberately switch.
-   if(typeof window.selectStudentType==='function')window.selectStudentType('new');
-   if(hiddenApplicantType)hiddenApplicantType.value='new';
-   // Keep the radio buttons, hidden value and highlighted card in sync.
-   const syncApplicantType=()=>{const chosen=document.getElementById('student_type_hidden')?.value||'new';typeWrap?.querySelectorAll('.student-type-card').forEach(card=>{const active=card.dataset.type===chosen;card.classList.toggle('selected',active);const radio=card.querySelector('input[type="radio"]');if(radio)radio.checked=active;});};
-   syncApplicantType();
-   typeWrap?.addEventListener('click',()=>setTimeout(syncApplicantType,0));
-   // Keep the applicant informed about completion of required uploads.
-   ['doc_kcse_input','doc_id_input'].forEach(id=>{
-     const input=document.getElementById(id);
-     if(input)input.addEventListener('change',()=>{
-       const card=input.closest('.doc-card');
-       if(card){card.classList.toggle('uploaded',!!input.files?.length);let status=card.querySelector('.admissions-upload-status');if(!status){status=document.createElement('div');status.className='admissions-upload-status';card.appendChild(status);}status.textContent=input.files?.length?'✓ File selected: '+input.files[0].name:'No file selected yet';status.setAttribute('aria-live','polite');}
-     });
-   });
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-})();
-</script>
-
 </body>
 </html>
