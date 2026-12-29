@@ -160,7 +160,19 @@
       card.append(row);
     });
   }
-  window.addEventListener('campus:grading-loaded', fillInfoCard);
+  // The scale shown under My Performance follows the same structure.
+  function fillLegends() {
+    [['my_marks_nursing_scale', false], ['my_marks_tvet_scale', true]].forEach(([id, tvet]) => {
+      const rows = document.querySelectorAll('#' + id + ' > div[style*="flex-wrap"]');
+      if (rows.length < 2) return;
+      const list = bands(tvet);
+      const tones = b => b.points >= 4 ? ['#d1fae5', '#065f46', '#10b981'] : b.points >= 3 ? ['#dbeafe', '#1e40af', '#3b82f6'] : b.points > 0 ? ['#fef3c7', '#92400e', '#f59e0b'] : ['#fee2e2', '#991b1b', '#ef4444'];
+      const pill = (text, style) => { const span = document.createElement('span'); span.style.cssText = 'padding:3px 13px;border-radius:20px;font-weight:700;font-size:13px;' + style; span.textContent = text; return span; };
+      rows[0].replaceChildren(...list.map((b, i) => pill(b.grade + ' (' + b.min + '–' + upper(list, i) + '%) → ' + b.points.toFixed(1), 'background:' + tones(b)[0] + ';color:' + tones(b)[1])));
+      rows[1].replaceChildren(...list.map(b => pill(b.remark.toUpperCase(), 'background:' + tones(b)[2] + ';color:#fff')), pill('PENDING', 'background:#94a3b8;color:#fff'), pill('Min Pass: ' + passMark(tvet) + '%', 'color:#94a3b8'));
+    });
+  }
+  window.addEventListener('campus:grading-loaded', () => { fillInfoCard(); fillLegends(); });
 
   window.CampusGrading = {
     DEFAULTS, load, openEditor, bands, band, passMark, problem,

@@ -529,6 +529,27 @@
         return totalCredits > 0 ? weightedPoints / totalCredits : 0;
     }
 
+    // Retake attempts for a unit, oldest first, ignoring differences in spelling and spacing.
+    function retakesFor(subjectName) {
+        const unit = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        return Object.entries(studentRetakeMap)
+            .filter(([name]) => unit(name) === unit(subjectName))
+            .flatMap(([, rows]) => rows || [])
+            .sort((a, b) => Number(a.attempt_number || 0) - Number(b.attempt_number || 0));
+    }
+
+    // A passed retake replaces the original mark, as it does on the official transcript.
+    function withPassedRetake(mark, retakes) {
+        const passed = [...retakes].reverse().find(r => /^(pass|passed|competent)$/i.test(String(r.status || '').trim()));
+        const score = passed ? numericMark(passed, ['total_score', 'exam_score']) : null;
+        if (score === null) return mark;
+        const grade = String(passed.grade || '').trim().toUpperCase() || calculateGrade(score, mark.program);
+        return {
+            ...mark, final_score: score, grade, final_grade: grade, published_grade: grade,
+            points: calculatePoints(grade, mark.program), status: '', final_status: ''
+        };
+    }
+
     function numericMark(obj, keys) {
         for (const key of keys) {
             if (obj && obj[key] !== null && obj[key] !== undefined && obj[key] !== '') {
@@ -711,7 +732,8 @@
                 if (rows.length) {
                     // Keep published scores and grades authoritative; fill only missing display metadata.
                     marks = rows.map(mark => {
-                        const retakes = studentRetakeMap[mark.subject_name] || [];
+                        const retakes = retakesFor(mark.subject_name);
+                        mark = withPassedRetake(mark, retakes);
                         const hasPassedInlineRetake = /^(pass|passed|competent)$/i.test(String(mark.retake_status || '').trim()) &&
                             String(mark.retake_grade || '').trim() !== '';
                         // Successful retakes replace the original attempt in student-facing results.
