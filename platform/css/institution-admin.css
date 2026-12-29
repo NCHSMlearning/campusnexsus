@@ -4578,3 +4578,7 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #view-user-management .ia-users-table .ia-users-table-role-select.is-saving{opacity:.65;cursor:progress}
 #view-user-management .ia-users-table .ia-users-table-role-select.is-saved{border-color:#16a34a;background-color:#f0fdf4}
 @media(max-width:760px){#view-user-management .ia-users-table{min-width:1180px}#view-user-management .ia-users-table .ia-users-role-cell{min-width:190px}}
+
+/* The users table scrolls inside its own box, so its sideways bar stays on screen. */
+#iaApp #view-user-management .ia-users-table-wrap{max-height:max(320px,calc(100vh - 170px))!important;overflow:auto!important;overscroll-behavior-x:contain;scrollbar-width:auto;scrollbar-color:#8a9bb5 #e8eef6}
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table-wrap{scrollbar-color:#64748b #172033}
