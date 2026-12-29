@@ -408,7 +408,9 @@ function docHtml(d){
  const credits=units.reduce((n,m)=>n+Number(m.credits||GRADE_CONFIG.creditHours),0),passMark=getGradingConfig(s.program).passMark;
  const passed=units.filter(m=>Number(m.points)>0).length,passRate=units.length?Math.round(passed/units.length*100):0;
  const grouped=new Map();units.forEach(m=>{const key=m.block||'General';if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(m);});
- const rows=[...grouped.entries()].map(([block,items])=>'<tr class="section-row"><td colspan="7">'+esc(block)+'</td></tr>'+items.map((m,i)=>'<tr><td class="center">'+(i+1)+'</td><td class="code">'+esc(m.unit_code||'—')+'</td><td class="unit-name"><strong>'+esc(m.subject_name||m.unit_name||'—')+'</strong>'+(m.retake?' <b title="Repeat unit (retake)">★</b>':'')+'</td><td class="center">'+Number(m.credits||GRADE_CONFIG.creditHours)+'</td><td class="center grade">'+esc(m.grade||'—')+'</td><td class="center">'+(Number(m.points)||0).toFixed(1)+'</td><td class="center">'+(m.score===null||m.score===undefined||m.score===''?'PENDING':Number(m.points)>0?'PASS':'FAIL')+'</td></tr>').join('')).join('');
+ const scale=Array.isArray(s.grading)&&s.grading.length?s.grading:window.CampusGrading.scale(tvetProgram(s.program));
+ const classify=m=>String(scale.find(g=>g[0]===m.grade)?.[3]||(Number(m.points)>0?'Pass':'Fail')).toUpperCase();
+ const rows=[...grouped.entries()].map(([block,items])=>'<tr class="section-row"><td colspan="7">'+esc(block)+'</td></tr>'+items.map((m,i)=>'<tr><td class="center">'+(i+1)+'</td><td class="code">'+esc(m.unit_code||'—')+'</td><td class="unit-name"><strong>'+esc(m.subject_name||m.unit_name||'—')+'</strong>'+(m.retake?' <b title="Repeat unit (retake)">★</b>':'')+'</td><td class="center">'+Number(m.credits||GRADE_CONFIG.creditHours)+'</td><td class="center grade">'+esc(m.grade||'—')+'</td><td class="center">'+(Number(m.points)||0).toFixed(1)+'</td><td class="center">'+(m.score===null||m.score===undefined||m.score===''?'PENDING':esc(classify(m)))+'</td></tr>').join('')).join('');
  if(isCert){
   const code=String(s.program_code||s.programCode||s.course_code||'').toUpperCase();
   const program=String(s.program||d.program||'').trim();
@@ -452,7 +454,7 @@ function docHtml(d){
   <footer class="nchsm-cert-bottom"><div class="nchsm-signature"><div class="line"></div><b>Academic Registrar</b></div>${seal?'<img class="nchsm-seal" src="'+esc(seal)+'" alt="Official institution seal">':'<div class="nchsm-seal-placeholder">'+esc(institutionName)+'<br>OFFICIAL SEAL</div>'}<div class="nchsm-signature"><div class="line"></div><b>Director</b></div></footer>
   </main>`;
  }
- const grading=Array.isArray(s.grading)&&s.grading.length?s.grading:window.CampusGrading.scale(tvetProgram(s.program));
+ const grading=scale;
  return `<style>
  *{box-sizing:border-box}.cn-transcript{--brand:${primary};font:10px/1.35 Georgia,'Times New Roman',serif;color:#172033;background:#fff;max-width:980px;margin:0 auto;padding:22px;border:2px solid var(--brand);border-top:5px solid var(--brand);position:relative;overflow:hidden}
  .cn-head{display:grid;grid-template-columns:66px minmax(0,1fr) 145px;gap:12px;align-items:center;padding-bottom:12px;border-bottom:3px double var(--brand)}.cn-credential{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0}.cn-logo{width:64px;height:64px;object-fit:contain}.cn-school{text-align:center}.cn-school h2{margin:0;color:var(--brand);font:bold 17px Georgia,serif}.cn-motto{font:italic 9px Arial;color:#64748b;margin-top:4px}.cn-title{font:bold 16px Georgia,serif;letter-spacing:1.4px;color:var(--brand);text-align:center;margin:12px 0 5px;padding:7px;border-bottom:2px solid var(--brand)}.cn-serial{text-align:center;font:8px Arial;color:#64748b;overflow-wrap:anywhere}.cn-serial b{display:block;color:#172033;font-size:10px;margin-top:3px}.cn-meta{display:flex;justify-content:space-between;margin:8px 0;color:#64748b;font:8px Arial}
