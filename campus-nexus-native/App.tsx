@@ -20,13 +20,16 @@ import { AnnouncementsScreen, AttendanceScreen, ProfileScreen, SupportScreen, Te
 import ResultsScreen from './src/screens/ResultsScreen';
 import TimetableScreen from './src/screens/TimetableScreen';
 import { CalendarScreen, CardsScreen, HostelScreen, NckScreen, PracticeScreen, ReportScreen, ServicesScreen } from './src/screens/StudentScreens';
-import { LearnerHome, NurseIqManagerScreen } from './src/screens/NurseIqScreens';
-import { InstitutionsScreen, SuperHomeScreen, UsersScreen } from './src/screens/SuperadminScreens';
+import { LearnerHome } from './src/screens/NurseIqScreens';
+import { NurseIqManagerScreen } from './src/screens/NurseIqManager';
+import { SuperHomeScreen } from './src/screens/SuperadminScreens';
+import { AnnounceScreen, ApprovalsScreen, InstitutionsScreen, UsersScreen } from './src/screens/AdminScreens';
 import ExamScreen from './src/screens/ExamScreen';
 import InboxScreen from './src/screens/InboxScreen';
 import ResourceScreen from './src/screens/ResourceScreen';
 import { InboxProvider } from './src/notify/InboxContext';
 import { InboxItem } from './src/data/inboxRules';
+import { UpdatePrompt } from './src/ui/UpdateCard';
 import { MiniPlayer, PodcastProvider } from './src/audio/Podcast';
 import ClinicalPortfolioScreen from './src/screens/ClinicalPortfolioScreen';
 import { Icon, IconName } from './src/ui/kit';
@@ -84,7 +87,7 @@ function MainTabs() {
     return (
       <Tabs.Navigator screenOptions={options}>
         <Tabs.Screen name="Home" component={SuperHomeScreen} options={{ ...tab('home'), headerTitle: 'Campus Nexus' }} />
-        <Tabs.Screen name="NurseIQ" component={NurseIqManagerScreen} options={tab('bulb')} />
+        <Tabs.Screen name="NurseIQ" component={NurseIqManagerScreen as React.ComponentType<any>} options={tab('bulb')} />
         <Tabs.Screen name="Institutions" component={InstitutionsScreen} options={tab('business')} />
         <Tabs.Screen name="Users" component={UsersScreen} options={tab('people')} />
         <Tabs.Screen name="Me" component={ProfileScreen} options={tab('person')} />
@@ -155,6 +158,8 @@ function SignedIn() {
         <Stack.Screen name="Nck" component={NckScreen} options={{ title: 'NCK score journey' }} />
         <Stack.Screen name="Hostel" component={HostelScreen} options={{ title: 'My hostel' }} />
         <Stack.Screen name="Practice" component={PracticeScreen} options={{ title: 'NurseIQ practice' }} />
+        <Stack.Screen name="Approvals" component={ApprovalsScreen} />
+        <Stack.Screen name="Announce" component={AnnounceScreen} options={{ title: 'Announcements' }} />
         <Stack.Screen name="Inbox" component={InboxScreen} options={{ title: 'Notifications' }} />
         <Stack.Screen name="Exam" component={ExamScreen} options={{ title: 'Exam details' }} />
         <Stack.Screen name="Resource" component={ResourceScreen} options={{ title: 'Resource' }} />
@@ -177,6 +182,7 @@ export default function App() {
         <AuthProvider>
           <ThemedStatusBar />
           <Root />
+          <UpdatePrompt />
         </AuthProvider>
       </ThemeProvider>
     </SafeAreaProvider>

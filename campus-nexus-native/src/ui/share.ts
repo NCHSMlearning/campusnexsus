@@ -10,3 +10,10 @@ export async function sharePdf(html: string, name: string): Promise<void> {
   await FileSystem.moveAsync({ from: uri, to: target });
   await Sharing.shareAsync(target, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: name });
 }
+
+/** Writes a small text file and opens the share sheet, to save it or send it on. */
+export async function shareText(name: string, text: string, mimeType: string): Promise<void> {
+  const target = `${FileSystem.cacheDirectory}${name}`;
+  await FileSystem.writeAsStringAsync(target, text);
+  await Sharing.shareAsync(target, { mimeType, dialogTitle: name });
+}

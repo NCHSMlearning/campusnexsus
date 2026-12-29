@@ -9,7 +9,7 @@ import { financeTotals } from '../data/fees';
 import { addDays, clock, dateKey, isTeaching, money, norm, seesFinance, shortDate } from '../data/rules';
 import { useNow } from '../lib/useNow';
 import { Resource, useResource } from '../lib/useResource';
-import { Card, Empty, Field, IconName, Loaded, Page, Pill, Ring, Row, s, Section, Text } from '../ui/kit';
+import { Card, Empty, Field, IconName, Loaded, Page, Pill, Ring, Row, s, Section, Text, Tile } from '../ui/kit';
 import { openLink, portalUrl } from '../ui/links';
 import { useTheme } from '../ui/theme';
 import { UpdateCard } from '../ui/UpdateCard';
@@ -69,7 +69,19 @@ function Department({ add }: { add: Refreshes }) {
 function InstitutionPart({ add }: { add: Refreshes }) {
   const { profile } = useAccount();
   const part = usePart('institutioncounts', () => fetchInstitutionCounts(profile), 'Your overview could not be loaded.', add);
-  return <Section title="Your institution"><Loaded from={part}>{list => <Counts list={list} onPress={() => void openLink(portalUrl(profile.role))} />}</Loaded></Section>;
+  const nav = useNavigation<any>();
+  const manages = profile.role === 'institution_admin';
+  return (
+    <>
+      <Section title="Your institution"><Loaded from={part}>{list => <Counts list={list} onPress={() => manages ? nav.navigate('Approvals') : void openLink(portalUrl(profile.role))} />}</Loaded></Section>
+      {manages && <Section title="Manage">
+        <View style={s.tiles}>
+          <Tile icon="person-add" tone="good" title="Approvals" detail="Let new students and lecturers in" onPress={() => nav.navigate('Approvals')} />
+          <Tile icon="megaphone" tone="warn" title="Announcements" detail="Tell every student" onPress={() => nav.navigate('Announce')} />
+        </View>
+      </Section>}
+    </>
+  );
 }
 
 function Finance({ add }: { add: Refreshes }) {

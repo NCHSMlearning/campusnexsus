@@ -78,23 +78,49 @@ export async function fetchLearners(): Promise<Learner[]> {
   }));
 }
 
+export async function updateQuestion(id: string, d: Draft) {
+  const options = d.options.map(o => o.trim());
+  const kept = options.filter(Boolean);
+  const changed = await rows(supabase.from('nurseiq_questions').update({
+    topic: d.topic.trim() || 'General', question_text: d.text.trim(), options: kept, answer: kept.indexOf(options[d.answer]),
+    explanation: d.explanation.trim(), updated_at: new Date().toISOString(),
+  }).eq('id', id).select('id'));
+  if (!changed.length) throw new UserError('The question was not changed.');
+}
+
+// ---------------------------------------------------------------- sign-up approval
+export type SignUpState = 'pending' | 'approved' | 'declined';
+/** Null until the approval step is switched on in the database. */
+export async function registerLearner(): Promise<SignUpState | null> {
+  const { data, error } = await supabase.rpc('nurseiq_register');
+  if (error && missing(error)) return null;
+  check(error);
+  return data as SignUpState;
+}
+export type SignUp = { id: string; email: string; name: string; status: SignUpState; at: number };
+export async function fetchSignUps(): Promise<SignUp[] | null> {
+  const { data, error } = await supabase.from('nurseiq_learners').select('*').order('created_at', { ascending: false }).limit(500);
+  if (error && missing(error)) return null;
+  check(error);
+  return (data ?? []).map((r: Row) => ({ id: r.user_id, email: r.email ?? '', name: r.full_name ?? '', status: r.status, at: Date.parse(r.created_at) }));
+}
+export async function decideSignUp(userId: string, status: SignUpState) {
+  check((await supabase.rpc('nurseiq_decide', { p_user: userId, p_status: status })).error);
+}
+
 // ---------------------------------------------------------------- platform
 export async function fetchPlatformStats(): Promise<Row> {
   const { data, error } = await supabase.rpc('platform_global_user_stats', { p_institution_id: null });
   if (error) throw error;
   return data ?? {};
 }
-export type Person = { id: string; name: string; email: string; role: string; state: string; institution: string; total: number };
+export type Person = { id: string; name: string; email: string; role: string; state: string; institution: string; institutionId: string; total: number };
 export async function fetchPeople(search: string): Promise<Person[]> {
   const list = await rows(supabase.rpc('platform_global_user_directory', {
     p_search: search.trim() || null, p_institution_id: null, p_role: null, p_status: null, p_limit: 50, p_offset: 0,
   }));
   return list.map(r => ({
     id: String(r.user_id ?? r.profile_id), name: r.full_name || r.email || 'Unnamed', email: r.email ?? '', role: r.role ?? '',
-    state: r.account_state ?? '', institution: r.institution_name ?? '', total: Number(r.total_count) || 0,
+    state: String(r.account_state ?? '').toLowerCase(), institution: r.institution_name ?? '', institutionId: String(r.institution_id ?? ''), total: Number(r.total_count) || 0,
   }));
-}
-export async function setInstitutionStatus(id: string, status: 'active' | 'suspended') {
-  const { error } = await supabase.rpc('platform_set_institution_status', { p_institution_id: id, p_status: status });
-  if (error) throw new UserError(error.code === '42501' ? 'Only the platform superadmin can change this.' : error.message);
 }

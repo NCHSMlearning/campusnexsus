@@ -447,7 +447,7 @@ export function fetchInstitutionCounts(profile: Profile): Promise<Count[]> {
   return Promise.all([
     counted('Active students', head(people).eq('role', 'student').in('status', ['approved', 'active'])),
     counted('Lecturers', head(people).eq('role', 'lecturer').in('status', ['approved', 'active'])),
-    counted('Accounts to approve', head(people).eq('role', 'student').eq('status', 'pending')),
+    counted('Accounts to approve', head(people).in('role', ['student', 'lecturer']).in('status', ['pending', 'pending_application', 'submitted', 'awaiting_approval'])),
     counted('Marks to approve', head('student_marks').eq('published', false).in('approval_status', ['pending', 'submitted', 'awaiting_approval', 'Pending'])),
   ]);
 }
