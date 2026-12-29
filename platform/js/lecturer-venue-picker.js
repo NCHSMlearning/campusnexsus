@@ -142,16 +142,26 @@ window.LecturerVenuePicker = (function () {
         el('open').addEventListener('click', openMap);
         el('search').addEventListener('click', search);
         el('query').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
+        // Precise fix first; indoors or on a laptop that can time out, so retry
+        // with the network position.
+        function locate(precise) {
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    openMap();
+                    choose({ lat: pos.coords.latitude, lng: pos.coords.longitude }, { center: true, name: true });
+                    if (pos.coords.accuracy > 100) status(`📍 ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}, but only accurate to about ${Math.round(pos.coords.accuracy)} m. Drag the marker onto your classroom.`, false);
+                },
+                error => {
+                    if (error.code === 1) return status('Location is blocked for this site. Allow it from the icon beside the web address, then press the button again.', false);
+                    if (precise) return locate(false);
+                    status('Your device could not find its position. Turn on Location in its settings, or pick the spot on the map.', false);
+                },
+                { enableHighAccuracy: precise, timeout: precise ? 12000 : 20000, maximumAge: precise ? 0 : 60000 });
+        }
         el('here').addEventListener('click', () => {
             if (!navigator.geolocation) return status('This device cannot share its location.', false);
             status('Finding your location…', true);
-            navigator.geolocation.getCurrentPosition(
-                pos => {
-                    choose({ lat: pos.coords.latitude, lng: pos.coords.longitude }, { center: true, name: true });
-                    if (pos.coords.accuracy > 100) status(`Location is only accurate to about ${Math.round(pos.coords.accuracy)} m. Check it on the map.`, false);
-                },
-                () => status('Location was not shared. Pick the spot on the map instead.', false),
-                { enableHighAccuracy: true, timeout: 15000 });
+            locate(true);
         });
         savedSelect.addEventListener('change', () => {
             const v = saved[savedSelect.value];
