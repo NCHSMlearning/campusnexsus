@@ -10,7 +10,18 @@ const BLOCK_MAP={"2024":"Block 4","2025":"Block 2","2026":"Introductory","2027":
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let api=null,tenantId=null,records=[],students=[],selected=new Set(),columns=[],busy=false;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const notify=(m,bad=false)=>{if(typeof window.showNotification==="function")window.showNotification(m,bad?"error":"success");else console[bad?"error":"log"]("[NCK Admin]",m);};
+const notify=(m,bad=false)=>{
+ if(typeof window.showNotification==="function"){window.showNotification(m,bad?"error":"success");return;}
+ console[bad?"error":"log"]("[NCK Admin]",m);
+ let t=$("iaNckToast");if(!t){t=document.createElement("div");t.id="iaNckToast";t.setAttribute("role","status");document.body.append(t);}
+ t.textContent=m;t.style.cssText="position:fixed;right:18px;bottom:18px;z-index:10080;max-width:min(420px,90vw);padding:13px 16px;border-radius:12px;font-weight:700;font-size:14px;color:#fff;box-shadow:0 10px 30px #0005;background:"+(bad?"#b42318":"#0f766e");
+ clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.remove(),7000);
+};
+// Pending sheets are still awaiting review, so scores can be added or corrected.
+// Approved and published sheets are locked.
+const locked=r=>r.published===true||String(r.approval_status||"draft").toLowerCase()==="approved";
+// Typed but unsaved scores, so searching or selecting does not discard them.
+const drafts=new Map(),draftKey=(id,column)=>id+"|"+column;
 const intake=()=>$("iaNckIntake")?.value||"",sheet=()=>{const v=$("iaNckSheetType")?.value||"XY_FORMS";return v==="ASSESSMENT"?"ASSESSMENT_CASE":v;};
 const block=()=>BLOCK_MAP[intake()]||"Block 1";
 const db=()=>{if(!api?.db||!tenantId||!api?.user?.id)throw new Error("Verified institution administrator session is not ready.");return api.db;};
@@ -39,10 +50,11 @@ function render(){
  body.innerHTML=shown.map(r=>{
   const s=parseScores(r),avg=mean(r),id=esc(r.id),published=r.published===true;
   return "<tr data-nck-id='"+id+"'><td><input type='checkbox' class='ia-nck-select' value='"+id+"' "+(selected.has(String(r.id))?"checked":"")+"></td><td><strong>"+esc(r.student_name||"Student")+"</strong><small>"+esc(r.program||"KRCHN")+" · "+esc(r.block||"Block not set")+"</small></td><td>"+esc(r.admission_number||"—")+"</td>"+
-  columns.map(c=>"<td><input class='ia-nck-score' type='number' min='0' max='100' step='0.01' inputmode='decimal' data-column='"+esc(c)+"' aria-label='"+esc(c)+" score' value='"+esc(enteredColumns(r,columns).has(c)?s[c]:"")+"' "+((published||["pending","approved"].includes(String(r.approval_status||"draft").toLowerCase()))?"disabled":"")+"></td>").join("")+
+  columns.map(c=>"<td><input class='ia-nck-score' type='number' min='0' max='100' step='0.01' inputmode='decimal' data-column='"+esc(c)+"' aria-label='"+esc(c)+" score' value='"+esc(drafts.has(draftKey(r.id,c))?drafts.get(draftKey(r.id,c)):enteredColumns(r,columns).has(c)?s[c]:"")+"' "+(locked(r)?"disabled":"")+"></td>").join("")+
   "<td><strong>"+(avg===null?"—":avg.toFixed(1)+"%")+"</strong></td><td>"+(avg===null?"—":grade(avg))+"</td><td>"+esc(r.status||r.approval_status||"draft")+"</td><td><span class='ia-nck-pill "+(published?"is-published":"is-draft")+"'>"+(published?"Published":"Not published")+"</span></td></tr>";
  }).join("");
  $("iaNckSelectAll")?.addEventListener("change",e=>{shown.forEach(r=>{if(e.target.checked)selected.add(String(r.id));else selected.delete(String(r.id));});render();});
+ body.querySelectorAll(".ia-nck-score").forEach(el=>el.addEventListener("input",()=>drafts.set(draftKey(el.closest("tr").dataset.nckId,el.dataset.column),el.value)));
  body.querySelectorAll(".ia-nck-select").forEach(el=>el.addEventListener("change",()=>{if(el.checked)selected.add(el.value);else selected.delete(el.value);}));
  status(shown.length+" of "+records.length+" sheets · "+intake()+" · "+block()+" · "+sheet()+" · "+columns.length+" clinical columns");
 }
@@ -52,8 +64,9 @@ async function loadIntakes(){
  const years=[...new Set(data.map(x=>String(x.intake_year||"").trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
  const el=$("iaNckIntake");if(!el)return;const old=el.value;el.innerHTML=years.map(y=>"<option value='"+esc(y)+"'>"+esc(y)+" Intake</option>").join("")||"<option value=''>No approved KRCHN intakes found</option>";if(years.includes(old))el.value=old;
 }
-async function load(){
- if(busy)return;setBusy(true);status("Loading tenant-scoped NCK records…");
+// reload() is also used after saving, while the buttons are still busy.
+async function reload(){
+ status("Loading tenant-scoped NCK records…");
  try{
   api=window.CampusInstitutionAdmin;tenantId=api?.institutionId;if(!tenantId)throw new Error("Institution context is not ready.");
   if(!intake()){records=[];render();status("No approved KRCHN intake is available.",true);return;}
@@ -61,7 +74,12 @@ async function load(){
   const data=await fetchAllPages(()=>db().from("nck_marks").select("*").eq("institution_id",tenantId).eq("program","KRCHN").eq("academic_year",intake()).eq("block",block()).eq("subject_name",sheet()).order("student_name",{ascending:true}));
   records=data;selected.clear();render();
  }catch(e){console.error("[Institution NCK]",e);status("NCK load failed: "+e.message,true);notify("NCK load failed: "+e.message,true);}
- finally{setBusy(false);}
+}
+// A change of intake or sheet made while loading is run afterwards, not dropped.
+let loadAgain=false;
+async function load(){
+ if(busy){loadAgain=true;return;}setBusy(true);
+ try{do{loadAgain=false;await reload();}while(loadAgain);}finally{setBusy(false);}
 }
 async function resolveUserId(p){
  const candidate=String(p?.user_id||"").trim();if(UUID.test(candidate))return candidate;
@@ -96,35 +114,37 @@ async function assign(){
   }
   notify(inserted+" sheets assigned; "+skipped+" skipped; "+failed.length+" failed.",failed.length>0);
   if(failed.length)console.warn("[NCK cohort assignment issues]",failed);
-  await load();
+  await reload();
  }catch(e){status("Cohort assignment failed: "+e.message,true);notify("Cohort assignment failed: "+e.message,true);}
  finally{setBusy(false);}
 }
 async function save(){
- if(busy)return;const body=$("iaNckTableBody");if(!body)return;setBusy(true);
+ if(busy)return;const edited=records.filter(r=>columns.some(c=>drafts.has(draftKey(r.id,c))));
+ if(!edited.length){notify("No score changes to save. Type a score first.");return;}
+ setBusy(true);status("Saving scores…");
  let saved=0,skipped=0,failed=[];
  try{
-  const rows=[...body.querySelectorAll("tr[data-nck-id]")];
-  for(const tr of rows){
-   const id=tr.dataset.nckId,row=records.find(r=>String(r.id)===id);if(!row||row.published===true||["pending","approved"].includes(String(row.approval_status||"draft").toLowerCase())){skipped++;continue;}
+  for(const row of edited){
+   const id=String(row.id);if(locked(row)){skipped++;continue;}
    try{
     const rawOriginal=parseScores(row),present=enteredColumns(row,columns),original={};columns.forEach(c=>{if(present.has(c))original[c]=rawOriginal[c];});const next={...original};
-    tr.querySelectorAll(".ia-nck-score").forEach(input=>{if(input.value==="")delete next[input.dataset.column];else next[input.dataset.column]=Number(input.value);});
-    const changed=columns.some(c=>String(next[c]??"")!==String(original[c]??""));if(!changed){skipped++;continue;}
+    columns.forEach(c=>{if(!drafts.has(draftKey(id,c)))return;const v=drafts.get(draftKey(id,c));if(v==="")delete next[c];else next[c]=Number(v);});
+    const clear=()=>columns.forEach(c=>drafts.delete(draftKey(id,c)));
+    const changed=columns.some(c=>String(next[c]??"")!==String(original[c]??""));if(!changed){clear();skipped++;continue;}
     const numeric=columns.map(c=>next[c]).filter(v=>v!==null&&v!==undefined&&v!=="").map(Number).filter(Number.isFinite);
     if(numeric.some(v=>v<0||v>100))throw new Error("Scores must be between 0 and 100.");
     const vals=numeric;
     const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0,final=vals.length?Math.round(avg*10)/10:null,now=new Date().toISOString();
-    const resolvedStudentId=await resolveUserId(row);if(!resolvedStudentId)throw new Error("Student profile user_id could not be verified; refresh the cohort before saving.");
+    const resolvedStudentId=UUID.test(String(row.student_id||""))?row.student_id:await resolveUserId(row);if(!resolvedStudentId)throw new Error("Student profile user_id could not be verified; refresh the cohort before saving.");
     const patch={student_id:resolvedStudentId,institution_id:tenantId,student_name:row.student_name||"Unknown",admission_number:row.admission_number||null,subject_name:sheet(),block:block(),assessment_type:row.assessment_type||sheet(),scores:next,score_presence:columns.filter(c=>next[c]!==undefined),cat1_score:row.cat1_score??null,cat2_score:row.cat2_score??null,exam_score:row.exam_score??null,final_score:final,grade:vals.length?grade(avg):null,status:vals.length?(avg>=60?"passed":"failed"):"pending",graded_by:api.user.full_name||api.user.name||api.user.email||"Institution Administrator",academic_year:intake(),program:"KRCHN",updated_at:now,approval_status:"pending",approved_by:null,approved_at:null,published:false,published_at:null,published_by:null,rejection_reason:null,submitted_at:now,submitted_by:api.user.id};
     const {data,error}=await db().from("nck_marks").update(patch).eq("id",id).eq("institution_id",tenantId).eq("academic_year",intake()).eq("block",block()).eq("subject_name",sheet()).eq("published",false).select("id");
     if(error)throw error;if(!data?.length)throw new Error("Record was not updated; it may have been published or is outside this institution.");
-    saved++;
+    clear();saved++;
    }catch(e){failed.push((row.student_name||id)+": "+e.message);}
   }
   notify(saved+" score sheets saved and submitted for institutional review; "+skipped+" skipped; "+failed.length+" failed.",failed.length>0);
   if(failed.length)console.error("[NCK save errors]",failed);
-  await load();
+  await reload();
  }catch(e){status("Save failed: "+e.message,true);notify("Save failed: "+e.message,true);}
  finally{setBusy(false);}
 }
@@ -139,7 +159,7 @@ async function publish(){
  setBusy(true);
  try{
   const now=new Date().toISOString(),{data,error}=await db().from("nck_marks").update({published:true,published_at:now,published_by:api.user.id,status:"published",approval_status:"approved",approved_by:api.user.id,approved_at:now,updated_at:now}).in("id",eligible.map(r=>r.id)).eq("institution_id",tenantId).eq("academic_year",intake()).eq("block",block()).eq("subject_name",sheet()).eq("published",false).select("id");
-  if(error)throw error;const count=data?.length||0;notify(count+" NCK result(s) published.");selected.clear();await load();
+  if(error)throw error;const count=data?.length||0;notify(count+" NCK result(s) published.");selected.clear();await reload();
  }catch(e){status("Publication failed: "+e.message,true);notify("Publication failed: "+e.message,true);}
  finally{setBusy(false);}
 }
@@ -148,7 +168,7 @@ async function removeSelected(){
  const eligible=records.filter(r=>ids.includes(String(r.id))&&!r.published);
  if(!eligible.length){notify("Published sheets cannot be removed.",true);return;}
  if(!confirm("Remove "+eligible.length+" selected unpublished sheets? This cannot be undone."))return;
- setBusy(true);try{const {data,error}=await db().from("nck_marks").delete().in("id",eligible.map(r=>r.id)).eq("institution_id",tenantId).eq("academic_year",intake()).eq("block",block()).eq("subject_name",sheet()).eq("published",false).select("id");if(error)throw error;notify((data?.length||0)+" unpublished sheets removed.");selected.clear();await load();}catch(e){status(e.message,true);notify("Removal failed: "+e.message,true);}finally{setBusy(false);}
+ setBusy(true);try{const {data,error}=await db().from("nck_marks").delete().in("id",eligible.map(r=>r.id)).eq("institution_id",tenantId).eq("academic_year",intake()).eq("block",block()).eq("subject_name",sheet()).eq("published",false).select("id");if(error)throw error;notify((data?.length||0)+" unpublished sheets removed.");selected.clear();await reload();}catch(e){status(e.message,true);notify("Removal failed: "+e.message,true);}finally{setBusy(false);}
 }
 function exportCsv(){
  const rows=[["Student","Admission number","Intake","Block","Sheet",...columns,"Mean","Grade","Result status","Approval","Published"]];
@@ -232,8 +252,8 @@ async function printFullCohort(){
 }
 
 function fastEntryDialog(){
- const eligible=records.filter(r=>!r.published&&!["pending","approved"].includes(String(r.approval_status||"draft").toLowerCase())).slice().sort((a,b)=>String(a.student_name||"").localeCompare(String(b.student_name||"")));
- if(!eligible.length){notify("Assign the cohort first. No editable NCK sheets are available.",true);return;}
+ const eligible=records.filter(r=>!locked(r)).slice().sort((a,b)=>String(a.student_name||"").localeCompare(String(b.student_name||"")));
+ if(!eligible.length){notify(records.length?"Every sheet here is approved or published, so scores are locked.":"Assign the cohort first. There are no NCK sheets for this intake yet.",true);return;}
  let index=0,area=columns[0]||"",saving=false;
  const overlay=document.createElement("div");overlay.className="ia-nck-fast-overlay";
  overlay.innerHTML="<section class='ia-nck-fast-dialog' role='dialog' aria-modal='true' aria-labelledby='iaNckFastTitle'><header><div><span>NCK CLINICAL ASSESSMENT</span><h2 id='iaNckFastTitle'>Fast Entry</h2><p>Record one clinical area at a time and move through the cohort.</p></div><button type='button' data-close aria-label='Close'>×</button></header><div class='ia-nck-fast-progress'><span data-progress></span><div><i data-bar></i></div></div><label>Student<select data-student></select></label><div class='ia-nck-fast-student' data-info></div><label>Assessment area<select data-area></select></label><label>Clinical score <small>(0–100)</small><input data-score type='number' min='0' max='100' step='0.5' inputmode='decimal' placeholder='Enter score'></label><p class='ia-nck-fast-message' data-message aria-live='polite'>Scores save immediately. Blank means not assessed; 0 is a valid score.</p><footer><button type='button' data-prev>Previous</button><button type='button' data-save>Save &amp; Next</button></footer></section>";
@@ -246,6 +266,7 @@ function fastEntryDialog(){
  const show=()=>{const r=eligible[index],raw=parseScores(r),present=enteredColumns(r,columns);student.value=String(index);areaSelect.value=area;score.value=present.has(area)&&raw[area]!==undefined?String(raw[area]):"";info.innerHTML="<strong>"+esc(r.student_name||"Student")+"</strong><br>Admission: "+esc(r.admission_number||"—")+" · "+esc(r.program||"KRCHN")+" · "+esc(r.block||block());progress.textContent="Student "+(index+1)+" of "+eligible.length;bar.style.width=((index+1)/eligible.length*100)+"%";prevBtn.disabled=index===0;saveBtn.textContent=index===eligible.length-1?"Save mark":"Save & Next";message.textContent="Scores save immediately. Blank means not assessed; 0 is a valid score.";};
  student.addEventListener("change",()=>{index=Number(student.value);show();});areaSelect.addEventListener("change",()=>{area=areaSelect.value;show();});
  prevBtn.addEventListener("click",()=>{if(index>0){index--;show();}});
+ score.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();saveBtn.click();}});
  overlay.querySelector("[data-close]").addEventListener("click",close);
  saveBtn.addEventListener("click",async()=>{
   if(saving)return;const r=eligible[index],value=score.value.trim();if(value===""){message.textContent="Enter a score before saving, or leave this area blank and choose another student.";return;}
@@ -257,12 +278,12 @@ function fastEntryDialog(){
    const patch={scores:raw,score_presence:[...present],final_score:avg===null?null:Math.round(avg*10)/10,grade:avg===null?null:grade(avg),status:avg===null?"pending":avg>=60?"passed":"failed",graded_by:api.user.full_name||api.user.name||api.user.email||"Institution Administrator",updated_at:now,approval_status:"pending",approved_by:null,approved_at:null,published:false,published_at:null,published_by:null,rejection_reason:null,submitted_at:now,submitted_by:api.user.id};
    const {data,error}=await db().from("nck_marks").update(patch).eq("id",r.id).eq("institution_id",tenantId).eq("academic_year",intake()).eq("block",block()).eq("subject_name",sheet()).eq("published",false).select("id");
    if(error)throw error;if(!data?.length)throw new Error("Record was not updated. Refresh and check its review/publication status.");
-   Object.assign(r,patch);render();message.textContent="Saved "+area+" for "+(r.student_name||"student")+".";
-   if(index<eligible.length-1){index++;show();}else{message.textContent="All students visited. The last mark was saved successfully.";saveBtn.textContent="Done";setTimeout(close,700);}
+   Object.assign(r,patch);drafts.delete(draftKey(r.id,area));render();message.textContent="Saved "+area+" for "+(r.student_name||"student")+".";
+   if(index<eligible.length-1){index++;show();score.focus();}else{message.textContent="All students visited. The last mark was saved successfully.";saveBtn.textContent="Done";setTimeout(close,700);}
   }catch(e){message.textContent="Save failed: "+e.message;notify("Fast Entry failed: "+e.message,true);}
   finally{saving=false;saveBtn.disabled=false;prevBtn.disabled=index===0;}
  });
- show();
+ show();score.focus();
 }
 
 function bind(){

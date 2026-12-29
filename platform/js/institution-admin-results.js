@@ -239,7 +239,7 @@
     // a positive score below the programme threshold is failed.
     const pmPassed=pmAllApproved.filter(r=>{const score=effectiveScore(r);return Number.isFinite(score)&&score>=passThreshold(r);}).length;
     const pmFailed=pmAllApproved.filter(r=>{const score=effectiveScore(r);return Number.isFinite(score)&&score>0&&score<passThreshold(r);}).length;
-    const pmRetakes=pmAllApproved.filter(isRetake).length;
+    const pmRetakes=pmAllApproved.filter(isRepeat).length;
     const approvedTotal=records.filter(r=>statusOf(r)==="approved").length;
     const today=new Date().toISOString().slice(0,10);
     const approvedToday=filtered("iaMASearch").filter(r=>statusOf(r)==="approved"&&String(r.approved_at||"").slice(0,10)===today).length;
@@ -276,7 +276,7 @@
     if(!rows.length){empty("iaMarksApprovalRows",8,"There are no marks awaiting approval.");return;}
     body.replaceChildren();
     rows.forEach(r=>{const tr=document.createElement("tr");
-      [r.student_name,r.admission_number,r.program,r.block,r.subject_name,effectiveScore(r),dateLabel(r.submitted_at)].forEach(v=>cell(tr,v));
+      [r.student_name,r.admission_number,r.program,r.block,unitLabel(r),effectiveScore(r),dateLabel(r.submitted_at)].forEach(v=>cell(tr,v));
       const td=document.createElement("td");td.className="ia-mark-approval-actions";
       const review=document.createElement("button");review.type="button";review.className="ia-secondary-btn";review.textContent=retakesFor(r).length?"Review marks · Retake":"Review marks";review.dataset.markReview=r.id;
       const approve=document.createElement("button");approve.type="button";approve.className="ia-primary-btn";approve.textContent="Approve";approve.dataset.markAction="approve";approve.dataset.id=r.id;
@@ -301,6 +301,9 @@
   function retakesFor(row) {
     return retakeMap.get(String(row.admission_number||"")+"::"+String(row.subject_name||""))||[];
   }
+  // A star marks a repeat unit, whether the retake is stored on the mark or in the retake register.
+  function isRepeat(row){return isRetake(row)||Number(row.retake_count)>0||retakesFor(row).length>0;}
+  function unitLabel(row){return (row.subject_name||"—")+(isRepeat(row)?" ★":"");}
   function effectiveScore(row) {
     const attempts=retakesFor(row);
     if(attempts.length){const latest=attempts[attempts.length-1],score=Number(latest.total_score);if(latest.total_score!==null&&latest.total_score!==undefined&&latest.total_score!==""&&Number.isFinite(score))return score;}
@@ -385,7 +388,7 @@
       const first=items[0],tr=document.createElement("tr");
       const checkCell=document.createElement("td"),check=document.createElement("input");
       check.type="checkbox";check.checked=selectedPublishStudents.has(key);check.dataset.selectPublishStudent=key;checkCell.append(check);tr.append(checkCell);
-      cell(tr,index+1);cell(tr,first.student_name||"Student profile not found");cell(tr,first.admission_number||first.student_id||"—");cell(tr,first.program||"—");
+      cell(tr,index+1);const repeats=items.filter(isRepeat),nameCell=cell(tr,(first.student_name||"Student profile not found")+(repeats.length?" ★":""));if(repeats.length)nameCell.title="★ Repeat unit (retake): "+repeats.map(r=>r.subject_name).join(", ");cell(tr,first.admission_number||first.student_id||"—");cell(tr,first.program||"—");
       const scores=items.map(effectiveScore),scored=scores.filter(Number.isFinite);
       const pass=items.filter(r=>Number.isFinite(effectiveScore(r))&&effectiveScore(r)>=passThreshold(r)).length;
       const fail=items.filter(r=>Number.isFinite(effectiveScore(r))&&effectiveScore(r)>0&&effectiveScore(r)<passThreshold(r)).length;
@@ -435,7 +438,7 @@
     const thead=document.createElement("thead"),header=document.createElement("tr");
     ["#","Subject / Unit","Score","Grade","Points","Approval","Published","Action"].forEach(v=>{const th=document.createElement("th");th.textContent=v;header.append(th);});thead.append(header);table.append(thead);
     const tbody=document.createElement("tbody");
-    items.forEach((row,i)=>{const tr=document.createElement("tr");cell(tr,i+1);cell(tr,row.subject_name||"—");cell(tr,Number.isFinite(effectiveScore(row))?effectiveScore(row)+"%":"—");cell(tr,officialGrade(row));cell(tr,gradePoints(row));cell(tr,officialStatus(row));const pub=cell(tr,row.published===true?"Published":"Draft");pub.className=row.published===true?"ia-publish-cell-live":"ia-publish-cell-draft";
+    items.forEach((row,i)=>{const tr=document.createElement("tr");cell(tr,i+1);cell(tr,unitLabel(row));cell(tr,Number.isFinite(effectiveScore(row))?effectiveScore(row)+"%":"—");cell(tr,officialGrade(row));cell(tr,gradePoints(row));cell(tr,officialStatus(row));const pub=cell(tr,row.published===true?"Published":"Draft");pub.className=row.published===true?"ia-publish-cell-live":"ia-publish-cell-draft";
       const action=document.createElement("td");
       if(row.published===true){const b=document.createElement("button");b.type="button";b.className="ia-danger-btn";b.textContent="Unpublish";b.dataset.modalUnpublishUnit=row.id;action.append(b);}
       else if(isCompleteForApproval(row)){const b=document.createElement("button");b.type="button";b.className="ia-primary-btn";b.textContent="Publish";b.dataset.modalPublishUnit=row.id;action.append(b);}
@@ -454,7 +457,7 @@
     if(!rows.length){empty("iaPublishedMarksRows",10,"No published results are available for this institution.");return;}
     body.replaceChildren();
     rows.forEach(r=>{const tr=document.createElement("tr");
-      [r.student_name,r.admission_number,r.program,r.block,r.subject_name,r.academic_year,effectiveScore(r),r.final_grade||r.grade,dateLabel(r.published_at)].forEach(v=>cell(tr,v));
+      [r.student_name,r.admission_number,r.program,r.block,unitLabel(r),r.academic_year,effectiveScore(r),officialGrade(r),dateLabel(r.published_at)].forEach(v=>cell(tr,v));
       const td=document.createElement("td"),button=document.createElement("button");button.type="button";button.className="ia-danger-btn";button.textContent="Unpublish";button.dataset.unpublishMark=r.id;td.append(button);tr.append(td);body.append(tr);
     });
   }
