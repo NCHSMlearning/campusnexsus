@@ -2361,7 +2361,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 <script src="/js/campus-nexus-code-guard.js?v=20261201-global-guard-v3" defer></script>
 <script src="/platform/examinations/source/js/cnseb-admin-workspace.js?v=20261202-device-presence-v1"></script>
 <script src="/platform/examinations/source/js/exam-access-policy.js?v=20261202-institution-method-policy-v1"></script>
-<script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
+<script src="/js/campus-nexus-scroll-repair.js?v=20261229-loop-fix" defer></script>
 <script>
 window.toggleAdminExamLink=function(){var field=document.getElementById("examLinkField");var button=document.getElementById("toggleExamLinkButton");if(!field||!button)return;var opening=field.hidden;field.hidden=!opening;button.setAttribute("aria-expanded",String(opening));button.innerHTML=opening?'<i class="fas fa-eye-slash"></i> Hide online exam link':'<i class="fas fa-link"></i> Enable online exam link';if(opening){var input=document.getElementById("examLink");if(input)input.focus();}};
 </script>

@@ -157,7 +157,12 @@
     var modalLocked = document.body.style.overflow === 'hidden' || /(?:^|;)\\s*overflow-y?\\s*:\\s*hidden/i.test(bodyStyle);
     document.documentElement.classList.toggle('cn-modal-scroll-locked', modalLocked);
     if (!drawerOpen && !scrim) {
-      document.body.classList.remove('mobile-sidebar-open', 'nchsm-nav-open');
+      // Remove only what is there. classList.remove() rewrites the class
+      // attribute even when nothing changes, which would wake the observer
+      // below again and loop on every frame.
+      ['mobile-sidebar-open', 'nchsm-nav-open'].forEach(function (name) {
+        if (document.body.classList.contains(name)) document.body.classList.remove(name);
+      });
     }
   }
 
