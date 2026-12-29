@@ -740,6 +740,7 @@ function reviewSessionReport(position, target) {
             dialog.remove();
         }, { once: true });
         dialog.showModal();
+        dialog.scrollTop = 0;
     });
 }
 
