@@ -968,3 +968,8 @@ html[data-institution-portal="true"] #dashboard .dashboard-exam-tabs button.acti
 @media(max-width:600px){.cn-exam-next-class{padding:14px 13px}.cn-next-main{align-items:flex-start;gap:10px}.cn-next-time{min-width:78px;padding:9px 8px}.cn-next-time b{font-size:18px}.cn-next-detail h3{font-size:13px}.cn-next-detail p{font-size:9px}.cn-next-head a{font-size:9px}}
 
 .exam-missed-note{display:flex;align-items:flex-start;gap:9px;padding:10px 11px;border:1px solid #f0c8cd;border-radius:10px;background:#fff5f5;color:#a32632;font-size:10px;line-height:1.5}.exam-missed-note>i{margin-top:2px}.exam-missed-note b,.exam-missed-note small{display:block}.exam-missed-note small{margin-top:3px;color:#8e4b52}
+
+/* On phones the badge sat on top of the date, so it takes its own line. */
+@media(max-width:680px){#dashboard .dashboard-welcome{padding-bottom:58px}}
+/* Institution colours are chosen for light pages; keep the dark side menu readable. */
+html[data-institution-portal="true"] .exam-nav a.active,html[data-institution-portal="true"] .exam-nav a.active i,html .exam-sidebar a b{color:#fff!important}

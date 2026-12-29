@@ -324,7 +324,7 @@
       ".stat-card .value,.metric-card .value,.stat-value,.metric-value,.kpi-value{color:"+primary+"}"+
       ".section-heading,.section-header,.panel-heading,.card-header{border-color:var(--cn-border)}"+
       ".section-heading .icon,.section-header .icon,.panel-heading .icon{color:"+secondary+"}"+
-      "a:not(.sidebar-menu a):not(.ia-nav-item){color:"+secondary+"}"+
+      "a:not(.sidebar-menu a):not(.ia-nav-item):not(.exam-nav a){color:"+secondary+"}"+
       "button:not(.sidebar-menu button):not(.ia-nav-item),.btn,.button{accent-color:"+secondary+"}"+
       ".btn-primary,.primary-button,.primary-btn,.button-primary,.submit-button,.action-primary{background:"+primary+"!important;border-color:"+primary+"!important;color:#fff!important}"+
       ".btn-secondary,.secondary-button,.button-secondary,.outline-button{border-color:"+secondary+"!important;color:"+secondary+"!important}"+
