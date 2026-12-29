@@ -317,7 +317,7 @@ async function initializeSessionReporting() {
         targetYearSelect.replaceChildren();
         const placeholder = document.createElement('option'); placeholder.value=''; placeholder.textContent='-- Select reporting year --'; targetYearSelect.appendChild(placeholder);
         for(let y=1;y<=Math.min(totalYears,10);y++){const o=document.createElement('option');o.value=String(y);o.textContent='Year '+y;targetYearSelect.appendChild(o);}
-        targetYearSelect.disabled = true;
+        targetYearSelect.disabled = !(totalYears > 0);
         const profilePeriodIndex = Math.max(0, periods.findIndex(p => p === previousPeriod)) + (previousPeriod ? 1 : 0);
         // The saved student profile is the authoritative previous position.
         // Cohort date calculation is only a fallback for legacy profiles missing it.
@@ -354,13 +354,11 @@ async function initializeSessionReporting() {
         sessionSelect.replaceChildren();
         const ph = document.createElement('option'); ph.value = ''; ph.textContent = '-- Select reporting session --'; sessionSelect.appendChild(ph);
         periods.forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; sessionSelect.appendChild(o); });
-        // Both fields always come from the student's record and cannot be edited.
-        targetYearSelect.disabled = true;
-        sessionSelect.disabled = true;
+        // Filled in from the student's record; the student may change either one.
+        targetYearSelect.disabled = !(totalYears > 0);
+        sessionSelect.disabled = false;
         if (!positionKnown) {
-            targetYearSelect.value = '';
-            sessionSelect.value = '';
-            if (targetYearHelp) targetYearHelp.textContent = 'Your current year of study or period is not recorded. Ask your institution to update your profile.';
+            if (targetYearHelp) targetYearHelp.textContent = 'Your current year of study or period is not recorded. Choose the one you are reporting into.';
             return;
         }
         let year = previousYear, index = currentIndex;
@@ -374,9 +372,10 @@ async function initializeSessionReporting() {
         syncAcademicYear();
         if (targetYearHelp) targetYearHelp.textContent = finished
             ? 'You are in the final period of your programme. There is no next period to report to.'
-            : 'Set from your current position. Choose Repeating if you are repeating this period.';
+            : 'Filled in from your current position. Choose Repeating if you are repeating this period.';
     };
     if (statusSelect) statusSelect.onchange = syncTargetPeriod;
+    if (targetYearSelect) targetYearSelect.onchange = syncAcademicYear;
     // The Clear button would otherwise leave the fixed fields empty.
     const reportForm = safeGetElement('enrReportForm');
     if (reportForm) reportForm.onreset = () => setTimeout(syncTargetPeriod, 0);
@@ -392,7 +391,7 @@ async function initializeSessionReporting() {
     safeSetText('enrReportCurrentProgram', getProgramDisplayName(programCode));
     safeSetText('enrReportProgramType', (structure.type || label) + ' structure');
     safeSetText('enrReportSessionLabel', label + ' you are reporting for *');
-    safeSetText('enrReportSessionHelpText', 'Set from your current position. It cannot be changed.');
+    safeSetText('enrReportSessionHelpText', 'Filled in from your current position. You can change it.');
     safeSetText('enrReportInstructions', 'Report for your next ' + label.toLowerCase() + '. Unit registration follows once it is approved.');
     safeSetText('enrReportTitle', 'Report Back to ' + label);
     safeSetText('enrReportAutoDetect', current ? 'You are currently in ' + current : 'Select the ' + label.toLowerCase() + ' you are reporting for.');
@@ -434,7 +433,7 @@ async function submitSessionReport() {
             feedback.style.color = '#dc2626';
             feedback.style.border = '1px solid #fecaca';
             feedback.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + (!targetYear || !session
-                ? 'Your reporting year of study and period could not be set from your record. Ask your institution to update your profile.'
+                ? 'Please choose the reporting year of study and period.'
                 : 'Please select the academic year.');
         }
         return;
@@ -673,27 +672,31 @@ async function readCurrentAcademicPosition(sb, user) {
     };
 }
 
+// The period the record says should come next, when it differs from the choice.
+function unexpectedPeriodNote(position, target) {
+    const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+    const structure = ENR_STATE.academicStructure;
+    const periods = (structure?.periods || []).map(p => typeof p === 'string' ? p : p.name).filter(Boolean);
+    const perYear = Math.max(1, Number(structure?.config?.periods_per_year) || periods.length);
+    const index = periods.findIndex(p => same(p, position.period));
+    if (!position.year || index < 0) return null;
+    let year = position.year, next = index;
+    if (target.status !== 'Repeating') {
+        next += 1;
+        if (next >= perYear) { next = 0; year += 1; }
+    }
+    if (target.targetYear === year && same(target.session, periods[next])) return null;
+    return 'Your record shows your next period as Year ' + year + ', ' + periods[next] +
+        '. Your institution may not be able to approve a different one.';
+}
+
 // Returns why this report cannot be submitted, or null when it can.
 function checkReportTarget(position, target, reports) {
     const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
     const repeating = target.status === 'Repeating';
     const structure = ENR_STATE.academicStructure;
-    const periods = (structure?.periods || []).map(p => typeof p === 'string' ? p : p.name).filter(Boolean);
-    const perYear = Math.max(1, Number(structure?.config?.periods_per_year) || periods.length);
-    const index = periods.findIndex(p => same(p, position.period));
-
     if (!repeating && same(target.session, position.period) && (!position.year || position.year === target.targetYear)) {
         return 'You are already in ' + position.period + '. You cannot report for the period you are in; choose Repeating if you are repeating it.';
-    }
-    if (position.year && index >= 0) {
-        let year = position.year, next = index;
-        if (!repeating) {
-            next += 1;
-            if (next >= perYear) { next = 0; year += 1; }
-        }
-        if (target.targetYear !== year || !same(target.session, periods[next])) {
-            return 'Your next period is Year ' + year + ', ' + periods[next] + '. Refresh the page and try again.';
-        }
     }
     const existing = latestReportsByPeriod(reports).find(r =>
         Number(r.target_year_of_study) === target.targetYear && same(r.session, target.session));
@@ -716,6 +719,7 @@ function reviewSessionReport(position, target) {
     // Plain grid rows: the portal's global table styles break a <table> on phones.
     const line = (cells, style) => '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:9px 0;' +
         'border-bottom:1px solid #e2e8f0;overflow-wrap:anywhere;' + style + '">' + cells + '</div>';
+    const note = unexpectedPeriodNote(position, target);
     const dialog = document.createElement('dialog');
     dialog.id = 'enrReportReview';
     dialog.setAttribute('aria-labelledby', 'enrReportReviewTitle');
@@ -728,6 +732,7 @@ function reviewSessionReport(position, target) {
         rows.map(([name, now, after]) => line('<span style="font-weight:600;">' + escapeHtml(name) + '</span><span>' +
             escapeHtml(String(now)) + '</span><span style="font-weight:800;color:#047857;">' + escapeHtml(String(after)) + '</span>', '')).join('') +
         '</div>' +
+        (note ? '<p style="margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:13px;">' + escapeHtml(note) + '</p>' : '') +
         '<p style="margin:12px 0 4px;font-size:13px;"><strong>Status:</strong> ' + escapeHtml(target.status) +
         (target.remarks ? '<br><strong>Remarks:</strong> ' + escapeHtml(target.remarks) : '') + '</p>' +
         '<ul style="margin:10px 0 16px;padding-left:18px;font-size:13px;line-height:1.6;color:#475569;">' +
