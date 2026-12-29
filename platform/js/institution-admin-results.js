@@ -93,6 +93,12 @@
     ["iaPMTotalMarks","iaPMStudents","iaPMPassed","iaPMFailed","iaPMCount","iaPMUnpublished","iaPMRetakes"].forEach(id=>{const el=$(id);if(el)el.textContent="Loading…";});
     if(body){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.className="ia-approval-loading";td.textContent="Loading marks for this institution…";tr.append(td);body.replaceChildren(tr);}
     try {
+      // Independent reads are started together instead of one after another.
+      const structureLoad=loadAcademicStructure();
+      const retakeLoad=db().from("student_retakes")
+        .select("admission_number,subject_name,attempt_number,exam_score,total_score,status,grade,created_at")
+        .eq("institution_id",tenant()).order("attempt_number",{ascending:true}).order("created_at",{ascending:true})
+        .then(result=>result,error=>({data:null,error}));
       let all=[];let offset=0,batch=[];
       do {
         const {data,error}=await db().from("student_marks")
@@ -109,35 +115,39 @@
       const admissionKeys=[...new Set(all.flatMap(r=>[r.admission_number,r.student_id]).map(v=>String(v||"").trim()).filter(v=>v&&!v.includes("-")))];
       const uuidKeys=[...new Set(all.map(r=>String(r.student_id||"").trim()).filter(v=>v&&v.includes("-")))];
       const aliasesByKey=new Map();
-      const profileBatches=async(values,column)=>{
+      const profileBatches=(values,column)=>{
+        const requests=[];
         for(let i=0;i<values.length;i+=100){
-          const batch=values.slice(i,i+100);
-          const {data,error}=await db().from("consolidated_user_profiles_table")
+          requests.push(db().from("consolidated_user_profiles_table")
             .select("user_id,student_id,admission_number,full_name,program,intake_year")
-            .eq("institution_id",tenant()).in(column,batch);
+            .eq("institution_id",tenant()).in(column,values.slice(i,i+100)).then(result=>result));
+        }
+        return requests;
+      };
+      const profileResults=await Promise.all([
+        ...profileBatches(admissionKeys,"admission_number"),
+        ...profileBatches(admissionKeys,"student_id"),
+        ...profileBatches(uuidKeys,"user_id"),
+        ...profileBatches(uuidKeys,"student_id")
+      ]);
+      // Applied in the original order, so a later match still takes precedence.
+      for(const {data,error} of profileResults){
           if(error){console.warn("[Institution results] Profile enrichment unavailable:",error.message);continue;}
           (data||[]).forEach(p=>{
             const details={name:p.full_name||"",admission:p.admission_number||p.student_id||"",program:p.program||"",intake_year:p.intake_year??""};
             [p.user_id,p.student_id,p.admission_number].forEach(k=>{if(k!==null&&k!==undefined&&String(k).trim())aliasesByKey.set(String(k).trim(),details);});
           });
-        }
-      };
-      await profileBatches(admissionKeys,"admission_number");
-      await profileBatches(admissionKeys,"student_id");
-      await profileBatches(uuidKeys,"user_id");
-      await profileBatches(uuidKeys,"student_id");
+      }
       all=all.map(r=>{
         const p=aliasesByKey.get(String(r.admission_number||"").trim())||aliasesByKey.get(String(r.student_id||"").trim())||{};
         const admission=String(r.admission_number||p.admission||(!String(r.student_id||"").includes("-")?r.student_id:"")||"").trim();
         return {...r,student_name:r.student_name||p.name||"Student profile not found",admission_number:admission,program:r.program||p.program||"",intake_year:r.intake_year??p.intake_year??""};
       });
       records=all;
-      await loadAcademicStructure();
+      await structureLoad;
       retakeMap=new Map();
       try {
-        const {data:retakes,error:retakeError}=await db().from("student_retakes")
-          .select("admission_number,subject_name,attempt_number,exam_score,total_score,status,grade,created_at")
-          .eq("institution_id",tenant()).order("attempt_number",{ascending:true}).order("created_at",{ascending:true});
+        const {data:retakes,error:retakeError}=await retakeLoad;
         if(retakeError)throw retakeError;
         (retakes||[]).forEach(r=>{const key=String(r.admission_number||"")+"::"+String(r.subject_name||"");if(!retakeMap.has(key))retakeMap.set(key,[]);retakeMap.get(key).push(r);});
       } catch(retakeError) { console.warn("[Institution results] Retake history unavailable:",retakeError.message); }
