@@ -770,10 +770,9 @@
 
             const latestReport = (reports || [])[0] || null;
             const statusOf = report => String(report?.approval_status || '').toLowerCase();
-            // A reversal only undoes that one approval. An earlier approval still
-            // stands (the database trigger applies the same rule).
-            const reversedWithEarlierApproval = statusOf(latestReport) === 'reversed' &&
-                reports.some(report => statusOf(report) === 'approved');
+            // The database unlocks registration once any report is approved. A later
+            // pending, rejected or reversed report does not take that away.
+            const hasApproval = (reports || []).some(report => statusOf(report) === 'approved');
             const hasUnitHistory = (this.registeredUnits || []).length > 0;
             const configuredFirstPeriod = this.academicStructure?.periods?.[0]?.name || '';
             const assignedPeriod = String(
@@ -802,11 +801,14 @@
                     this.studyYearFilter.disabled = true;
                     this.studyYearFilter.title = 'Your initial year of study is assigned by your institution.';
                 }
-            } else if (statusOf(latestReport) === 'approved' || reversedWithEarlierApproval) {
+            } else if (hasApproval) {
                 mode = 'continuing';
-                message = reversedWithEarlierApproval
-                    ? 'Your latest session approval was reversed. Unit registration is available for your previously approved academic period.'
-                    : 'Your Session Report has been approved. Unit registration is available for your approved academic period.';
+                const later = {
+                    pending: ' Your report for the next period is still awaiting approval.',
+                    rejected: ' Your last report was not approved; submit a new one for your next period.',
+                    reversed: ' Your latest approval was reversed.'
+                }[statusOf(latestReport)] || '';
+                message = 'Unit registration is open for your approved academic period.' + later;
                 const currentPeriod = String(
                     profile.current_block || profile.block || profile.current_semester ||
                     profile.semester || profile.current_term || profile.term || ''
@@ -824,6 +826,8 @@
                 }
             } else if (statusOf(latestReport) === 'reversed') {
                 message = 'Your session approval was reversed. Submit a new Session Report or contact your institution before registering units.';
+            } else if (statusOf(latestReport) === 'rejected') {
+                message = 'Your Session Report was not approved. Submit a new one; unit registration unlocks when it is approved.';
             } else if (latestReport) {
                 message = 'Your Session Report is still awaiting approval. Unit registration will unlock after approval.';
             } else if (!hasInitialPlacement && !latestReport) {

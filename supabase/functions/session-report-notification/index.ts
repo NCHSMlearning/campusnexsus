@@ -18,9 +18,18 @@ Deno.serve(async(req)=>{
   const db=createClient(URL,SERVICE,{auth:{persistSession:false}});
   const {data:report,error:re}=await db.from("session_reports").select("*").eq("id",reportId).single();
   if(re||!report)return out({success:false,error:"Session report not found"},404);
-  const {data:actor}=await db.from("consolidated_user_profiles_table").select("role,institution_id").eq("user_id",user.id).maybeSingle();
+  const {data:actor}=await db.from("consolidated_user_profiles_table").select("role,additional_roles,institution_id").eq("user_id",user.id).maybeSingle();
   if(!actor||actor.institution_id!==report.institution_id)return out({success:false,error:"Institution access denied"},403);
-  if(event!=="pending"&&!["institution_admin","institutional_admin","admin","super_admin","superadmin"].includes(String(actor.role||"").toLowerCase()))return out({success:false,error:"Admin role required"},403);
+  if(event!=="pending"){
+   const hodRoles=["hod","nursing_hod","tvet_hod","head_of_department"];
+   const roles=[actor.role,...(actor.additional_roles||[])].map((r:unknown)=>String(r||"").toLowerCase());
+   let allowed=["institution_admin","institutional_admin","admin","super_admin","superadmin"].includes(roles[0])||roles.some(r=>hodRoles.includes(r));
+   if(!allowed){
+    const {data:head}=await db.from("institution_department_heads").select("user_id").eq("user_id",user.id).eq("institution_id",report.institution_id).eq("is_active",true).limit(1);
+    allowed=!!head?.length;
+   }
+   if(!allowed)return out({success:false,error:"Admin or Head of Department role required"},403);
+  }
   if(event==="pending"&&report.approval_status!=="pending")return out({success:false,error:"Report is no longer pending"},409);
   if(event==="approved"&&report.approval_status!=="approved")return out({success:false,error:"Report is not approved"},409);
   if(event==="rejected"&&report.approval_status!=="rejected")return out({success:false,error:"Report is not rejected"},409);
