@@ -11,8 +11,8 @@
 <!-- External Libraries -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css" rel="stylesheet"/>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js" defer></script>
 <script src="/config.js?v=20261122-publishable-key-v2"></script>
 <!-- Removed broken otplib CDN path; no page code references otplib directly. -->
 <!-- Fonts & Icons -->
@@ -81,7 +81,7 @@
 #dashboard .nchsm-class-exam-grid>#quick-next-class.nc>*{z-index:1!important}
 </style>
 <!-- Chart.js for Academic Reports -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
 <!-- PWA Metadata -->
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
@@ -13278,7 +13278,7 @@ body.dark-mode #attendance .att-session-meta,body.dark-mode #attendance .att-not
 <!-- ===== 2️⃣ SECOND: Utilities and Helpers ===== -->
 <script src="/js/utils.js"></script>
 <script>/* Campus Nexus student.html owns authentication and boot sequencing. */window.__CAMPUS_NEXUS_STUDENT_BOOT__=true;</script>
-<script src="/js/ui.js?v=20261228-nav-active-v6"></script>
+<script src="/js/ui.js?v=20261229-fresh-v7"></script>
 <script src="code-protection.js"></script>
 <!-- ===== 3️⃣ THIRD: Database (Depends on utils.js) ===== -->
 <script src="/js/database.js?v=20261124-student-db-recovery-v6"></script><script src="/platform/js/academic-structure.js?v=20261225-session-reporting-v11"></script>
@@ -14699,7 +14699,7 @@ html[data-institution-portal="true"] body.dark-mode #reviews .card{
  background:#142337!important;color:#e7eef7!important;border-color:color-mix(in srgb,var(--cn-institution-color-1) 35%,#334155)!important
 }
 </style>
-<script src="/platform/js/student-operations.js?v=20261224-authenticated-student-link-repair-v7" defer></script>
+<script src="/platform/js/student-operations.js?v=20261229-single-lookup-v8" defer></script>
 
 <style id="cn-assessments-desktop-table-fit-final-v2">
 /* LAST-WINS desktop table sizing: overrides legacy fixed 760/850/900px rules. */

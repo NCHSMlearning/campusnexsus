@@ -100,12 +100,15 @@ async function start(){
  }
  if(!matched){
   if(lastError)throw lastError;
+  window.__CN_STUDENT_OPS_STARTED__=true;
   host.innerHTML='<div class="cnso-empty">We could not verify a student record for this portal account. Please contact the institution administrator to confirm your admission details.</div>';return;
  }
  student=matched;window.__CN_STUDENT_OPERATIONS_V1__=true;window.__CN_STUDENT_OPS_STARTED__=true;styles();await load();
 }
 function boot(){
- let tries=0;const run=()=>{if(window.__CN_STUDENT_OPS_STARTED__)return;start().catch(showError);};
+ // One lookup at a time, and give up after three failures, so a slow or failing
+ // connection is not flooded with repeats.
+ let tries=0,busy=false,failures=0;const run=()=>{if(window.__CN_STUDENT_OPS_STARTED__||busy||failures>=3)return;busy=true;start().catch(e=>{failures++;showError(e);}).finally(()=>{busy=false;});};
  document.addEventListener('appReady',run);window.addEventListener('appReady',run);
  run();
  const timer=setInterval(()=>{tries++;run();if(window.__CN_STUDENT_OPS_STARTED__||tries>120)clearInterval(timer);},500);
