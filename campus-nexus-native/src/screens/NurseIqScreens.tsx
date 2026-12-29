@@ -1,14 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { useBack } from '../lib/useBack';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import { access, Access, Course, toPractice } from '../data/nurseiq';
-import { fetchCourses, fetchQuestions, fetchSubscriptions, registerLearner, startTrial } from '../data/nurseiqApi';
+import { fetchCourses, fetchQuestions, fetchSubscriptions, payCourse, registerLearner, startTrial } from '../data/nurseiqApi';
 import { dateKey, money, shortDate } from '../data/rules';
 import { describeError, UserError } from '../lib/errors';
 import { useResource } from '../lib/useResource';
-import { Button, Card, Empty, Hero, IconBadge, Loaded, Notice, Page, Pill, s, Text, Tone } from '../ui/kit';
+import { Button, Card, Empty, Field, Hero, IconBadge, Loaded, Notice, Page, Pill, s, Text, Tone } from '../ui/kit';
 import { useTheme } from '../ui/theme';
 import { Practice } from './Quiz';
 import { useAction } from './NurseIqManager';
@@ -40,6 +40,25 @@ function CoursePractice({ course, onBack }: { course: Course; onBack: () => void
       <Text variant="title">{course.name}</Text>
       <Loaded from={data}>{() => <Empty icon="bulb" title="Questions coming soon" detail="Nothing has been published for this course yet." />}</Loaded>
     </Page>
+  );
+}
+
+function Mpesa({ course, done }: { course: Course; done: () => Promise<unknown> }) {
+  const [phone, setPhone] = useState('');
+  const action = useAction(done);
+  return (
+    <View style={{ gap: 10 }}>
+      <Field label="M-Pesa number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" />
+      {action.note}
+      <Button icon="phone-portrait" label={action.busy ? 'Check your phone and enter your PIN' : `Pay ${money(course.price!)} with M-Pesa`} busy={action.busy}
+        disabled={phone.replace(/\D/g, '').length < 9}
+        onPress={() => void action.run(async () => {
+          const result = await payCourse(course.id, phone);
+          // The card changes once paid, so say it in a pop-up.
+          if (result === 'paid') Alert.alert('Payment received', `${course.name} is open.`);
+          else return 'Not confirmed yet. Pull down to refresh in a minute.';
+        })} />
+    </View>
   );
 }
 
@@ -79,7 +98,7 @@ export function LearnerHome() {
                 {a.state !== 'closed' && a.state !== 'paid' && course.price !== null && (
                   <Text variant="strong">{`${money(course.price)} for ${course.accessDays} days`}</Text>
                 )}
-                {(a.state === 'expired' || a.state === 'locked' || a.state === 'trial') && !!course.payment && <Notice tone="neutral" icon="wallet">{course.payment}</Notice>}
+                {a.state !== 'paid' && a.state !== 'closed' && course.price !== null && <Mpesa course={course} done={data.refresh} />}
                 {(a.state === 'paid' || a.state === 'trial') && <Button label="Start revising" onPress={() => setOpen(course)} />}
                 {a.state === 'trial-available' && <Button label={`Start ${course.trialDays}-day free trial`} busy={action.busy}
                   onPress={() => void action.run(async () => { await startTrial(course.id); })} />}

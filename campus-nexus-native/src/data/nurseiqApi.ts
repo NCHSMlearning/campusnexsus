@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { UserError } from '../lib/errors';
+import { describeError, UserError } from '../lib/errors';
 import { Course, Draft, Stored, Subscription } from './nurseiq';
 import type { Row } from './rules';
 
@@ -86,6 +86,21 @@ export async function updateQuestion(id: string, d: Draft) {
     explanation: d.explanation.trim(), updated_at: new Date().toISOString(),
   }).eq('id', id).select('id'));
   if (!changed.length) throw new UserError('The question was not changed.');
+}
+
+// ---------------------------------------------------------------- M-Pesa
+/** Sends the M-Pesa prompt to the phone, then waits for the payment service to confirm it. */
+export async function payCourse(courseId: string, phone: string, wait = 3000): Promise<'paid' | 'waiting'> {
+  const { data, error } = await supabase.functions.invoke('nurseiq-pay', { body: { course_id: courseId, phone } });
+  if (error) throw new UserError(describeError(error, 'M-Pesa could not be reached. Please try again.'));
+  if (!data?.success) throw new UserError(data?.message ?? 'The payment could not be started.');
+  for (let i = 0; i < 30; i += 1) {
+    await new Promise(r => setTimeout(r, wait));
+    const [p] = await rows(supabase.from('nurseiq_payments').select('status').eq('id', data.payment_id));
+    if (p?.status === 'completed') return 'paid';
+    if (p?.status === 'failed') throw new UserError('The payment was not completed.');
+  }
+  return 'waiting';
 }
 
 // ---------------------------------------------------------------- sign-up approval

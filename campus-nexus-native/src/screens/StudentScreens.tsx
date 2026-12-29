@@ -40,6 +40,14 @@ const GROUPS: [string, Service[]][] = [
     { title: 'Messages', detail: 'Messages sent to you', icon: 'chatbubbles', route: 'Messages' },
     { title: 'Help and support', detail: 'Send the college a request', icon: 'help-circle', route: 'Support' },
   ]],
+  ['Enrollment and graduation', [
+    { title: 'Enrollment', detail: 'Report back, change programme, readmission', icon: 'clipboard', route: 'Enrollment' },
+    { title: 'Graduation and documents', detail: 'Clearance and issued documents', icon: 'ribbon', route: 'Graduation' },
+  ]],
+  ['Student life', [
+    { title: 'Newsletters and reviews', detail: 'News, and rate your experience', icon: 'newspaper', route: 'News' },
+    { title: 'Student blog', detail: 'Read and write posts', icon: 'book', route: 'Blog' },
+  ]],
 ];
 export function ServicesScreen() {
   const nav = useNavigation<any>();
@@ -52,7 +60,7 @@ export function ServicesScreen() {
         ))}</View></Section>
       ))}
       <Section title="On the website"><Card style={s.list}>
-        <Row icon="globe" tone="neutral" title="Student portal" detail="Everything online, including NurseIQ, session reporting and graduation documents" onPress={() => void openLink(portalUrl(profile.role))} />
+        <Row icon="globe" tone="neutral" title="Student portal" detail="Everything online" onPress={() => void openLink(portalUrl(profile.role))} />
         <Row last icon="school" tone="neutral" title="Campus Nexus website" detail="campusnexus.co.ke" onPress={() => void openLink(WEBSITE)} />
       </Card></Section>
     </Page>

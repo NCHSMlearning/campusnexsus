@@ -29,6 +29,7 @@ import InboxScreen from './src/screens/InboxScreen';
 import ResourceScreen from './src/screens/ResourceScreen';
 import { InboxProvider } from './src/notify/InboxContext';
 import { InboxItem } from './src/data/inboxRules';
+import { BlogScreen, EnrollmentScreen, GraduationScreen, NewsScreen } from './src/screens/StudentExtras';
 import { UpdatePrompt } from './src/ui/UpdateCard';
 import { MiniPlayer, PodcastProvider } from './src/audio/Podcast';
 import ClinicalPortfolioScreen from './src/screens/ClinicalPortfolioScreen';
@@ -158,6 +159,10 @@ function SignedIn() {
         <Stack.Screen name="Nck" component={NckScreen} options={{ title: 'NCK score journey' }} />
         <Stack.Screen name="Hostel" component={HostelScreen} options={{ title: 'My hostel' }} />
         <Stack.Screen name="Practice" component={PracticeScreen} options={{ title: 'NurseIQ practice' }} />
+        <Stack.Screen name="Enrollment" component={EnrollmentScreen} />
+        <Stack.Screen name="Graduation" component={GraduationScreen} options={{ title: 'Graduation and documents' }} />
+        <Stack.Screen name="News" component={NewsScreen} options={{ title: 'Newsletters and reviews' }} />
+        <Stack.Screen name="Blog" component={BlogScreen} options={{ title: 'Student blog' }} />
         <Stack.Screen name="Approvals" component={ApprovalsScreen} />
         <Stack.Screen name="Announce" component={AnnounceScreen} options={{ title: 'Announcements' }} />
         <Stack.Screen name="Inbox" component={InboxScreen} options={{ title: 'Notifications' }} />
