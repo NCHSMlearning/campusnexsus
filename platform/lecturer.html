@@ -8157,7 +8157,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 <script defer src="js/lecturer-profile.js?v=20261222-theme1"></script>
 <script defer src="js/lecturer-courses.js?v=20261224-institution-scope-v3"></script>
 <script defer src="js/lecturer-students.js?v=20261224-rls-scope-v3"></script>
-<script defer src="js/lecturer-venue-picker.js?v=20261229-4"></script>
+<script defer src="js/lecturer-venue-picker.js?v=20261229-5"></script>
 <script defer src="js/lecturer-sessions.js?v=20261229-venue-picker3"></script>
 <script defer src="js/lecturer-attendance.js?v=20261229-venues-export"></script>
 <script defer src="js/lecturer-exams.js?v=20261222-theme1"></script>
@@ -9196,5 +9196,9 @@ document.addEventListener('DOMContentLoaded',function(){
 
 <script src="/platform/js/cn-dialogs.js?v=20261227-dialogs-v1" defer></script>
 <script src="/js/campus-nexus-pwa-install.js?v=20261228-pwa-single-installer" defer></script>
+<style id="lecturer-dark-fixes">
+html[data-cn-dashboard-theme="dark"] body .lec-exam-date span{color:#fff!important}
+html[data-cn-dashboard-theme="dark"] body #attendance-content .stat-number{color:#f9a8d4!important}
+</style>
 </body>
 </html>

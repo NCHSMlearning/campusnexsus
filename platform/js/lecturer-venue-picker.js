@@ -31,8 +31,8 @@ window.LecturerVenuePicker = (function () {
 
         const box = document.createElement('div');
         box.dataset.vpFor = id;
-        box.style.cssText = 'margin:8px 0 15px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;font-size:14.5px;';
-        const control = 'padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:14.5px;max-width:100%;';
+        box.style.cssText = 'margin:8px 0 15px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;color:#334155;font-size:14.5px;';
+        const control = 'padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font-size:14.5px;max-width:100%;';
         box.innerHTML = `
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
                 <select data-vp="saved" style="${control}" aria-label="Saved class locations"></select>
