@@ -1773,6 +1773,11 @@ function updateTranscriptSummary(attempted, earned, courses, cgpa) {
     // 19. DOWNLOAD FULL TRANSCRIPT
     // ============================================================
     async function downloadTranscriptPDF() {
+        const student = window.currentUserProfile || window.db?.currentUserProfile || {};
+        if (student.institution_id && window.CampusStudentDocuments) {
+            if (!myMarksData?.length) await loadMyMarks();
+            return window.CampusStudentDocuments.open('transcript', myMarksData, 'download');
+        }
         const user = window.currentUserProfile || window.db?.currentUserProfile || {};
         await ensureAcademicStructure(user);
         if (!myMarksData?.length) await loadMyMarks();
@@ -1834,6 +1839,8 @@ function updateTranscriptSummary(attempted, earned, courses, cgpa) {
         const userProgram = user.program || user.program_code || user.program_type || '';
         await ensureAcademicStructure(user);
         if (!myMarksData?.length) await loadMyMarks();
+        // Institution students receive the issued document.
+        if (user.institution_id && window.CampusStudentDocuments) return window.CampusStudentDocuments.open('provisional_transcript', myMarksData, outputMode);
         const institution = user.institution || window.CURRENT_INSTITUTION || {};
         const institutionName = institution.name || user.institution_name || document.documentElement.dataset.institutionName || 'Your Institution';
         const institutionLogo = institution.logo_url || institution.logo || user.institution_logo || user.logo_url || '';
