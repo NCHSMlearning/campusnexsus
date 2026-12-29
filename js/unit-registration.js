@@ -770,11 +770,9 @@
 
             const latestReport = (reports || [])[0] || null;
             const statusOf = report => String(report?.approval_status || '').toLowerCase();
-            // A reversal only undoes that one approval. An earlier approval still
-            // stands (the database trigger applies the same rule).
-            const reversedWithEarlierApproval = statusOf(latestReport) === 'reversed' &&
-                reports.some(report => statusOf(report) === 'approved');
-            const hasUnitHistory = (this.registeredUnits || []).length > 0;
+            // The database unlocks registration once any report is approved. A later
+            // pending, rejected or reversed report does not take that away.
+            const hasApproval = (reports || []).some(report => statusOf(report) === 'approved');
             const configuredFirstPeriod = this.academicStructure?.periods?.[0]?.name || '';
             const assignedPeriod = String(
                 profile.current_block || profile.block || profile.current_semester ||
@@ -785,28 +783,53 @@
             const assignedYear = Number(String(assignedYearRaw).match(/[0-9]+/)?.[0]) || null;
             const studentType = String(profile.student_type || '').trim().toLowerCase().replace(/[ -]+/g, '_');
             const isExplicitlyNew = ['new', 'new_student', 'first_time', 'first_year'].includes(studentType);
-            const hasInitialPlacement = Boolean(isExplicitlyNew && assignedPeriod && assignedYear);
+            // No student type: the database says whether this is a current intake
+            // still in its first period (the same rule its trigger applies).
+            let isFirstPeriodIntake = false;
+            if (!latestReport && !studentType) {
+                const { data, error } = await supabase.rpc('my_first_period_intake');
+                if (error) console.warn('First-period intake check unavailable:', error.message);
+                isFirstPeriodIntake = data === true;
+            }
+            // Signed up during this academic period: they cannot report for the period
+            // they are already in, so they register for it (same rule as the database).
+            let registeredThisPeriod = false;
+            if (!latestReport && !isExplicitlyNew && !isFirstPeriodIntake) {
+                const { data, error } = await supabase.rpc('my_registration_is_this_period');
+                if (error) console.warn('Current-period registration check unavailable:', error.message);
+                registeredThisPeriod = data === true;
+            }
+            const yearRecorded = Boolean(profile.year_of_study || profile.study_year || profile.current_year || profile.year);
+            const hasInitialPlacement = Boolean((isExplicitlyNew || isFirstPeriodIntake || registeredThisPeriod) && assignedPeriod && assignedYear);
 
             let mode = 'blocked';
             let message = 'Your next academic period is not yet approved. Submit your Session Report and wait for institutional approval.';
-            if (!latestReport && !hasUnitHistory && hasInitialPlacement) {
+            // A new student stays open for their first period until a Session Report is
+            // approved: a pending or rejected one does not lock them out (same rule as the database).
+            if (!hasApproval && hasInitialPlacement) {
                 mode = 'initial';
-                message = 'Your initial academic placement is active. You can register units for your assigned first period.';
+                message = registeredThisPeriod
+                    ? 'You registered during the current period, so you can register its units without a Session Report.'
+                    : 'Your initial academic placement is active. You can register units for your assigned first period.';
                 if (this.blockFilter) {
                     this.blockFilter.value = assignedPeriod;
                     this.blockFilter.disabled = true;
                     this.blockFilter.title = 'Your first academic period is assigned by your institution.';
                 }
-                if (this.studyYearFilter) {
+                // A year that was never recorded must not be locked to the default.
+                if (this.studyYearFilter && (yearRecorded || !registeredThisPeriod)) {
                     this.studyYearFilter.value = String(assignedYear);
                     this.studyYearFilter.disabled = true;
                     this.studyYearFilter.title = 'Your initial year of study is assigned by your institution.';
                 }
-            } else if (statusOf(latestReport) === 'approved' || reversedWithEarlierApproval) {
+            } else if (hasApproval) {
                 mode = 'continuing';
-                message = reversedWithEarlierApproval
-                    ? 'Your latest session approval was reversed. Unit registration is available for your previously approved academic period.'
-                    : 'Your Session Report has been approved. Unit registration is available for your approved academic period.';
+                const later = {
+                    pending: ' Your report for the next period is still awaiting approval.',
+                    rejected: ' Your last report was not approved; submit a new one for your next period.',
+                    reversed: ' Your latest approval was reversed.'
+                }[statusOf(latestReport)] || '';
+                message = 'Unit registration is open for your approved academic period.' + later;
                 const currentPeriod = String(
                     profile.current_block || profile.block || profile.current_semester ||
                     profile.semester || profile.current_term || profile.term || ''
@@ -824,6 +847,8 @@
                 }
             } else if (statusOf(latestReport) === 'reversed') {
                 message = 'Your session approval was reversed. Submit a new Session Report or contact your institution before registering units.';
+            } else if (statusOf(latestReport) === 'rejected') {
+                message = 'Your Session Report was not approved. Submit a new one; unit registration unlocks when it is approved.';
             } else if (latestReport) {
                 message = 'Your Session Report is still awaiting approval. Unit registration will unlock after approval.';
             } else if (!hasInitialPlacement && !latestReport) {

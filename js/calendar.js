@@ -291,6 +291,11 @@ async function loadCalendarTimetable() {
         
         calendarCurrentBlock = studentBlock;
         
+        const institutionId = window.CURRENT_INSTITUTION_ID ||
+            window.currentUserProfile?.institution_id ||
+            window.db?.currentUserProfile?.institution_id;
+        if (!institutionId) throw new Error('Institution assignment is unavailable; timetable query was not sent.');
+        
         const blockTitleSpan = document.getElementById('timetable-block-title');
         if (blockTitleSpan) blockTitleSpan.textContent = studentBlock;
         

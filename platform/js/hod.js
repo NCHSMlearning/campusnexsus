@@ -168,7 +168,7 @@
       return run(async () => {
         await act(area, action, row.id, { comment });
         if (area === 'sessions' && db.functions?.invoke) {
-          const result = await db.functions.invoke('session-report-notification', { body: { report_id: row.id, decision: action } });
+          const result = await db.functions.invoke('session-report-notification', { body: { report_id: row.id, event: action } });
           if (result.error || !result.data?.success) return { warning: 'Session report ' + action + ', but notification email was not sent: ' + (result.error?.message || result.data?.error || 'Notification service unavailable.') };
           return { message: 'Session report ' + action + ' and notification email sent.' };
         }
@@ -430,7 +430,7 @@
             await act('sessions', 'approved', row.id, {});
             approved++;
             if (db.functions?.invoke) {
-              const email = await db.functions.invoke('session-report-notification', { body: { report_id: row.id, decision: 'approved' } });
+              const email = await db.functions.invoke('session-report-notification', { body: { report_id: row.id, event: 'approved' } });
               if (email.error || !email.data?.success) issues.push(row.student + ': ' + (email.error?.message || email.data?.error || 'Email was not sent'));
             } else issues.push(row.student + ': notification service unavailable');
           } catch (error) { issues.push(row.student + ': ' + (error.message || 'Approval failed')); }
