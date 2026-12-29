@@ -3,13 +3,14 @@ import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAccount } from '../auth/AuthContext';
 import { money, shortDate, dateKey, relativeDay } from '../data/rules';
-import { byPeriod, cardHtml, CardUnit, Question, reportHtml, shuffle } from '../data/student';
+import { byPeriod, cardHtml, CardUnit, Question, reportHtml } from '../data/student';
 import { fetchCalendar, fetchCards, fetchHostel, fetchNck, fetchPractice, fetchReport, savePractice } from '../data/studentApi';
 import { useResource } from '../lib/useResource';
-import { Button, Card, Empty, Icon, IconName, Loaded, Notice, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
+import { Button, Card, Empty, IconName, Loaded, Notice, Page, Pill, Row, s, Section, Segments, Text, Tile, Tone } from '../ui/kit';
 import { openLink, portalUrl } from '../ui/links';
 import { useTheme } from '../ui/theme';
 import { ShareButton } from './FeeScreens';
+import { Quiz, Units } from './Quiz';
 
 // ---------------------------------------------------------------- every service in one place
 type Service = { title: string; detail: string; icon: IconName; route?: string; params?: object };
@@ -45,9 +46,9 @@ export function ServicesScreen() {
   return (
     <Page>
       {GROUPS.map(([title, items]) => (
-        <Section key={title} title={title}><Card style={s.list}>{items.map((x, i) => (
-          <Row key={x.title} last={i === items.length - 1} icon={x.icon} title={x.title} detail={x.detail} onPress={() => nav.navigate(x.route!, x.params)} />
-        ))}</Card></Section>
+        <Section key={title} title={title}><View style={s.tiles}>{items.map(x => (
+          <Tile key={x.title} icon={x.icon} title={x.title} detail={x.detail} onPress={() => nav.navigate(x.route!, x.params)} />
+        ))}</View></Section>
       ))}
       <Section title="Still on the website"><Card style={s.list}>
         <Row last icon="globe" tone="neutral" title="Open the student portal" detail="Session reporting, graduation documents, location check-in, reviews and blog" onPress={() => void openLink(portalUrl(profile.role))} />
@@ -200,73 +201,15 @@ export function HostelScreen() {
 }
 
 // ---------------------------------------------------------------- revision practice
-type Run = { unitId: string; unit: string; questions: Question[]; at: number; picked: number | null; correct: number };
-const BATCH = 20;
 export function PracticeScreen() {
   const { profile } = useAccount();
-  const { c } = useTheme();
   const data = useResource(`${profile.user_id}.practice`, () => fetchPractice(profile), 'Questions could not be loaded.');
-  const [run, setRun] = useState<Run | null>(null);
-  const [saveFailed, setSaveFailed] = useState(false);
-  if (run) {
-    const q = run.questions[run.at];
-    if (!q) {
-      return (
-        <Page>
-          <Card style={{ gap: 8 }}>
-            <Text variant="small" color={c.soft}>{run.unit}</Text>
-            <Text variant="display">{`${run.correct} of ${run.questions.length}`}</Text>
-            <Text>{`${Math.round((run.correct / run.questions.length) * 100)}% correct`}</Text>
-          </Card>
-          {saveFailed && <Notice tone="warn" icon="cloud-offline">This score was not saved to your record.</Notice>}
-          <Button label="Back to units" onPress={() => setRun(null)} />
-        </Page>
-      );
-    }
-    const answered = run.picked !== null;
-    const next = () => {
-      const last = run.at === run.questions.length - 1;
-      if (last) { setSaveFailed(false); savePractice(profile, run.unitId, run.unit, run.correct, run.questions.length).catch(() => setSaveFailed(true)); }
-      setRun({ ...run, at: run.at + 1, picked: null });
-    };
-    return (
-      <Page>
-        <View style={s.between}>
-          <Text variant="small" color={c.soft}>{`Question ${run.at + 1} of ${run.questions.length}`}</Text>
-          <Text variant="small" color={c.brand} onPress={() => setRun(null)}>Stop</Text>
-        </View>
-        <Card><Text variant="heading">{q.text}</Text></Card>
-        {q.options.map((option, i) => {
-          const right = answered && i === q.answer, wrong = answered && i === run.picked && i !== q.answer;
-          return (
-            <Card key={i} label={option} onPress={answered ? undefined : () => setRun({ ...run, picked: i, correct: run.correct + (i === q.answer ? 1 : 0) })}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderColor: right ? c.good : wrong ? c.bad : c.line, borderWidth: right || wrong ? 2 : 1 }}>
-              <Text style={s.grow}>{option}</Text>
-              {(right || wrong) && <Icon name={right ? 'checkmark-circle' : 'close-circle'} color={right ? c.good : c.bad} size={20} />}
-            </Card>
-          );
-        })}
-        {answered && !!q.explanation && <Notice tone="neutral" icon="bulb">{q.explanation}</Notice>}
-        {answered && <Button label={run.at === run.questions.length - 1 ? 'See score' : 'Next question'} onPress={next} />}
-      </Page>
-    );
-  }
+  const [run, setRun] = useState<{ unitId: string; unit: string; questions: Question[] } | null>(null);
+  if (run) return <Quiz {...run} onExit={() => setRun(null)} onDone={(correct, total) => savePractice(profile, run.unitId, run.unit, correct, total)} />;
   return (
     <Page refresh={data}>
-      <Loaded from={data}>{questions => {
-        const units = new Map<string, Question[]>();
-        for (const q of questions) units.set(q.unitId, [...(units.get(q.unitId) ?? []), q]);
-        const list = [...units.entries()].sort((a, b) => a[1][0].unit.localeCompare(b[1][0].unit));
-        return list.length ? (
-          <>
-            <Text variant="small" color={c.soft}>{`${questions.length} questions. Each round takes up to ${BATCH}.`}</Text>
-            <Card style={s.list}>{list.map(([unitId, items], i) => (
-              <Row key={unitId} last={i === list.length - 1} title={items[0].unit} detail={`${items.length} questions`}
-                onPress={() => setRun({ unitId, unit: items[0].unit, questions: shuffle(items).slice(0, BATCH), at: 0, picked: null, correct: 0 })} />
-            ))}</Card>
-          </>
-        ) : <Empty icon="bulb" title="No questions yet" detail="There are no revision questions for your programme and period." />;
-      }}</Loaded>
+      <Loaded from={data}>{questions => questions.length ? <Units questions={questions} onStart={setRun} />
+        : <Empty icon="bulb" title="No questions yet" detail="There are no revision questions for your programme and period." />}</Loaded>
     </Page>
   );
 }

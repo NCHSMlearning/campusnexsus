@@ -2,9 +2,11 @@ import React, { useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
+import { useBack } from '../lib/useBack';
+import { LinearGradient } from 'expo-linear-gradient';
 import { findInstitution } from '../auth/account';
 import { describeError, UserError } from '../lib/errors';
-import { Button, Card, Field, Icon, Notice, Pill, Row, s, Text } from '../ui/kit';
+import { Button, Card, Field, Icon, IconBadge, Notice, s, Segments, Text } from '../ui/kit';
 import { openLink } from '../ui/links';
 import { useTheme } from '../ui/theme';
 
@@ -52,24 +54,45 @@ const AREAS: { area: Area; title: string; detail: string; icon: React.ComponentP
   { area: 'nurseiq', title: 'NurseIQ', detail: 'NCLEX, FQE and NCK revision', icon: 'bulb' },
   { area: 'exams', title: 'Examination module', detail: 'Sit an online exam', icon: 'create' },
 ];
-const COURSES: [string, string][] = [['NCLEX revision', 'For the NCLEX licensing exam'], ['FQE revision', 'Final qualifying examination'], ['NCK revision', 'Nursing Council of Kenya licensing exam']];
+type Mode = 'register' | 'signin';
+/** NurseIQ learners have their own accounts; no college code is needed. */
+function LearnerScreen({ back }: { back: React.ReactNode }) {
+  const { learnerSignIn, learnerRegister } = useAuth();
+  const [mode, setMode] = useState<Mode>('register');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [sent, setSent] = useState(false);
+  const joining = mode === 'register';
+  const ready = /^\S+@\S+\.\S+$/.test(email.trim()) && password.length >= (joining ? 8 : 1) && (!joining || name.trim().length > 2);
+  const { busy, error, submit, clear } = useSubmit(async () => {
+    if (!joining) return learnerSignIn(email.trim(), password);
+    if (!(await learnerRegister(name.trim(), email.trim().toLowerCase(), password))) { setSent(true); setMode('signin'); }
+  });
+  return (
+    <Frame title="NurseIQ" detail="NCLEX, FQE and NCK revision. Create a free account to start.">
+      <Segments<Mode> value={mode} onChange={v => { setMode(v); clear(); }} options={[{ value: 'register', label: 'New account' }, { value: 'signin', label: 'Sign in' }]} />
+      {sent && <Notice tone="good" icon="mail">Open the confirmation link we emailed you, then sign in here.</Notice>}
+      {joining && <Field label="Full name" value={name} onChangeText={v => { setName(v); clear(); }} autoComplete="name" />}
+      <Field label="Email" value={email} onChangeText={v => { setEmail(v); clear(); }} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" />
+      <Field label={joining ? 'Password (8 or more characters)' : 'Password'} value={password} onChangeText={v => { setPassword(v); clear(); }} secureTextEntry autoCapitalize="none"
+        onSubmitEditing={() => ready && void submit()} />
+      {!!error && <Notice tone="bad" icon="alert-circle">{error}</Notice>}
+      <Button label={joining ? 'Create account' : 'Sign in'} busy={busy} disabled={!ready} onPress={() => void submit()} />
+      {back}
+    </Frame>
+  );
+}
 
 /** The first page: which part of Campus Nexus the person wants. */
 export function WelcomeScreen() {
   const [area, setArea] = useState<Area>('start');
+  const { c } = useTheme();
+  const { notice } = useAuth();
+  useBack(area === 'start' ? null : () => setArea('start'));
   const back = <Button kind="quiet" icon="arrow-back" label="Back" onPress={() => setArea('start')} />;
   if (area === 'school') return <InstitutionScreen back={back} />;
-  if (area === 'nurseiq') {
-    return (
-      <Frame title="NurseIQ" detail="Revision for nursing licensing exams.">
-        <Card style={s.list}>{COURSES.map(([title, detail], i) => (
-          <Row key={title} last={i === COURSES.length - 1} icon="book" title={title} detail={detail} right={<Pill tone="neutral" label="Not open yet" />} />
-        ))}</Card>
-        <Notice tone="neutral" icon="information-circle">Personal accounts and subscriptions are not open yet. College students already have revision questions inside School LMS.</Notice>
-        {back}
-      </Frame>
-    );
-  }
+  if (area === 'nurseiq') return <LearnerScreen back={back} />;
   if (area === 'exams') {
     return (
       <Frame title="Examination module" detail="Online examinations run in the secure exam page, not inside this app.">
@@ -80,11 +103,25 @@ export function WelcomeScreen() {
     );
   }
   return (
-    <Frame title="Welcome to Campus Nexus" detail="What would you like to open?">
-      <Card style={s.list}>{AREAS.map((x, i) => (
-        <Row key={x.area} last={i === AREAS.length - 1} icon={x.icon} title={x.title} detail={x.detail} onPress={() => setArea(x.area)} />
-      ))}</Card>
-    </Frame>
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={a.welcome}>
+      <LinearGradient colors={c.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={a.banner}>
+        <SafeAreaView edges={['top']} style={a.bannerInner}>
+          <View style={a.plate}><Image source={emblem} style={a.emblem} resizeMode="contain" accessibilityLabel="Campus Nexus" /></View>
+          <Text variant="display" color="#FFFFFF" accessibilityRole="header">Welcome to Campus Nexus</Text>
+          <Text color="#F6DCE3">What would you like to open?</Text>
+        </SafeAreaView>
+      </LinearGradient>
+      <View style={a.choices}>
+        {!!notice && <Notice tone="warn" icon="information-circle">{notice}</Notice>}
+        {AREAS.map(x => (
+          <Card key={x.area} label={x.title} onPress={() => setArea(x.area)} style={a.choice}>
+            <IconBadge name={x.icon} size={52} />
+            <View style={s.grow}><Text variant="heading">{x.title}</Text><Text variant="small" color={c.soft}>{x.detail}</Text></View>
+            <Icon name="arrow-forward-circle" size={28} color={c.brand} />
+          </Card>
+        ))}
+      </View>
+    </ScrollView>
   );
 }
 
@@ -164,6 +201,11 @@ export function LockScreen() {
 }
 
 const a = StyleSheet.create({
+  welcome: { flexGrow: 1, paddingBottom: 32 },
+  banner: { borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingBottom: 56 },
+  bannerInner: { gap: 12, padding: 24, paddingTop: 36, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  choices: { gap: 14, paddingHorizontal: 18, marginTop: -32, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 20 },
   frame: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 18, width: '100%', maxWidth: 480, alignSelf: 'center' },
   // The emblem has navy artwork, so it always sits on white.
   plate: { width: 104, height: 104, borderRadius: 28, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },

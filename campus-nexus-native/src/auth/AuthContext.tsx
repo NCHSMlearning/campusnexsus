@@ -11,6 +11,7 @@ import { Institution, passwordSignIn, Profile, Verified, verifyAccount } from '.
 import { readJson, Saved, SAVED_KEY } from './saved';
 
 const INSTITUTION_KEY = 'cn.auth.institution';
+const LEARNER_KEY = 'cn.auth.learner';
 const RELOCK_AFTER_MS = 2 * 60 * 1000;
 
 type State =
@@ -18,6 +19,7 @@ type State =
   | { status: 'signedOut' }
   | { status: 'otp' }
   | { status: 'locked'; saved: Saved }
+  | { status: 'learner'; userId: string; email: string }
   | { status: 'signedIn'; saved: Saved };
 
 type Auth = {
@@ -27,6 +29,8 @@ type Auth = {
   chooseInstitution: (value: Institution | null) => void;
   signIn: (identifier: string, password: string) => Promise<void>;
   submitOtp: (code: string) => Promise<void>;
+  learnerSignIn: (email: string, password: string) => Promise<void>;
+  learnerRegister: (name: string, email: string, password: string) => Promise<boolean>;
   unlock: () => Promise<void>;
   setLock: (enabled: boolean) => Promise<boolean>;
   signOut: () => Promise<void>;
@@ -41,6 +45,7 @@ export function useAccount(): Saved {
 
 /** Ends the session on this phone only, even when the server cannot be reached. */
 async function endSession() {
+  await secureStorage.removeItem(LEARNER_KEY);
   await stopNotifications();
   try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* removed below */ }
   await secureStorage.removeItem(SESSION_KEY);
@@ -90,6 +95,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const [saved, place] = await Promise.all([readJson<Saved>(SAVED_KEY), readJson<Institution>(INSTITUTION_KEY)]);
       setInstitution(place);
       const stored = await secureStorage.getItem(SESSION_KEY).catch(() => null);
+      const learner = await readJson<{ userId: string; email: string }>(LEARNER_KEY);
+      if (learner && stored && !saved) { setState({ status: 'learner', ...learner }); return; }
       if (!saved || !stored) {
         // A session without a completed sign-in was abandoned at the two-factor step.
         if (stored) await endSession();
@@ -106,7 +113,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange(event => {
       if (event !== 'SIGNED_OUT') return;
       const status = current.current.status;
-      if (status !== 'signedIn' && status !== 'locked') return;
+      if (status !== 'signedIn' && status !== 'locked' && status !== 'learner') return;
       // Deferred: auth calls made inside this callback would deadlock the client.
       setTimeout(() => {
         void endSession();
@@ -166,6 +173,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await finish(waiting.profile, waiting.institution);
   }, [finish]);
 
+  /** A NurseIQ learner is not a college account, so no institution profile is checked. */
+  const openLearner = useCallback(async (user: { id: string; email?: string }) => {
+    const learner = { userId: user.id, email: user.email ?? '' };
+    await secureStorage.setItem(LEARNER_KEY, JSON.stringify(learner));
+    setNotice('');
+    setState({ status: 'learner', ...learner });
+  }, []);
+  const learnerSignIn = useCallback(async (email: string, password: string) => {
+    await passwordSignIn(email, password);
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw new UserError('Sign-in could not be completed. Please try again.');
+    await openLearner(data.user);
+  }, [openLearner]);
+  /** Returns false when the email address has to be confirmed before signing in. */
+  const learnerRegister = useCallback(async (name: string, email: string, password: string) => {
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name, registration_source: 'nurseiq' } } });
+    if (error) throw new UserError(error.message);
+    if (!data.session || !data.user) return false;
+    await openLearner(data.user);
+    return true;
+  }, [openLearner]);
+
   const unlock = useCallback(async () => {
     const now = current.current;
     if (now.status !== 'locked' || !(await askDevice())) return;
@@ -193,8 +222,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ state, institution, notice, chooseInstitution, signIn, submitOtp, unlock, setLock, signOut }),
-    [state, institution, notice, chooseInstitution, signIn, submitOtp, unlock, setLock, signOut],
+    () => ({ state, institution, notice, chooseInstitution, signIn, submitOtp, learnerSignIn, learnerRegister, unlock, setLock, signOut }),
+    [state, institution, notice, chooseInstitution, signIn, submitOtp, learnerSignIn, learnerRegister, unlock, setLock, signOut],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

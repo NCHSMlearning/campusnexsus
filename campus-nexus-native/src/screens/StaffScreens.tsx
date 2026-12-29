@@ -3,10 +3,10 @@ import { useNavigation } from '@react-navigation/native';
 import { View } from 'react-native';
 import { useAccount } from '../auth/AuthContext';
 import {
-  Count, fetchAccounts, fetchDepartment, fetchInstitutionCounts, fetchInstitutions, fetchOfficePayments, fetchTeachingCounts, fetchTeachingTimetable,
+  Count, fetchAccounts, fetchDepartment, fetchInstitutionCounts, fetchOfficePayments, fetchTeachingCounts, fetchTeachingTimetable,
 } from '../data/api';
 import { financeTotals } from '../data/fees';
-import { addDays, clock, dateKey, isSuperadmin, isTeaching, money, norm, seesFinance, shortDate } from '../data/rules';
+import { addDays, clock, dateKey, isTeaching, money, norm, seesFinance, shortDate } from '../data/rules';
 import { useNow } from '../lib/useNow';
 import { Resource, useResource } from '../lib/useResource';
 import { Card, Empty, Field, IconName, Loaded, Page, Pill, Ring, Row, s, Section, Text } from '../ui/kit';
@@ -114,16 +114,6 @@ function Finance({ add }: { add: Refreshes }) {
   );
 }
 
-function Platform({ add }: { add: Refreshes }) {
-  const part = usePart('institutions', fetchInstitutions, 'Institutions could not be loaded.', add);
-  return <Loaded from={part}>{list => (
-    <Section title={list.length === 1 ? '1 institution' : `${list.length} institutions`}><Card style={s.list}>{list.map((x, i) => (
-      <Row key={x.id} last={i === list.length - 1} icon="business" title={x.name} detail={x.code && `School code ${x.code}`}
-        right={<Pill tone={x.status === 'active' ? 'good' : 'neutral'} label={x.status.replace(/^\w/, v => v.toUpperCase()) || 'Unknown'} />} />
-    ))}</Card></Section>
-  )}</Loaded>;
-}
-
 export function StaffHomeScreen() {
   const { role } = useAccount().profile;
   const parts = useRef(new Map<string, Resource<any>>()).current;
@@ -141,7 +131,6 @@ export function StaffHomeScreen() {
       {isTeaching(role) && !['lecturer', 'staff'].includes(role) && <Department add={add} />}
       {(role === 'institution_admin' || role === 'director') && <InstitutionPart add={add} />}
       {seesFinance(role) && <Finance add={add} />}
-      {isSuperadmin(role) && <Platform add={add} />}
       <Card style={s.list}><Row last icon="globe" tone="neutral" title="Open your web workspace" detail="Approvals, marks entry and records" onPress={() => void openLink(portalUrl(role))} /></Card>
     </Page>
   );

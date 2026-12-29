@@ -8,7 +8,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider, useAccount, useAuth } from './src/auth/AuthContext';
-import { isTeaching, seesFinance } from './src/data/rules';
+import { isSuperadmin, isTeaching, seesFinance } from './src/data/rules';
 import { resumeNotifications } from './src/notify/notify';
 import { AssignmentScreen, MessagesScreen, PayScreen, RegisterScreen } from './src/screens/ActionScreens';
 import { WelcomeScreen, LockScreen, OtpScreen, SignInScreen } from './src/screens/AuthScreens';
@@ -20,6 +20,8 @@ import { AnnouncementsScreen, AttendanceScreen, ProfileScreen, SupportScreen, Te
 import ResultsScreen from './src/screens/ResultsScreen';
 import TimetableScreen from './src/screens/TimetableScreen';
 import { CalendarScreen, CardsScreen, HostelScreen, NckScreen, PracticeScreen, ReportScreen, ServicesScreen } from './src/screens/StudentScreens';
+import { LearnerHome, NurseIqManagerScreen } from './src/screens/NurseIqScreens';
+import { InstitutionsScreen, SuperHomeScreen, UsersScreen } from './src/screens/SuperadminScreens';
 import ClinicalPortfolioScreen from './src/screens/ClinicalPortfolioScreen';
 import { Icon, IconName } from './src/ui/kit';
 import { ThemeProvider, useTheme } from './src/ui/theme';
@@ -74,6 +76,17 @@ function MainTabs() {
       </Tabs.Navigator>
     );
   }
+  if (isSuperadmin(profile.role)) {
+    return (
+      <Tabs.Navigator screenOptions={options}>
+        <Tabs.Screen name="Home" component={SuperHomeScreen} options={{ ...tab('home'), headerTitle: 'Campus Nexus' }} />
+        <Tabs.Screen name="NurseIQ" component={NurseIqManagerScreen} options={tab('bulb')} />
+        <Tabs.Screen name="Institutions" component={InstitutionsScreen} options={tab('business')} />
+        <Tabs.Screen name="Users" component={UsersScreen} options={tab('people')} />
+        <Tabs.Screen name="Me" component={ProfileScreen} options={tab('person')} />
+      </Tabs.Navigator>
+    );
+  }
   return (
     <Tabs.Navigator screenOptions={options}>
       <Tabs.Screen name="Home" component={StaffHomeScreen} options={{ ...tab('home'), headerTitle: 'Campus Nexus' }} />
@@ -92,6 +105,7 @@ function Root() {
   if (state.status === 'booting') return null;
   if (state.status === 'locked') return <LockScreen />;
   if (state.status === 'otp') return <OtpScreen />;
+  if (state.status === 'learner') return <LearnerHome />;
   if (state.status === 'signedOut') return institution ? <SignInScreen /> : <WelcomeScreen />;
   return <SignedIn />;
 }

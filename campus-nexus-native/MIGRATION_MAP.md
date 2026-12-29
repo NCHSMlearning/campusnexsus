@@ -50,4 +50,5 @@ preview download at `/app-preview`. The published app is never affected.
 3. Build with `APP_VARIANT=production`, a version code above the published one, and the release key.
 | Calendar, NCK scores, hostel, exam and lecture cards, academic report, NurseIQ college practice | student portal | Built |
 | Session reporting, graduation documents, location check-in, reviews, blog | student portal | Opens the web portal |
-| NurseIQ personal accounts, NCLEX and FQE revision, subscriptions, trial | not on the website either | Not built |
+| NurseIQ learner accounts, NCLEX, FQE and NCK courses, trial, superadmin manager | new | Built. Needs migration 20261229090000. M-Pesa payment not built |
+| Superadmin dashboard: figures, institutions, users, NurseIQ | platform/superadmin.html | Built |

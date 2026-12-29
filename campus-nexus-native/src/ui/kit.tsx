@@ -4,6 +4,7 @@ import {
   TextInput, TextInputProps, TextProps, View, ViewStyle,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle } from 'react-native-svg';
 import type { Resource } from '../lib/useResource';
 import { clock, dateKey, relativeDay } from '../data/rules';
@@ -175,6 +176,33 @@ export function Chips({ label, options, value, onChange, disabled }: {
   );
 }
 
+/** A gradient banner that opens a page. */
+export function Hero({ eyebrow, title, detail, children }: { eyebrow?: string; title: string; detail?: string; children?: React.ReactNode }) {
+  const { c } = useTheme();
+  return (
+    <LinearGradient colors={c.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
+      <View style={s.heroRing} />
+      {!!eyebrow && <Text variant="small" color={c.gold} style={s.bold}>{eyebrow.toUpperCase()}</Text>}
+      <Text variant="title" color="#FFFFFF" accessibilityRole="header">{title}</Text>
+      {!!detail && <Text variant="small" color="#F6DCE3">{detail}</Text>}
+      {children}
+    </LinearGradient>
+  );
+}
+
+export function Tile({ icon, tone, title, detail, onPress }: { icon: IconName; tone?: Tone; title: string; detail?: string; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Card onPress={onPress} label={title} style={s.tile}>
+      <IconBadge name={icon} tone={tone} />
+      <View style={{ gap: 2 }}>
+        <Text variant="strong">{title}</Text>
+        {!!detail && <Text variant="small" color={c.soft}>{detail}</Text>}
+      </View>
+    </Card>
+  );
+}
+
 export function Ring({ value, size = 64, color, track, children }: {
   value: number; size?: number; color: string; track: string; children?: React.ReactNode;
 }) {
@@ -272,7 +300,7 @@ export const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22, borderWidth: 1 },
   page: { padding: 18, paddingBottom: 36, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  card: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 16 },
+  card: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 16, shadowColor: '#3A0A18', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   list: { paddingVertical: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, minHeight: 60 },
   grow: { flex: 1, minWidth: 0 },
@@ -283,8 +311,12 @@ export const s = StyleSheet.create({
   center: { textAlign: 'center' },
   section: { gap: 10 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
-  button: { minHeight: 52, borderRadius: 15, paddingHorizontal: 18, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
-  field: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: 15, paddingHorizontal: 15 },
+  hero: { borderRadius: 24, padding: 22, gap: 8, overflow: 'hidden' },
+  heroRing: { position: 'absolute', right: -50, top: -60, width: 180, height: 180, borderRadius: 90, backgroundColor: '#FFFFFF14' },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  tile: { flexGrow: 1, flexBasis: '45%', gap: 10 },
+  button: { minHeight: 54, borderRadius: 18, paddingHorizontal: 18, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  field: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 15 },
   input: { flex: 1, minHeight: 52, fontSize: 16 },
   segments: { flexDirection: 'row', borderRadius: 14, padding: 4 },
   segment: { flex: 1, minHeight: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
