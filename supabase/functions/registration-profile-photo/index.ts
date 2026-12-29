@@ -86,6 +86,8 @@ Deno.serve(async (req: Request) => {
         user_id, institution_id: profile.institution_id, document_type: file_type,
         file_path: path, file_name: String(file_name || file_type).slice(0, 255),
         upload_date: new Date().toISOString(), status: "pending",
+        // Both columns are required by the table and have no default.
+        file_url: path, uploaded_at: new Date().toISOString(),
       };
       const write = existing?.id
         ? await admin.from("user_documents").update(documentRow).eq("id", existing.id)
