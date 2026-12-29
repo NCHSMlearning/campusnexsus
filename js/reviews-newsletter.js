@@ -1846,10 +1846,19 @@ console.log('✅ Reviews & Newsletter module loaded with working modals!');
 async function loadNewsletters() {
     console.log('📧 Loading newsletters...');
     
-    const listEl = document.getElementById('newsletterList');
-    if (!listEl) {
+    const container = document.getElementById('newsletterList');
+    if (!container) {
         console.warn('⚠️ newsletterList element not found');
         return;
+    }
+    
+    // Fill only the body so the "Newsletter Archive" header stays in place.
+    let listEl = container.querySelector('.newsletter-list-body');
+    if (!listEl) {
+        container.querySelector('.loading-state')?.remove();
+        listEl = document.createElement('div');
+        listEl.className = 'newsletter-list-body';
+        container.appendChild(listEl);
     }
     
     listEl.innerHTML = `
@@ -1897,6 +1906,8 @@ async function loadNewsletters() {
         const unreadEl = document.getElementById('newsletter-unread-count') || document.getElementById('newsletterUnreadCount');
         
         if (totalEl) totalEl.textContent = newsletters?.length || 0;
+        const issuesEl = document.getElementById('newsletterCountDisplay');
+        if (issuesEl) issuesEl.textContent = `${newsletters?.length || 0} issues`;
         
         const unreadCount = newsletters?.filter(n => !readIds.has(n.id)).length || 0;
         if (unreadEl) unreadEl.textContent = unreadCount;
@@ -2193,6 +2204,36 @@ window.openNewsletter = openNewsletter;
 window.toggleNewsletterSubscription = toggleNewsletterSubscription;
 window.loadSubscriptionStatus = loadSubscriptionStatus;
 window.initNewsletterModule = initNewsletterModule;
+
+// The student portal opens tabs without calling the newsletter module, so load
+// it whenever the Newsletter tab comes into view.
+(function loadNewslettersWhenShown() {
+    function loadWhenProfileReady(attempt = 0) {
+        if (window.currentUserId || window.currentUserProfile?.user_id || attempt >= 20) {
+            loadNewsletters();
+            loadSubscriptionStatus();
+            return;
+        }
+        setTimeout(() => loadWhenProfileReady(attempt + 1), 500);
+    }
+
+    function watch() {
+        const section = document.getElementById('newsletter');
+        if (!section || !('IntersectionObserver' in window)) return;
+        let shown = false;
+        new IntersectionObserver(entries => {
+            const visible = entries[entries.length - 1].isIntersecting;
+            if (visible && !shown) loadWhenProfileReady();
+            shown = visible;
+        }).observe(section);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', watch, { once: true });
+    } else {
+        watch();
+    }
+})();
 
 console.log('✅ Newsletter functions loaded!');
 

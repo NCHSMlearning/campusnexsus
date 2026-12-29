@@ -88,6 +88,12 @@ function mapPeriodToDisplay(dbPeriod) {
     if (/^Y\d+\s+[ST]\d+$/.test(dbPeriod)) return dbPeriod;
     if (/^Y\d+[ST]\d+$/.test(dbPeriod)) return dbPeriod;
     
+    // An explicit year wins: "Year 2 - Semester 2" is Y2 S2.
+    const yearPeriodMatch = dbPeriod.match(/Year\s*(\d+)\s*[-–,]?\s*(Semester|Term)\s*(\d+)/i);
+    if (yearPeriodMatch) {
+        return `Y${Number(yearPeriodMatch[1])} ${yearPeriodMatch[2][0].toUpperCase()}${Number(yearPeriodMatch[3])}`;
+    }
+
     const termMatch = dbPeriod.match(/Term\s*(\d+)/i);
     if (termMatch) {
         const termNum = parseInt(termMatch[1]);
@@ -864,6 +870,9 @@ function getCurrentProfileFinancePeriod(profile = null) {
 
     if (!raw) return null;
 
+    const inYear = withYearOfStudy(raw, p.year_of_study);
+    if (inYear) return inYear;
+
     const blockMatch = String(raw).trim().match(/^Block\s*(\d+)$/i);
     if (blockMatch) {
         const blockNumber = parseInt(blockMatch[1], 10);
@@ -882,6 +891,15 @@ function getCurrentProfileFinancePeriod(profile = null) {
     }
 
     return mapPeriodToDisplay(raw);
+}
+
+// "Semester 2" recorded without a year means semester 2 of the student's
+// current year of study. Returns null when that cannot be worked out.
+function withYearOfStudy(raw, yearOfStudy) {
+    const period = String(raw || '').trim().match(/^(Semester|Term)\s*([1-3])$/i);
+    const year = Number(String(yearOfStudy || '').match(/\d+/)?.[0]);
+    if (!period || !year) return null;
+    return `Y${year} ${period[1][0].toUpperCase()}${period[2]}`;
 }
 
 function getProfilePeriodFee(feeRows, profilePeriod, fallback=0) {
@@ -910,7 +928,7 @@ async function fetchFinanceDataFromSupabase(user) {
 
         const { data: profile, error: profileError } = await supabase
             .from('consolidated_user_profiles_table')
-            .select('id,user_id,student_id,admission_number,full_name,email,program,intake_year,phone,block,current_block,institution_id')
+            .select('id,user_id,student_id,admission_number,full_name,email,program,intake_year,phone,block,current_block,year_of_study,institution_id')
             .eq('user_id', userId)
             .maybeSingle();
         if (profileError) throw profileError;
@@ -995,18 +1013,28 @@ async function fetchFinanceDataFromSupabase(user) {
             // eligible; when both sides have a value, require a real match.
             const rowIntakeKey = normalizeKey(row.intake_year);
             if (studentIntakeKey && rowIntakeKey && rowIntakeKey !== studentIntakeKey) return false;
-            const rowAcademicYear = normalizeKey(row.academic_year);
-            if (accountAcademicYear && rowAcademicYear && rowAcademicYear !== accountAcademicYear) return false;
-
             const approval = String(row.approval_status || '').trim().toLowerCase();
             if (approval && !['published', 'approved', 'active'].includes(approval)) return false;
             return true;
         });
 
+        // Prefer schedules for the account's academic year, but the two are
+        // often recorded differently, so fall back to the intake's schedules.
+        const sameYear = feeStructureData.filter(row => {
+            const rowAcademicYear = normalizeKey(row.academic_year);
+            return !accountAcademicYear || !rowAcademicYear || rowAcademicYear === accountAcademicYear;
+        });
+        if (sameYear.length) feeStructureData = sameYear;
+
         const processedFeeStructure = feeStructureData.map(record => {
             const components = Array.isArray(record.components) ? record.components : [];
             const amount = Number(record.total ?? record.amount) || components.reduce((sum, item) => sum + (Number(item?.amount) || 0), 0);
-            const periodName = record.period_name || record.block_term || record.period || 'Unspecified period';
+            // "Semester 2" alone does not say which year, so prefer the
+            // year/period numbers or a label that includes the year.
+            const labels = [record.period_name, record.block_term, record.period].filter(Boolean);
+            const periodName = (record.year_number && record.period_number
+                ? `Year ${record.year_number} - ${/term/i.test(labels.join(' ')) ? 'Term' : 'Semester'} ${record.period_number}`
+                : labels.find(label => /year\s*\d/i.test(label)) || labels[0]) || 'Unspecified period';
             return {
                 name: mapPeriodToDisplay(periodName),
                 amount,
@@ -1072,8 +1100,11 @@ async function fetchFinanceDataFromSupabase(user) {
         const currentPeriodFee = currentPeriodIndex >= 0
             ? Number(processedFeeStructure[currentPeriodIndex]?.amount) || 0
             : 0;
+        const paymentPeriodKey = p => periodKey(
+            withYearOfStudy(p.period, profile?.year_of_study) === currentPeriod ? currentPeriod : p.period
+        );
         const paidThisSemester = completedPayments
-            .filter(p => periodKey(p.period) === periodKey(currentPeriod))
+            .filter(p => paymentPeriodKey(p) === periodKey(currentPeriod))
             .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
         const currentPeriodOutstanding = Math.max(currentPeriodFee - paidThisSemester, 0);
         const currentPeriodProgress = currentPeriodFee > 0
@@ -1085,7 +1116,8 @@ async function fetchFinanceDataFromSupabase(user) {
             id: p.id || null,
             date: p.payment_date || (p.created_at || '').split('T')[0],
             description: p.notes || `${mapPeriodToDisplay(p.period) || 'Tuition'} Fees`,
-            period: mapPeriodToDisplay(p.period) || 'N/A',
+            period: withYearOfStudy(p.period, profile?.year_of_study) === currentPeriod
+                ? currentPeriod : mapPeriodToDisplay(p.period) || 'N/A',
             amount: Number(p.amount) || 0,
             method: p.payment_method || 'M-Pesa',
             reference: p.reference_number || p.receipt_number || p.checkout_request_id || '-',
@@ -1097,7 +1129,7 @@ async function fetchFinanceDataFromSupabase(user) {
 
         const formattedFees = processedFeeStructure.map(fee => {
             const paidForPeriod = completedPayments
-                .filter(p => mapPeriodToDisplay(p.period) === fee.name)
+                .filter(p => paymentPeriodKey(p) === periodKey(fee.name))
                 .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
             return {
                 block: fee.name,
@@ -1374,9 +1406,9 @@ function updateBalance(data) {
     setText('finance-balanceAmount', `KES ${balance.toLocaleString()}`);
 
     const fill = document.getElementById('finance-paymentProgressFill');
-    if (fill) fill.style.width = `${Math.round(currentProgress)}%`;
+    if (fill) fill.style.width = `${Math.round(overallProgress)}%`;
 
-    setText('finance-paymentProgressText', `${Math.round(currentProgress)}%`);
+    setText('finance-paymentProgressText', `${Math.round(overallProgress)}%`);
     setText('finance-paymentProgressText2', `${Math.round(currentProgress)}%`);
 
     const circle = document.getElementById('finance-progressCircle');
@@ -1386,8 +1418,7 @@ function updateBalance(data) {
         circle.style.strokeDashoffset = `${circumference - (currentProgress / 100) * circumference}`;
     }
 
-    const statusProgress = currentProgress;
-    updateBalanceStatus(currentOutstanding, statusProgress);
+    updateBalanceStatus(balance, overallProgress);
 }
 
 function updateBalanceStatus(balance, progress = 0) {
