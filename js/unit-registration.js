@@ -791,7 +791,16 @@
                 if (error) console.warn('First-period intake check unavailable:', error.message);
                 isFirstPeriodIntake = data === true;
             }
-            const hasInitialPlacement = Boolean((isExplicitlyNew || isFirstPeriodIntake) && assignedPeriod && assignedYear);
+            // Signed up during this academic period: they cannot report for the period
+            // they are already in, so they register for it (same rule as the database).
+            let registeredThisPeriod = false;
+            if (!latestReport && !isExplicitlyNew && !isFirstPeriodIntake) {
+                const { data, error } = await supabase.rpc('my_registration_is_this_period');
+                if (error) console.warn('Current-period registration check unavailable:', error.message);
+                registeredThisPeriod = data === true;
+            }
+            const yearRecorded = Boolean(profile.year_of_study || profile.study_year || profile.current_year || profile.year);
+            const hasInitialPlacement = Boolean((isExplicitlyNew || isFirstPeriodIntake || registeredThisPeriod) && assignedPeriod && assignedYear);
 
             let mode = 'blocked';
             let message = 'Your next academic period is not yet approved. Submit your Session Report and wait for institutional approval.';
@@ -799,13 +808,16 @@
             // approved: a pending or rejected one does not lock them out (same rule as the database).
             if (!hasApproval && hasInitialPlacement) {
                 mode = 'initial';
-                message = 'Your initial academic placement is active. You can register units for your assigned first period.';
+                message = registeredThisPeriod
+                    ? 'You registered during the current period, so you can register its units without a Session Report.'
+                    : 'Your initial academic placement is active. You can register units for your assigned first period.';
                 if (this.blockFilter) {
                     this.blockFilter.value = assignedPeriod;
                     this.blockFilter.disabled = true;
                     this.blockFilter.title = 'Your first academic period is assigned by your institution.';
                 }
-                if (this.studyYearFilter) {
+                // A year that was never recorded must not be locked to the default.
+                if (this.studyYearFilter && (yearRecorded || !registeredThisPeriod)) {
                     this.studyYearFilter.value = String(assignedYear);
                     this.studyYearFilter.disabled = true;
                     this.studyYearFilter.title = 'Your initial year of study is assigned by your institution.';
