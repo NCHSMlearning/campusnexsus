@@ -33,7 +33,19 @@ function cell(tr,value,bold=false){const td=document.createElement("td");if(bold
 function empty(id,cols,text){const body=$(id);if(body)body.innerHTML='<tr><td class="ia-empty" colspan="'+cols+'">'+text+'</td></tr>';}
 function rows(id,data,cols,mapper,emptyText="No records found."){const body=$(id);if(!body)return;body.replaceChildren();if(!data?.length){empty(id,cols,emptyText);return;}data.forEach(item=>{const tr=document.createElement("tr");mapper(tr,item);body.append(tr);});}
 function statusLabel(v){return String(v||"pending").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());}
-async function count(table,filters={}){let q=state.db.from(table).select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId);Object.entries(filters).forEach(([k,v])=>{q=v===null?q.is(k,null):q.eq(k,v);});const r=await q;if(r.error)throw r.error;return r.count||0;}
+// New admission applicants belong to Admissions only, until they are approved and
+// issued a number. Every other list and count leaves them out with these two helpers.
+const APPLICANT_STATUSES=["pending","pending_application","submitted","awaiting_approval","rejected"];
+window.cnNotApplicant="role.neq.student,student_type.is.null,student_type.not.ilike.new,status.is.null,status.not.in.("+APPLICANT_STATUSES.join(",")+")";
+// The "students" table has no student_type, so it is filtered by applicant account instead.
+window.cnWithoutApplicants=async(db,institutionId,query)=>{
+ const r=await db.from("consolidated_user_profiles_table").select("user_id").eq("institution_id",institutionId).eq("role","student").ilike("student_type","new").in("status",APPLICANT_STATUSES).limit(1000);
+ if(r.error)throw r.error;
+ const ids=(r.data||[]).map(x=>x.user_id).filter(Boolean);
+ // Wrapped so that awaiting this helper does not run the query early.
+ return {query:ids.length?query.or("user_id.is.null,user_id.not.in.("+ids.join(",")+")"):query};
+};
+async function count(table,filters={}){let q=state.db.from(table).select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId);Object.entries(filters).forEach(([k,v])=>{q=v===null?q.is(k,null):q.eq(k,v);});if(table==="students")q=(await window.cnWithoutApplicants(state.db,state.institutionId,q)).query;else if(table==="consolidated_user_profiles_table")q=q.or(window.cnNotApplicant);const r=await q;if(r.error)throw r.error;return r.count||0;}
 async function loadRows(table,select,limit=100,order="created_at"){let q=state.db.from(table).select(select).eq("institution_id",state.institutionId);if(order)q=q.order(order,{ascending:false}).limit(limit);else q=q.limit(limit);const r=await q;if(r.error)throw r.error;return r.data||[];}
 async function verifyAccess(){
  bootStage("Checking your sign-in session…");
@@ -411,7 +423,7 @@ async function loadStudentAnalytics(){
  try{
   studentAnalyticsRows=[];const pageSize=1000;
   for(let offset=0;;offset+=pageSize){
-   const result=await state.db.from("students").select("id,course,status,intake_year,created_at").eq("institution_id",state.institutionId).range(offset,offset+pageSize-1);
+   const result=await (await window.cnWithoutApplicants(state.db,state.institutionId,state.db.from("students").select("id,course,status,intake_year,created_at").eq("institution_id",state.institutionId).range(offset,offset+pageSize-1))).query;
    if(result.error)throw result.error;
    const page=result.data||[];studentAnalyticsRows.push(...page);if(page.length<pageSize)break;
   }
@@ -492,7 +504,7 @@ async function loadOverviewCommandCentre(){
  const safeCount=async(table,filters={})=>{try{return await count(table,filters);}catch(e){console.warn("[Dashboard action count]",table,e.message);return null;}};
  const [pendingStudents,pendingAdmissions]=await Promise.all([
   safeCount("consolidated_user_profiles_table",{role:"student",status:"pending"}),
-  (async()=>{try{return await countIn("institution_admissions","status",["pending","submitted","under_review","awaiting_review","in_review"]);}catch(e){console.warn("[Dashboard admissions]",e.message);return null;}})()
+  (async()=>{try{const manual=await countIn("institution_admissions","status",["pending","submitted","under_review","awaiting_review","in_review"]);const online=await state.db.from("consolidated_user_profiles_table").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("role","student").ilike("student_type","new").in("status",APPLICANT_STATUSES.filter(x=>x!=="rejected"));if(online.error)throw online.error;return manual+(online.count||0);}catch(e){console.warn("[Dashboard admissions]",e.message);return null;}})()
  ]);
  const setMetric=(id,value)=>{const el=$(id);if(el)el.textContent=value===null?"Unavailable":Number(value).toLocaleString("en-KE");};
  setMetric("iaActionStudentsCount",pendingStudents);setMetric("iaActionAdmissionsCount",pendingAdmissions);
@@ -1215,7 +1227,7 @@ async function loadLearning(){
   const all=result.data||[];state.rows.resources=all;
   const [activityResult,studentsResult,lecturersResult]=await Promise.all([
    state.db.from("student_resource_activity").select("id,resource_id,student_user_id,student_name,admission_number,event_type,progress_seconds,duration_seconds,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1500),
-   state.db.from("consolidated_user_profiles_table").select("id,user_id,full_name,admission_number,student_id,program,program_type,intake_year,intake_month,year_of_study,current_block,current_semester,semester,current_term,term,role,institution_id").eq("institution_id",state.institutionId).eq("role","student").limit(5000),
+   state.db.from("consolidated_user_profiles_table").select("id,user_id,full_name,admission_number,student_id,program,program_type,intake_year,intake_month,year_of_study,current_block,current_semester,semester,current_term,term,role,institution_id").eq("institution_id",state.institutionId).eq("role","student").or(window.cnNotApplicant).limit(5000),
    state.db.from("consolidated_user_profiles_table").select("user_id,full_name,role,institution_id").eq("institution_id",state.institutionId).eq("role","lecturer").limit(2000)
   ]);
   const activity=activityResult.error?[]:(activityResult.data||[]);

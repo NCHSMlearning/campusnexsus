@@ -958,7 +958,7 @@
     try{
       const columns='id,user_id,email,full_name,phone,alt_phone,date_of_birth,gender,national_id,address,profile_photo_url,role,role_id,student_id,admission_number,staff_id,program,program_type,department,status,created_at,updated_at,current_block,block,block_program_year,block_progress,intake_year,intake_month,semester,current_semester,current_term,term,year_of_study,admission_year,admission_date,employment_date,designation,employment_type,employment_status,contract_end_date,login_enabled,username,last_login,last_activity,login_count,two_factor_enabled,guardian_name,guardian_phone,parent_email,parent_address,qualifications,specialization,professional_bio,doc_kcse,doc_id,passport_url,institution_id';
       const {data,error}=await api.db.from('consolidated_user_profiles_table').select(columns)
-        .eq('institution_id',api.institutionId).order('created_at',{ascending:false}).limit(2000);
+        .eq('institution_id',api.institutionId).or(window.cnNotApplicant).order('created_at',{ascending:false}).limit(2000);
       if(error)throw error;
       state.rows=Array.isArray(data)?data:[];
       // Merge missing academic progression from the tenant-scoped students row.
