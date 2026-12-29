@@ -103,6 +103,15 @@ Deno.serve(async (req: Request) => {
       if (profileUpdateError) throw profileUpdateError;
     }
 
+    // Read the grades in the background so they are ready when an admin opens the application.
+    if (file_type === "kcse" && profile.role === "student") {
+      EdgeRuntime.waitUntil(fetch(`${url}/functions/v1/extract-admission-results`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id, force: true }),
+      }).catch((error) => console.error("[registration-profile-photo] result reading", error)));
+    }
+
     if (finalize) {
       const { error: tokenError } = await admin.auth.admin.updateUserById(user_id, {
         user_metadata: { ...meta, registration_photo_token: null },

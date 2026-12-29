@@ -17,14 +17,16 @@ const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&am
 const validEmail = (v: unknown): v is string => typeof v === "string" && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-async function send(to: string, subject: string, htmlContent: string, textContent: string) {
+type Attachment = { name: string; content: string };
+async function send(to: string, subject: string, htmlContent: string, textContent: string, attachment: Attachment[] = []) {
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": BREVO, "Content-Type": "application/json", "Accept": "application/json" },
     body: JSON.stringify({
       sender: { name: "Campus Nexus", email: SENDER },
       to: [{ email: to }],
-      subject, htmlContent, textContent
+      subject, htmlContent, textContent,
+      ...(attachment.length ? { attachment } : {})
     })
   });
   const data = await res.json().catch(() => ({}));
@@ -61,7 +63,7 @@ Deno.serve(async (req: Request) => {
 
     failureStage = "approved_profile_lookup";
     const {data:profile,error:profileError}=await admin.from("consolidated_user_profiles_table")
-      .select("user_id,email,full_name,role,status,login_enabled,student_id,admission_number,staff_id,program,department,intake_year,intake_month,current_block,institution_id")
+      .select("user_id,email,full_name,role,status,login_enabled,student_type,student_id,admission_number,staff_id,program,department,intake_year,intake_month,current_block,institution_id")
       .eq("user_id",userId).maybeSingle();
     if(profileError || !profile) return reply({success:false,error:"Approved account could not be found."},404,origin);
     const approvedRole = ["student","lecturer"].includes(String(profile.role||"").trim().toLowerCase());
@@ -95,7 +97,7 @@ Deno.serve(async (req: Request) => {
     const recipientEmail = validEmail(authUser?.email) ? authUser.email : profile.email;
     if(!validEmail(recipientEmail)) return reply({success:false,error:"The approved account does not have a valid email address.",stage:"recipient_email"},409,origin);
     const metadata=authUser.app_metadata||{};
-    if(metadata.registration_approval_email_sent_at) {
+    if(metadata.registration_approval_email_sent_at && body?.resend !== true) {
       return reply({success:true,alreadySent:true,recipient:recipientEmail},200,origin);
     }
     failureStage = "institution_lookup";
@@ -108,7 +110,12 @@ Deno.serve(async (req: Request) => {
     // authentication page, never the general student/institution portal login.
     // Use the canonical route so institution custom-login settings cannot redirect
     // an approved learner or lecturer to the wrong authentication flow.
-    const portalUrl = "https://campusnexus.co.ke/examlogin";
+    // Admitted applicants sign in to the student portal; everyone else keeps the exam login.
+    const isAdmission=String(profile.role||"").toLowerCase()==="student" && String(profile.student_type||"").toLowerCase()==="new";
+    const portalUrl = isAdmission
+      ? "https://campusnexus.co.ke/platform/login?school_code="+encodeURIComponent(String(inst.school_code||""))
+      : "https://campusnexus.co.ke/examlogin";
+    const portalLabel = isAdmission ? "Open Student Portal" : "Open Exam Login";
     const name=String(profile.full_name||authUser.user_metadata?.full_name||"there").slice(0,120);
     const institution=String(inst.name||"your institution").slice(0,160);
     const role=String(profile.role).toLowerCase();
@@ -118,11 +125,11 @@ Deno.serve(async (req: Request) => {
     const logo=String(inst.logo_url||"").startsWith("https://")?'<img src="'+esc(inst.logo_url)+'" alt="'+esc(institution)+'" style="max-width:76px;max-height:64px;object-fit:contain;display:block;margin:0 auto 14px">':"";
     const subject="Your account has been approved — "+institution;
     const html=`
-      <div style="margin:0;padding:36px 12px;background:#f4f3f8;font-family:Arial,Helvetica,sans-serif;color:#241b32">
-        <div style="max-width:640px;margin:0 auto;border-radius:18px;overflow:hidden;background:#fff;border:1px solid #e8e2ee">
+      <div style="margin:0;padding:36px 12px;background:#f4f3f8;background-image:linear-gradient(#f4f3f8,#f4f3f8);font-family:Arial,Helvetica,sans-serif;color:#241b32">
+        <div style="max-width:640px;margin:0 auto;border-radius:18px;overflow:hidden;background:#fff;background-image:linear-gradient(#fff,#fff);border:1px solid #e8e2ee">
           <div style="padding:30px 32px 34px;text-align:center;background:linear-gradient(125deg,#35105f 0%,#4a145f 65%,${esc(accent)} 100%);color:#fff">
             <div style="font-size:11px;letter-spacing:3px;font-weight:700;color:#f2c5e6">CAMPUS NEXUS</div>
-            <div style="width:66px;height:66px;line-height:66px;border-radius:50%;margin:20px auto 14px;background:#f7e5f2;color:#92146f;font-size:34px;font-weight:bold">✓</div>
+            <div style="width:66px;height:66px;line-height:66px;border-radius:50%;margin:20px auto 14px;background:#f7e5f2;background-image:linear-gradient(#f7e5f2,#f7e5f2);color:#92146f;font-size:34px;font-weight:bold">✓</div>
             <div style="font-size:27px;line-height:1.2;font-weight:800">You're officially approved!</div>
             <p style="margin:10px 0 0;color:#f3dced;font-size:14px">${esc(institution)}</p>
           </div>
@@ -130,7 +137,7 @@ Deno.serve(async (req: Request) => {
             ${logo}
             <p style="font-size:16px;margin:0 0 14px">Hello <strong>${esc(name)}</strong>,</p>
             <p style="font-size:14px;line-height:1.8;color:#625b6b;margin:0 0 22px">Great news! Your ${esc(role)} account has been reviewed and approved by <strong>${esc(institution)}</strong>. Your account is now active and your portal access has been enabled.</p>
-            <div style="padding:20px 22px;border:1px solid #ead8e8;border-radius:13px;background:#fcf5fb;margin:0 0 24px">
+            <div style="padding:20px 22px;border:1px solid #ead8e8;border-radius:13px;background:#fcf5fb;background-image:linear-gradient(#fcf5fb,#fcf5fb);margin:0 0 24px">
               <div style="font-size:11px;letter-spacing:1.5px;font-weight:700;color:#a41478;margin-bottom:12px">YOUR APPROVED ACCOUNT</div>
               <table style="width:100%;border-collapse:collapse;font-size:13px">
                 <tr><td style="padding:8px 0;color:#7a7182;width:38%">Full name</td><td style="padding:8px 0;font-weight:700;color:#30243d">${esc(name)}</td></tr>
@@ -140,18 +147,49 @@ Deno.serve(async (req: Request) => {
                 <tr><td style="padding:8px 0;color:#7a7182">Institution</td><td style="padding:8px 0;font-weight:700">${esc(institution)}</td></tr>
               </table>
             </div>
+            <!--admission-pack-->
             <div style="text-align:center;margin:28px 0 22px">
-              <a href="${esc(portalUrl)}" style="display:inline-block;padding:16px 30px;border-radius:11px;background:#a41478;color:#fff;text-decoration:none;font-weight:700;font-size:14px">Open Exam Login&nbsp; →</a>
+              <a href="${esc(portalUrl)}" style="display:inline-block;padding:16px 30px;border-radius:11px;background:#a41478;background-image:linear-gradient(#a41478,#a41478);color:#fff;text-decoration:none;font-weight:700;font-size:14px">${portalLabel}&nbsp; →</a>
             </div>
-            <p style="font-size:12px;line-height:1.7;color:#817889;text-align:center">Use the email address you registered with to sign in. If you have not set a password or cannot sign in, use the password reset option on the login page.</p>
+            <p style="font-size:12px;line-height:1.7;color:#817889;text-align:center">Sign in with the email address and password you set when you applied. If you have not set a password or cannot sign in, use the password reset option on the login page.</p>
             <div style="border-top:1px solid #edf1f5;margin-top:26px;padding-top:18px;font-size:12px;line-height:1.7;color:#718096">Welcome aboard. We look forward to supporting your learning and professional journey.</div>
           </div>
-          <div style="padding:18px 30px;background:#f8f5fa;text-align:center;color:#776b80;font-size:11px">Campus Nexus · Secure digital campus platform<br>Automated account notification — please do not reply to this email.</div>
+          <div style="padding:18px 30px;background:#f8f5fa;background-image:linear-gradient(#f8f5fa,#f8f5fa);text-align:center;color:#776b80;font-size:11px">Campus Nexus · Secure digital campus platform<br>Automated account notification — please do not reply to this email.</div>
         </div>
       </div>`;
-    const textContent=`Hello ${name}, your ${role} account at ${institution} has been approved. Your login access is enabled. Programme/Department: ${program}. Account number: ${identifier}. Open Exam Login: ${portalUrl}`;
+    const textContent=`Hello ${name}, your ${role} account at ${institution} has been approved. Your login access is enabled. Programme/Department: ${program}. Account number: ${identifier}. ${portalLabel}: ${portalUrl}`;
+
+    failureStage = "admission_pack";
+    const attachments: Attachment[] = [];
+    const links: string[] = [];
+    if (isAdmission) {
+      const {data:pack,error:packError}=await admin.from("institution_admission_pack")
+        .select("title,file_path,file_name,file_size,program_code")
+        .eq("institution_id",profile.institution_id).order("created_at");
+      if(packError) throw new Error("The admission documents could not be loaded.");
+      let attached=0;
+      for (const item of (pack||[]).filter(f=>!f.program_code || String(f.program_code).toUpperCase()===String(profile.program||"").toUpperCase())) {
+        // Keep the message deliverable: attach up to 8 MB, link the rest for 7 days.
+        if (attached + item.file_size <= 8*1024*1024) {
+          const {data:file,error}=await admin.storage.from("admission-pack").download(item.file_path);
+          if(error || !file) throw new Error("Could not read admission document: "+item.title);
+          const bytes=new Uint8Array(await file.arrayBuffer());
+          let binary=""; for(let i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+          attachments.push({name:item.file_name,content:btoa(binary)});
+          attached+=bytes.length;
+          links.push("<li>"+esc(item.title)+" (attached)</li>");
+        } else {
+          const {data:signed,error}=await admin.storage.from("admission-pack").createSignedUrl(item.file_path,7*24*3600);
+          if(error || !signed) throw new Error("Could not link admission document: "+item.title);
+          links.push('<li><a href="'+esc(signed.signedUrl)+'">'+esc(item.title)+"</a> (link valid for 7 days)</li>");
+        }
+      }
+    }
+    const packHtml = links.length
+      ? '<div style="margin:0 0 20px;font-size:13px;line-height:1.8;color:#30243d"><strong>Your admission documents</strong><ul style="margin:8px 0 0;padding-left:20px">'+links.join("")+"</ul></div>"
+      : "";
     failureStage = "brevo_delivery";
-    const messageId=await send(recipientEmail,subject,html,textContent);
+    const messageId=await send(recipientEmail,subject,html.replace("<!--admission-pack-->",packHtml),textContent,attachments);
     failureStage = "delivery_record";
     const {error:markError}=authUser ? await admin.auth.admin.updateUserById(userId,{app_metadata:{...metadata,registration_approval_email_sent_at:new Date().toISOString()}}) : {error:new Error("Auth user record unavailable after successful email delivery.")};
     const {error:logError}=await admin.from("notification_delivery_logs").upsert({

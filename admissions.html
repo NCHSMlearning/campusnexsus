@@ -160,7 +160,7 @@
         <!-- STEP 2: ACADEMIC INFORMATION -->
         <!-- ============================================ -->
         <div class="form-section" data-section="2" style="display: none;">
-            <div class="admissions-smart-intro"><strong>Step 2 · Programme and intake</strong><p>Programme choices are loaded from your selected institution. Your admission number is assigned when you submit.</p></div>
+            <div class="admissions-smart-intro"><strong>Step 2 · Programme and intake</strong><p>Programme choices are loaded from your selected institution. Your admission number is issued when your application is approved.</p></div>
 
             <!-- STUDENT FIELDS -->
             <div id="student-fields" class="role-fields" style="display: block;">
@@ -227,7 +227,7 @@
                     <div id="student-id-status" class="help-text" role="status" aria-live="polite" style="min-height:20px;"></div>
                 </div>
 
-                <div class="help-text" id="newNumberNote">🎫 Your admission number is assigned when you submit and is sent in your confirmation email.</div>
+                <div class="help-text" id="newNumberNote">🎫 Your institution issues your admission number when it approves your application.</div>
                 <div class="help-text">📌 Your institution confirms your class or block when it approves you.</div>
             </div>
 
@@ -257,7 +257,7 @@
             <div id="student-docs" class="documents-grid">
                 <div class="doc-card" id="doc_kcse">
                     <div class="doc-icon">📄</div>
-                    <div class="doc-name">KCSE Certificate</div>
+                    <div class="doc-name">KCSE Certificate or Result Slip</div>
                     <div class="doc-status" id="doc_kcse_status">Not uploaded</div>
                     <div class="doc-badge">✓</div>
                     <div class="doc-remove" onclick="removeDocument('kcse')">✕ Remove</div>
@@ -446,7 +446,7 @@
     <div class="success-card">
         <div class="check-circle">✅</div>
         <h2>🎉 Registration Successful!</h2>
-        <p id="successNumberNote" hidden>Your admission number is in your confirmation email.</p>
+        <p id="successNumberNote" hidden>Your admission number will be emailed to you when your application is approved.</p>
         <p>Your registration has been submitted. Verify your email and wait for your institution administrator to approve your account before logging in.</p>
         <div id="successIntake" style="background: #f0f7ff; padding: 10px; border-radius: 8px; margin: 15px 0; font-size: 0.9rem;">
             <strong>Intake:</strong> <span id="successIntakeText">March 2026</span>
@@ -464,7 +464,7 @@
 <!-- JAVASCRIPT - registration.js -->
 <!-- ============================================ -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=cnRegistrationTurnstileOnload" async defer></script>
-<script src="registration.js?v=20261229-form-fixes-v1"></script>
+<script src="registration.js?v=20261229-admissions-v2"></script>
 <script src="code-protection.js"></script>
 
 <style id="cn-register-split-transition-v1">
