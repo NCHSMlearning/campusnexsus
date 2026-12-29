@@ -311,21 +311,21 @@
                 // Resolve human-readable unit names from the courses table.
                 await this.resolveCourseNames(this.allRegistrations, supabase);
                 
+                // A unit counts as completed once a published mark or retake shows a pass.
+                await this.applyPassedOutcomes(this.allRegistrations, supabase);
+                
                 // ✅ NEW: Separate into approved and completed based on status
                 this.approvedUnits = this.allRegistrations.filter(r => {
                     const status = String(r.status || '').toLowerCase().trim();
                     const completion = String(r.completion_status || '').toLowerCase().trim();
-                    return status === 'approved' && completion !== 'completed';
+                    return status === 'approved' && completion !== 'completed' && !r.passed;
                 });
 
                 this.completedUnits = this.allRegistrations.filter(r => {
                     const status = String(r.status || '').toLowerCase().trim();
                     const completion = String(r.completion_status || '').toLowerCase().trim();
-                    return completion === 'completed' ||
-                           status === 'completed' ||
-                           (r.grade !== undefined &&
-                            r.grade !== null &&
-                            String(r.grade).trim() !== '');
+                    if (r.outcomeKnown) return r.passed;
+                    return completion === 'completed' || status === 'completed';
                 });
                 
                 console.log(`✅ Found ${this.approvedUnits.length} approved units, ${this.completedUnits.length} completed units`);
@@ -388,6 +388,24 @@
         // ============================================
         // 📚 RESOLVE COURSE / UNIT NAMES
         // ============================================
+
+        async applyPassedOutcomes(registrations, supabase) {
+            const dashboard = window.studentDashboard;
+            if (!dashboard?.loadUnitOutcomes) return;
+            try {
+                const outcomes = await dashboard.loadUnitOutcomes(supabase);
+                registrations.forEach(reg => {
+                    const outcome = outcomes.get(dashboard.unitKey(reg.unit_name || reg.course_name));
+                    if (!outcome) return;
+                    reg.outcomeKnown = true;
+                    reg.passed = outcome.passed;
+                    if (outcome.passed && outcome.grade) reg.grade = outcome.grade;
+                    if (outcome.passed && outcome.score !== null) reg.total_score = outcome.score;
+                });
+            } catch (error) {
+                console.warn('Could not read published results for My Units:', error.message);
+            }
+        }
 
         async resolveCourseNames(registrations, supabase) {
             if (!Array.isArray(registrations) || !registrations.length) return;

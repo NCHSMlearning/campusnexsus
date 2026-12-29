@@ -158,6 +158,10 @@
                 } else if (kenyaNow.getTime() <= endsAt) {
                     remaining = endsAt - kenyaNow.getTime();
                     prefix = 'Time left ';
+                } else if (exam.isResetForRetake && exam.retakeUnlocked) {
+                    // An authorised retake stays open after the original window.
+                    timerElement.textContent = 'Open for your authorised retake';
+                    return;
                 } else {
                     timerElement.textContent = 'Assessment window closed';
                     timerElement.classList.add('timer-expired');
@@ -1665,6 +1669,8 @@ applyDataFilter() {
             if (this.completedHeaderCount) {
                 this.completedHeaderCount.textContent = completedCount;
             }
+            const completedSummary = document.getElementById('completed-assessments-summary-count');
+            if (completedSummary) completedSummary.textContent = completedCount;
             const releasedEl = document.getElementById('released-assessments-count');
             const navCurrent = document.getElementById('nav-current-count');
             const navCompleted = document.getElementById('nav-completed-count');
