@@ -423,6 +423,7 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
                     <div class="nchsm-search-results" id="lecturerSearchResults" role="listbox" aria-label="Search results"></div>
                 </div>
                 <div class="nchsm-topbar-actions">
+                    <button class="shell-icon-btn" type="button" id="lecturerThemeToggle" title="Switch to dark mode" aria-label="Switch to dark mode" onclick="document.getElementById('cnDuTheme')?.click()"><i class="fas fa-moon" aria-hidden="true"></i></button>
                     <button class="shell-icon-btn" type="button" title="Notifications" onclick="document.getElementById('notificationBtn')?.click()"><i class="fas fa-bell"></i></button>
                     <button class="shell-icon-btn" type="button" title="Help" onclick="document.getElementById('helpBtn')?.click()"><i class="fas fa-question-circle"></i></button>
                 </div>
@@ -9197,6 +9198,20 @@ document.addEventListener('DOMContentLoaded',function(){
 <script src="/platform/js/cn-dialogs.js?v=20261227-dialogs-v1" defer></script>
 <script src="/js/campus-nexus-pwa-install.js?v=20261228-pwa-single-installer" defer></script>
 <script defer src="js/lecturer-dark-surfaces.js?v=20261229-5"></script>
+<style>.nchsm-topbar-actions #lecturerThemeToggle{display:inline-grid!important;place-items:center;flex:0 0 auto}</style>
+<script>
+(function(){
+  var root=document.documentElement,button=document.getElementById('lecturerThemeToggle');
+  function sync(){
+    var dark=root.getAttribute('data-cn-dashboard-theme')==='dark';
+    button.title=dark?'Switch to light mode':'Switch to dark mode';
+    button.setAttribute('aria-label',button.title);
+    button.innerHTML='<i class="fas '+(dark?'fa-sun':'fa-moon')+'" aria-hidden="true"></i>';
+  }
+  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-cn-dashboard-theme']});
+  sync();
+})();
+</script>
 <style id="lecturer-dark-fixes">
 html[data-cn-dashboard-theme="dark"] body .lec-exam-date span{color:#fff!important}
 html[data-cn-dashboard-theme="dark"] body #attendance-content .stat-number{color:#f9a8d4!important}
