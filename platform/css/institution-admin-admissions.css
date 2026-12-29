@@ -45,6 +45,7 @@
 .cn-adm-decision { position: sticky; bottom: -20px; padding: 12px 0 20px; background: inherit; border-top: 1px solid #dbe3ee; }
 .cn-adm-decision label, .cn-adm-decision > div { display: grid; gap: 2px; margin-right: auto; }
 .cn-adm-decision input { min-width: 250px; }
+.cn-adm-decision .cn-adm-delete { color: #b91c1c; border-color: #fca5a5; }
 @media (max-width: 640px) { .cn-adm-docs { grid-template-columns: 1fr; } .cn-adm-decision input { min-width: 0; width: 100%; } }
 
 /* The dashboard pins table headers; inside the review they would cover the decision buttons. */

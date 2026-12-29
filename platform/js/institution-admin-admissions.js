@@ -262,7 +262,37 @@
       el('label', {}, el('small', {}, 'Admission number'), number), generate, approve, reject);
   }
 
+  // Delete is offered for rejected applications only: the database protects pending profiles.
+  function rejectedPanel(row) {
+    const remove = el('button', { type: 'button', class: 'ia-secondary-btn cn-adm-delete', onclick: () => deleteApplication(row, remove) }, 'Delete application');
+    return el('div', { class: 'cn-adm-decision' },
+      el('div', {}, el('small', {}, 'Rejected'), el('span', {}, 'Delete it to let this email apply again.')), remove);
+  }
+
+  async function deleteApplication(row, button) {
+    if (state.busy) return;
+    if (!window.confirm(`PERMANENTLY DELETE this application?\n\n${row.full_name || 'Applicant'}\n${row.email || ''}\n\nThe account, application, results and uploaded documents are removed. This cannot be undone. The same email can then apply again.`)) return;
+    state.busy = true;
+    button.disabled = true;
+    message('Deleting\u2026');
+    try {
+      await invoke('delete-institution-student', {
+        user_id: row.user_id, institution_id: institutionId(),
+        confirmation: row.admission_number || row.student_id || row.email
+      });
+      dialog().close();
+      message(`Application deleted. ${row.email} can apply again.`);
+      await load();
+    } catch (error) {
+      message('The application was not deleted: ' + error.message, true);
+      button.disabled = false;
+    } finally {
+      state.busy = false;
+    }
+  }
+
   function approvedPanel(row) {
+    if (String(row.status).toLowerCase() === 'rejected') return rejectedPanel(row);
     if (!STATUSES.approved.includes(String(row.status).toLowerCase())) return el('div');
     return el('div', { class: 'cn-adm-decision' },
       fact('Admission number', row.admission_number || row.student_id),
@@ -304,7 +334,7 @@
       box.querySelector('.cn-adm-decision')?.replaceWith(approvedPanel(decided));
       if (decision === 'approve') {
         if (await sendApproval(decided, false)) message(`Approved as ${number}. The approval email has been sent.`);
-      } else message('Application rejected.');
+      } else message('Application rejected. You can now delete it.');
       await load();
     } catch (error) {
       message(error.message || 'The application could not be reviewed.', true);
