@@ -66,14 +66,40 @@
     const body=type==="admissions"?"smAdmissionsBody":type==="change-program"?"smChangeProgramBody":type==="readmission"?"smReadmissionBody":"smSessionReportsBody";
     return [...($(body)?.querySelectorAll('input[type="checkbox"]:checked')||[])].map(x=>x.dataset.id).filter(Boolean);
   }
+  const WAITING=["pending","pending_application","submitted","awaiting_approval","processing","reviewing"];
+  // Totals for this module, read from the records themselves so they do not depend on which tab is open.
+  let statsBusy=false;
+  async function refreshStats() {
+    if(statsBusy||!db()||!tenant())return;
+    statsBusy=true;
+    try {
+      const all=async(table,columns,filter)=>{let q=db().from(table).select(columns).eq("institution_id",tenant());if(filter)q=filter(q);const r=await q.limit(5000);if(r.error)throw r.error;return r.data||[];};
+      const [reports,admissions,requests]=await Promise.all([
+        all("session_reports","approval_status"),
+        all("consolidated_user_profiles_table","status",q=>q.eq("role","student").ilike("student_type","new")),
+        all("student_requests","request_type,status")]);
+      const kind=name=>requests.filter(r=>String(r.request_type||"").toLowerCase().replace(/-/g,"_")===name);
+      const groups={
+        SessionReports:reports.map(r=>r.approval_status),Admissions:admissions.map(r=>r.status),
+        Readmission:kind("readmission").map(r=>r.status),ChangeProgram:kind("change_program").map(r=>r.status)};
+      const set=(id,value)=>{if($(id))$(id).textContent=String(value);};
+      let total=0,rejected=0;
+      Object.entries(groups).forEach(([name,statuses])=>{
+        const list=statuses.map(v=>String(v||"pending").toLowerCase()),waiting=list.filter(v=>WAITING.includes(v)).length;
+        total+=list.length;rejected+=list.filter(v=>v==="rejected").length;
+        set("sm"+name+"Count",list.length);set("sm"+name+"Sub",waiting+" waiting for you");
+        if(name==="Admissions")set("smAdmissionsBadge",waiting);
+      });
+      set("smTotalRequests",total);set("smRejectedCount",rejected);set("iaStudentNavCount",total);
+    } catch(e) { console.warn("[Student Management] Totals unavailable:",e.message); }
+    finally { statsBusy=false; }
+  }
+  // The sidebar total should appear even when the portal is slow to sign in.
+  let statsTries=0;
+  const statsTimer=setInterval(()=>{if(db()&&tenant()){clearInterval(statsTimer);refreshStats();}else if(++statsTries>120)clearInterval(statsTimer);},500);
   function updateCounts() {
     const pending=state.reports.filter(r=>(r.approval_status||"pending")==="pending").length;
     const vals={
-      smTotalRequests:state.admissions.length+state.changes.length+state.readmissions.length+state.reports.length,
-      smChangeProgramCount:state.changes.filter(x=>["pending","submitted","reviewing"].includes(String(x.status||"").toLowerCase())).length,
-      smReadmissionCount:state.readmissions.filter(x=>["pending","submitted","reviewing"].includes(String(x.status||"").toLowerCase())).length,
-      smSessionReportsCount:pending,
-      smRejectedCount:[...state.admissions,...state.changes,...state.readmissions,...state.reports].filter(x=>String(x.status||x.approval_status||"").toLowerCase()==="rejected").length,
       smSessionReportsTotal:state.reports.length, smSessionReportsPending:pending,
       smSessionReportsApproved:state.reports.filter(x=>x.approval_status==="approved").length,
       smSessionReportsRejected:state.reports.filter(x=>x.approval_status==="rejected").length
@@ -88,8 +114,9 @@
       rejected:state.admissions.filter(r=>r.status==="rejected").length
     };
     Object.entries(admissionCounts).forEach(([key,value])=>{const el=$("smAdmissionCount"+key.charAt(0).toUpperCase()+key.slice(1));if(el)el.textContent=String(value);});
-    if($("smChangePendingBadge"))$("smChangePendingBadge").textContent=String(vals.smChangeProgramCount);
-    if($("smReadmissionBadge"))$("smReadmissionBadge").textContent=String(vals.smReadmissionCount);
+    if($("smChangePendingBadge"))$("smChangePendingBadge").textContent=String(state.changes.filter(x=>WAITING.includes(String(x.status||"pending").toLowerCase())).length);
+    if($("smReadmissionBadge"))$("smReadmissionBadge").textContent=String(state.readmissions.filter(x=>WAITING.includes(String(x.status||"pending").toLowerCase())).length);
+    refreshStats();
   }
   function admissionKind(value) {
     const s=String(value||"").toLowerCase().replace(/[\\s-]+/g,"_");

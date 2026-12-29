@@ -774,7 +774,6 @@ async function loadDashboard(){
   const formatted=value===null?"—":Number(value).toLocaleString("en-KE");
   if($(ids[key]))$(ids[key]).textContent=formatted;
   if(reportIds[key]&&$(reportIds[key]))$(reportIds[key]).textContent=formatted;
-  if(key==="students"&&$("iaStudentNavCount"))$("iaStudentNavCount").textContent=formatted;
  });
  const recentExamsJob=(async()=>{
   let exams=[];
