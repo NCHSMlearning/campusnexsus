@@ -24,17 +24,17 @@ export async function fetchUnits(profile: Profile): Promise<Unit[]> {
 }
 
 const same = (a: unknown, b: unknown) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
-export type Learner = { id: string; name: string; admission: string; email: string; phone: string; program: string; block: string };
+export type Learner = { id: string; name: string; admission: string; email: string; phone: string; program: string; block: string; intake: string };
 /** Students in the programmes and blocks of the lecturer's assigned units. */
 export async function fetchMyStudents(profile: Profile): Promise<Learner[]> {
   const units = await fetchUnits(profile);
   if (!units.length) return [];
   const list = await rows(supabase.from('consolidated_user_profiles_table')
-    .select('user_id,full_name,admission_number,student_id,email,phone,program,block,current_block')
+    .select('user_id,full_name,admission_number,student_id,email,phone,program,block,current_block,intake_year')
     .eq('institution_id', profile.institution_id).eq('role', 'student').in('status', ['approved', 'active'])
     .in('program', [...new Set(units.map(u => u.program))]).order('full_name').limit(1000));
   return list.filter(p => units.some(u => same(u.program, p.program) && (same(u.block, p.current_block) || same(u.block, p.block))))
-    .map(p => ({ id: String(p.user_id), name: p.full_name || p.email, admission: p.admission_number || p.student_id || '', email: p.email ?? '', phone: p.phone ?? '', program: p.program ?? '', block: p.current_block || p.block || '' }));
+    .map(p => ({ id: String(p.user_id), name: p.full_name || p.email, admission: p.admission_number || p.student_id || '', email: p.email ?? '', phone: p.phone ?? '', program: p.program ?? '', block: p.current_block || p.block || '', intake: String(p.intake_year ?? '') }));
 }
 
 export type Session = { id: string; title: string; unit: string; date: string; time: string; venue: string; program: string; block: string };
@@ -130,3 +130,75 @@ export async function fetchAudit(search: string): Promise<Event[]> {
   return list.map(e => ({ at: e.event_time, who: e.actor_name || e.actor_email || 'System', action: String(e.action ?? '').replace(/_/g, ' '), module: e.module ?? e.source ?? '', status: e.status ?? '' }));
 }
 export const today = () => dateKey(Date.now());
+
+// ---------------------------------------------------------------- assignments and resources
+export type Assignment = { id: string; title: string; program: string; block: string; due: string; max: number; published: boolean };
+export async function fetchAssignments(profile: Profile): Promise<Assignment[]> {
+  const list = await rows(supabase.from('online_assignments').select('id,title,program,block,due_at,max_marks,published').eq('created_by', profile.user_id).order('created_at', { ascending: false }).limit(60));
+  return list.map(a => ({ id: String(a.id), title: a.title, program: a.program ?? '', block: a.block ?? '', due: a.due_at ?? '', max: Number(a.max_marks) || 0, published: !!a.published }));
+}
+/** One question per line; a number in square brackets at the end sets its marks. */
+export function readQuestions(input: string) {
+  return input.split('\n').map(line => line.trim()).filter(Boolean).map((line, i) => {
+    const m = line.match(/^(.*?)\s*\[(\d{1,3})\]$/);
+    return { question_order: i + 1, question_text: (m ? m[1] : line).replace(/^\d+[.)]\s*/, ''), marks: m ? Number(m[2]) || 1 : 1 };
+  });
+}
+export async function createAssignment(profile: Profile, x: { title: string; unit: Unit; intake: string; type: string; instructions: string; due: Date; questions: string; publish: boolean }) {
+  const questions = readQuestions(x.questions);
+  const { data, error } = await supabase.from('online_assignments').insert({
+    title: x.title.trim(), assignment_type: x.type, unit_code: x.unit.code, unit_name: x.unit.name, program: x.unit.program, intake: x.intake, block: x.unit.block,
+    due_at: x.due.toISOString(), max_marks: questions.reduce((n, q) => n + q.marks, 0), max_attempts: 1, instructions: x.instructions.trim() || null,
+    allow_document_upload: true, allow_resubmission: false, grading_mode: 'topic_keywords', marking_key_id: null, grading_keywords: [], expected_topics: [],
+    grading_guidance: null, created_by: profile.user_id, institution_id: profile.institution_id, published: false,
+  }).select('id').single();
+  check(error);
+  const added = await supabase.from('online_assignment_questions').insert(questions.map(q => ({
+    ...q, question_type: 'short_answer', options: null, correct_answer: null, accepted_answers: [], keywords: [], keyword_marks: 0,
+    assignment_id: data!.id, institution_id: profile.institution_id,
+  })));
+  if (added.error) throw new UserError('The assignment was saved as a draft, but its questions were not. Finish it on the web portal.');
+  // Published only once its questions are in, so students never open an empty paper.
+  if (x.publish) await setAssignmentPublished(String(data!.id), true);
+}
+export async function setAssignmentPublished(id: string, published: boolean) {
+  const changed = await rows(supabase.from('online_assignments').update({ published }).eq('id', id).select('id'));
+  if (!changed.length) throw new UserError('The assignment was not changed.');
+}
+
+export async function uploadResource(profile: Profile, x: { title: string; description: string; unit: Unit; intake: string; file: { uri: string; name: string; type: string } }) {
+  const program = /^nursing/i.test(x.unit.program) ? 'KRCHN' : x.unit.program;
+  const safe = x.file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const path = `resources/${program}/${x.intake}/${x.unit.block}/${Date.now()}-${safe}`;
+  const bytes = await (await fetch(x.file.uri)).arrayBuffer();
+  if (!bytes.byteLength) throw new UserError('That file is empty or could not be read. Choose it again.');
+  const store = supabase.storage.from('resources');
+  const sent = await store.upload(path, bytes, { upsert: false, contentType: x.file.type });
+  if (sent.error) throw new UserError(describeError(sent.error, 'The file was not uploaded. Please try again.'));
+  const { error } = await supabase.from('resources').insert({
+    institution_id: profile.institution_id, title: x.title.trim(), description: x.description.trim(), category: 'Academic', resource_type: 'material',
+    program_type: program, target_program: program, intake: x.intake, block: x.unit.block, block_term: x.unit.block, unit_name: x.unit.name, unit_code: x.unit.code || null,
+    file_url: store.getPublicUrl(path).data.publicUrl, file_path: path, file_name: x.file.name, file_size: bytes.byteLength, file_type: x.file.type,
+    uploaded_by: profile.user_id, uploaded_by_name: profile.full_name, approval_status: 'approved',
+  });
+  if (error) { await store.remove([path]); check(error); }
+}
+
+// ---------------------------------------------------------------- publishing marks
+export async function fetchReadyMarks(): Promise<(Mark & { retake: boolean })[]> {
+  const list = await rows(supabase.from('student_marks').select('id,institution_id,student_name,admission_number,subject_name,program,block,final_score,grade,published')
+    .eq('approval_status', 'approved').or('published.is.null,published.eq.false').order('subject_name').limit(500));
+  const retakes = list.length ? await rows(supabase.from('student_retakes').select('admission_number,subject_name').in('admission_number', [...new Set(list.map(m => m.admission_number))])) : [];
+  return list.map(m => ({ id: String(m.id), institutionId: String(m.institution_id ?? ''), student: m.student_name ?? '', admission: m.admission_number ?? '',
+    unit: m.subject_name ?? '', program: m.program ?? '', block: m.block ?? '', score: String(m.final_score ?? '–'), grade: m.grade ?? '',
+    retake: retakes.some(r => r.admission_number === m.admission_number && r.subject_name === m.subject_name) }));
+}
+export async function publishMarks(userId: string, list: Mark[]) {
+  const changed = await rows(supabase.from('student_marks').update({ published: true, published_at: new Date().toISOString(), published_by: userId })
+    .in('id', list.map(m => m.id)).eq('approval_status', 'approved').select('id'));
+  await supabase.rpc('log_marks_security_event', {
+    p_action: 'superadmin_publish_marks', p_target_table: 'student_marks', p_target_id: list.length === 1 ? list[0].id : null,
+    p_description: `Published ${changed.length} marks in the mobile app.`, p_status: 'success', p_details: { count: changed.length },
+  });
+  if (changed.length !== list.length) throw new UserError(`Only ${changed.length} of ${list.length} were published. Refresh and check the rest.`);
+}

@@ -55,7 +55,9 @@ function Teaching({ add }: { add: Refreshes }) {
             <Tile icon="people" title="My students" detail="Contacts by programme" onPress={() => nav.navigate('MyStudents')} />
             <Tile icon="calendar" tone="good" title="Classes" detail="Schedule and take attendance" onPress={() => nav.navigate('Classes')} />
             <Tile icon="create" tone="warn" title="Marking" detail="Grade submitted work" onPress={() => nav.navigate('Marking')} />
-            <Tile icon="globe" tone="neutral" title="Web portal" detail="Marks entry, CATs, resources" onPress={() => void openLink(portalUrl(profile.role))} />
+            <Tile icon="document-text" title="Assignments" detail="Set and publish work" onPress={() => nav.navigate('Assign')} />
+            <Tile icon="cloud-upload" tone="good" title="Resources" detail="Share notes and files" onPress={() => nav.navigate('Upload')} />
+            <Tile icon="globe" tone="neutral" title="Web portal" detail="Marks entry, CATs, reports" onPress={() => void openLink(portalUrl(profile.role))} />
           </View>
           {today.length > 0 && <Section title="Today"><Card style={s.list}>{today.map((x, i) => (
             <Row key={x.id} last={i === today.length - 1} title={x.title} detail={[x.group, x.venue].filter(Boolean).join(' · ')} right={<Text variant="strong">{clock(x.start)}</Text>} />
