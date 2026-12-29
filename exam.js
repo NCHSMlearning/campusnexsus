@@ -1391,10 +1391,13 @@ async function loadLobbyData() {
 
             // Use the database's exact count instead of relying on the returned
             // row array (which may be empty when a head-only count is requested).
-            const questionResult = await sb.rpc('get_exam_questions_for_candidate', { p_exam_id: parseInt(AppState.examId) });
+            let questionResult = await sb.rpc('get_exam_question_count', { p_exam_id: parseInt(AppState.examId) });
+            if (questionResult.error && questionResult.error.code === 'PGRST202') {
+                questionResult = await sb.rpc('get_exam_questions_for_candidate', { p_exam_id: parseInt(AppState.examId) });
+            }
 
             if (questionResult.error) throw questionResult.error;
-            const count = (questionResult.data || []).length;
+            const count = Array.isArray(questionResult.data) ? questionResult.data.length : Number(questionResult.data || 0);
             if (DOM.examQuestions) DOM.examQuestions.textContent = count;
             if (DOM.totalSpan) DOM.totalSpan.textContent = count;
             if (count < 1) {
@@ -1517,7 +1520,7 @@ function getScheduledExamStart(exam) {
     if (!exam || !exam.exam_date) return null;
     const date = String(exam.exam_date).slice(0, 10);
     const time = String(exam.exam_start_time || exam.start_time || '00:00:00').trim();
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !/^\\d{2}:\\d{2}(:\\d{2})?$/.test(time)) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}(:\d{2})?$/.test(time)) return null;
     // Kenya/EAT is UTC+03:00. Using an explicit offset avoids relying on
     // the Windows computer's configured time zone.
     const hhmmss = time.length === 5 ? time + ':00' : time;
@@ -2235,7 +2238,7 @@ function renderQuestion(index) {
     // ============================================================
     // DETECT QUESTION TYPE
     // ============================================================
-    const questionType = String(q.question_type || 'multiple_choice').trim().toLowerCase().replace(/[\\s-]+/g, '_');
+    const questionType = String(q.question_type || 'multiple_choice').trim().toLowerCase().replace(/[\s-]+/g, '_');
     const hasOptions = Boolean(q.option_a || q.option_b || q.option_c || q.option_d || q.option_e);
     // The saved question type is authoritative. Never render stale option fields
     // for an essay/written-response question.

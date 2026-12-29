@@ -3112,7 +3112,7 @@ window.viewStudentProfile = async function(pid) {
     // ============================================
     // Rubric format: one line per criterion, e.g. 2|hand hygiene;hand washing
 function calculateRubricProvisionalMark(answer, key, maximum, rubric) {
- const normalize = value => String(value || '').toLocaleLowerCase().normalize('NFKC').replace(/[^\\p{L}\\p{N}]+/gu,' ').trim().replace(/\\s+/g,' ');
+ const normalize = value => String(value || '').toLocaleLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
  const body=normalize(answer), max=Math.max(0,Number(maximum)||0);
  if(!body)return {configured:false,score:0,criteria:[],method:'manual_review'};
  let criteria=[];
@@ -3121,8 +3121,8 @@ function calculateRubricProvisionalMark(answer, key, maximum, rubric) {
    const results=criteria.map(item=>{const found=item.terms.find(term=>(' '+body+' ').includes(' '+term+' '));return {marks:item.marks,matched:!!found,matchedTerm:found||''};});
    return {configured:true,score:Math.min(max,results.filter(x=>x.matched).reduce((sum,x)=>sum+x.marks,0)),criteria:results,method:'lecturer_rubric'};
  }
- const rows=String(key||'').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
- const structured=rows.map(line=>{const m=line.match(/^(\\d+(?:\\.\\d+)?)\\s*[|:]\\s*(.+)$/);if(!m)return null;return {marks:Number(m[1]),terms:m[2].split(/[;；]/).map(normalize).filter(Boolean)};}).filter(x=>x&&x.marks>0&&x.terms.length);
+ const rows=String(key||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const structured=rows.map(line=>{const m=line.match(/^(\d+(?:\.\d+)?)\s*[|:]\s*(.+)$/);if(!m)return null;return {marks:Number(m[1]),terms:m[2].split(/[;；]/).map(normalize).filter(Boolean)};}).filter(x=>x&&x.marks>0&&x.terms.length);
  if(structured.length){const results=structured.map(item=>{const found=item.terms.find(term=>(' '+body+' ').includes(' '+term+' '));return {marks:item.marks,matched:!!found,matchedTerm:found||''};});return {configured:true,score:Math.min(max,results.filter(x=>x.matched).reduce((sum,x)=>sum+x.marks,0)),criteria:results,method:'structured_key'};}
  const normalizedKey=normalize(rows.join(' '));
  if(normalizedKey&&body===normalizedKey)return {configured:true,score:max,criteria:[{marks:max,matched:true,matchedTerm:'Exact model-answer match'}],method:'exact_model_answer'};
@@ -8489,7 +8489,10 @@ window.publishApprovedAssessment = async function(examId) {
         const {data:authData,error:authError}=await sb.auth.getUser();
         if(authError) throw authError;
         if(!authData?.user?.id) throw new Error('Secure login could not be verified. Please sign in again.');
-        if(!confirm('Publish this approved assessment to students now?')) return;
+        const {count:questionCount,error:questionError}=await sb.from('exam_questions').select('id',{count:'exact',head:true}).eq('exam_id',examId);
+        if(questionError) throw questionError;
+        if(!questionCount) throw new Error('This assessment has no questions yet. Add the questions before publishing it to students.');
+        if(!confirm('Publish this approved assessment ('+questionCount+' questions) to students now?')) return;
         const {data,error}=await sb.from('exams').update({is_published:true,status:'published',updated_at:new Date().toISOString()}).eq('id',examId).eq('approval_status','approved').eq('is_published',false).select('id');
         if(error) throw error;
         if(!data?.length) throw new Error('Publication not completed. Confirm it is approved and unpublished.');
@@ -8713,7 +8716,7 @@ window.publishApprovedAssessment = async function(examId) {
                     const raw = String(value || '').trim();
                     if (!raw) return '';
                     const numeric = Number(raw);
-                    if (/^\\d{1,2}$/.test(raw) && numeric >= 1 && numeric <= 12) return monthNames[numeric - 1];
+                    if (/^\d{1,2}$/.test(raw) && numeric >= 1 && numeric <= 12) return monthNames[numeric - 1];
                     const match = monthNames.find(name => name.toLowerCase().startsWith(raw.toLowerCase()) || raw.toLowerCase().startsWith(name.toLowerCase()));
                     return match || raw;
                 };
@@ -8865,7 +8868,7 @@ window.publishApprovedAssessment = async function(examId) {
             set('examDate', String(exam.exam_date || localDate).slice(0,10));
             set('examStartTime', String(exam.exam_start_time || '09:00').slice(0,5));
             set('examDeadline', String(exam.marks_entry_deadline || '').slice(0,10));
-            set('examVenueName', (exam.description || '').replace(/^Venue:\\s*/i,''));
+            set('examVenueName', (exam.description || '').replace(/^Venue:\s*/i,''));
             set('examMinFee', exam.min_fee_balance ?? 0);
             set('examAttendanceMode', exam.attendance_mode || 'static');
             if (exam.attendance_session_id) {
@@ -9077,7 +9080,7 @@ window.publishApprovedAssessment = async function(examId) {
             const now = new Date().toISOString();
             const row = {
                 title, exam_name:title, exam_type:type,
-                is_main_exam:['EXAM','END_TERM','END_TERM_EXAM','FINAL','FINAL_EXAM','MAIN_EXAM'].includes(String(type).trim().toUpperCase().replace(/[\\s-]+/g,'_')),
+                is_main_exam:['EXAM','END_TERM','END_TERM_EXAM','FINAL','FINAL_EXAM','MAIN_EXAM'].includes(String(type).trim().toUpperCase().replace(/[\s-]+/g,'_')),
                 exam_basis:document.getElementById('examBasis').value || 'ordinary',
                 course_name:courseText || null, course_code:courseCode || null,
                 duration_minutes:duration, total_marks:totalMarks, marks_out_of:totalMarks, MARKS:String(totalMarks),

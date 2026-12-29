@@ -610,6 +610,8 @@
             const statusText = document.getElementById('regStatusText');
             const closesText = document.getElementById('registration-closes-text');
             const countdown = document.getElementById('registration-countdown');
+            const suppStatus = document.getElementById('suppRegStatus');
+            const suppDeadline = document.getElementById('suppDeadline');
             const closedBanner = document.getElementById('registration-closed-banner');
             const closedTitle = document.getElementById('registration-closed-title');
             const closedMessage = document.getElementById('registration-closed-message');
@@ -635,6 +637,8 @@
                 else if (opensAt && !isOpen) closesText.textContent = 'Opens ' + kenyaDate(data.opens_at);
                 else closesText.textContent = 'No closing deadline set';
             }
+            if (suppStatus) suppStatus.textContent = status === 'scheduled' ? 'Scheduled' : isOpen ? 'Open' : 'Closed';
+            if (suppDeadline) suppDeadline.textContent = data?.closes_at ? kenyaDate(data.closes_at) : 'Not set';
             if (closedBanner) closedBanner.hidden = isOpen;
             if (closedTitle) closedTitle.textContent = status === 'scheduled' ? 'Unit registration has not opened yet' : status === 'deadline_passed' ? 'The unit registration deadline has passed' : 'Unit registration is currently closed';
             if (closedMessage) closedMessage.textContent = status === 'scheduled'
@@ -1325,6 +1329,68 @@ attachCheckboxEvents() {
         // DISPLAY REGISTERED UNITS - CHECKS PUBLISHED MARKS
         // ============================================================
         
+        unitKey(name) {
+            return String(name || '').trim().replace(/^(NCHSGN|NCHSCH|NCHSM|NCHSMW)\s+/i, '').replace(/\s+/g, ' ').toLowerCase();
+        }
+
+        // Pass/fail per unit name, from published marks and recorded retakes.
+        // A unit is passed once any published mark or retake record shows a pass.
+        async loadUnitOutcomes(supabase) {
+            const user = this.userProfile || window.currentUserProfile || {};
+            const ids = [...new Set([user.admission_number, user.student_id].filter(Boolean).map(String))];
+            const outcomes = new Map();
+            if (!supabase || !ids.length) return outcomes;
+            const [marksResult, retakesResult] = await Promise.all([
+                supabase.from('student_marks').select('*').in('admission_number', ids).eq('published', true),
+                supabase.from('student_retakes').select('*').in('admission_number', ids)
+            ]);
+            if (marksResult.error) throw marksResult.error;
+            if (retakesResult.error) throw retakesResult.error;
+            const isTVET = this.isTVETStudent || TVET_PROGRAMS.includes(this.programCode);
+            const passMark = window.CampusGrading?.passMark(isTVET) ?? (isTVET ? 50 : 60);
+            const number = value => value === null || value === undefined || value === '' ? null : Number(value);
+            const word = value => String(value || '').trim().toUpperCase();
+            const PASSED = ['A', 'B', 'C', 'PASS', 'PASSED', 'CREDIT', 'DISTINCTION', 'COMPETENT'];
+            const FAILED = ['D', 'E', 'F', 'FAIL', 'FAILED', 'NOT YET COMPETENT', 'NYC'];
+            const verdict = (labels, score) => {
+                for (const label of labels.map(word)) {
+                    if (PASSED.includes(label)) return true;
+                    if (FAILED.includes(label)) return false;
+                }
+                return score === null ? null : score >= passMark;
+            };
+            const entry = name => {
+                const key = this.unitKey(name);
+                if (!outcomes.has(key)) outcomes.set(key, { name, passed: false, viaRetake: false, grade: '', score: null, block: '' });
+                return outcomes.get(key);
+            };
+            const judged = new Set();
+            (marksResult.data || []).forEach(mark => {
+                const score = number(mark.final_score);
+                const original = verdict([mark.final_status, mark.grade, mark.final_grade], score);
+                const retake = verdict([mark.retake_status, mark.retake_grade], number(mark.retake_score));
+                if (original === null && retake === null) return;
+                const item = entry(mark.subject_name);
+                judged.add(this.unitKey(mark.subject_name));
+                if (item.passed) return;
+                Object.assign(item, { grade: mark.grade || mark.final_grade || '', score, block: mark.block || '' });
+                if (original === true) item.passed = true;
+                else if (retake === true) Object.assign(item, { passed: true, viaRetake: true, grade: mark.retake_grade || '', score: number(mark.retake_score) });
+            });
+            (retakesResult.data || []).forEach(record => {
+                const score = number(record.total_score ?? record.exam_score);
+                const result = verdict([record.status, record.grade], score);
+                if (result === null) return;
+                const item = entry(record.subject_name);
+                const hadResult = judged.has(this.unitKey(record.subject_name));
+                judged.add(this.unitKey(record.subject_name));
+                if (item.passed) return;
+                if (result) Object.assign(item, { passed: true, viaRetake: true, grade: record.grade || '', score, block: record.block || item.block });
+                else if (!hadResult) Object.assign(item, { grade: record.grade || '', score, block: record.block || '' });
+            });
+            return outcomes;
+        }
+
         async displayRegisteredUnits() {
             if (!this.registeredBody) return;
             
@@ -1368,56 +1434,11 @@ attachCheckboxEvents() {
             
             // ✅ Get published marks for this student
             const supabase = this.getSupabase();
-            const user = this.userProfile || window.currentUserProfile;
-            const admissionNumber = user?.student_id || user?.admission_number || user?.user_id;
-            
-            let publishedGrades = new Map(); // unit_code -> {grade, score}
-            
-            if (supabase && admissionNumber) {
-                try {
-                    const { data: marks, error } = await supabase
-                        .from('student_marks')
-                        .select('subject_name, final_score, grade, published')
-                        .eq('admission_number', admissionNumber)
-                        .eq('published', true);
-                    
-                    if (!error && marks) {
-                        // Build catalog mapping for subject name to unit code
-                        const { data: catalog } = await supabase
-                            .from('units_catalog')
-                            .select('unit_code, unit_name')
-                            .eq('institution_id', this.getInstitutionId())
-                            .eq('program', String(this.programCode || '').trim().toUpperCase());
-                        
-                        const catalogMap = {};
-                        if (catalog) {
-                            catalog.forEach(u => {
-                                catalogMap[u.unit_name] = u.unit_code;
-                            });
-                        }
-                        
-                        marks.forEach(mark => {
-                            let unitCode = null;
-                            // Try to find by subject name
-                            for (const [name, code] of Object.entries(catalogMap)) {
-                                if (mark.subject_name.includes(name) || name.includes(mark.subject_name)) {
-                                    unitCode = code;
-                                    break;
-                                }
-                            }
-                            if (unitCode) {
-                                publishedGrades.set(unitCode, {
-                                    grade: mark.grade || '',
-                                    score: mark.final_score || 0
-                                });
-                            }
-                        });
-                        
-                        console.log(`📊 Found ${publishedGrades.size} published marks for display`);
-                    }
-                } catch (e) {
-                    console.warn('Could not fetch published marks:', e);
-                }
+            let outcomes = new Map();
+            try {
+                outcomes = await this.loadUnitOutcomes(supabase);
+            } catch (e) {
+                console.warn('Could not fetch published marks:', e);
             }
             
             // Some older registration rows contain the unit code but not the unit
@@ -1448,25 +1469,25 @@ attachCheckboxEvents() {
                 const displayBlock = unit.block || catalogUnit.block || '—';
                 const displayUnitType = unit.unit_type || catalogUnit.unit_type || 'Core';
                 const displayCredits = unit.credits || catalogUnit.credits || 3;
-                // ✅ Check if this unit has a published mark
-                const publishedMark = publishedGrades.get(unit.unit_code);
-                const hasPublishedGrade = !!publishedMark;
+                // ✅ Completed only when passed (original mark or retake)
+                const outcome = outcomes.get(this.unitKey(displayUnitName));
                 
                 let statusText = unit.status || 'Pending';
                 let statusColor = '#f59e0b';
                 let statusBg = '#fef3c7';
                 let statusBadge = '';
+                const badge = (bg, color, text) => `<span style="background:${bg}; color:${color}; padding:2px 10px; border-radius:12px; font-size:10px; font-weight:600; display:inline-block; margin-top:2px;">${text}</span>`;
                 
-                if (hasPublishedGrade) {
-                    // ✅ Unit has a published mark - show Pass/Fail
-                    const grade = publishedMark.grade || '';
-                    const isPassing = ['A', 'B', 'C', 'PASS'].includes(grade.toUpperCase());
+                if (outcome?.passed) {
                     statusText = 'Completed';
                     statusColor = '#10b981';
                     statusBg = '#d1fae5';
-                    statusBadge = isPassing ? 
-                        '<span style="background:#d1fae5; color:#065f46; padding:2px 10px; border-radius:12px; font-size:10px; font-weight:600; display:inline-block; margin-top:2px;">🟢 Passed</span>' :
-                        '<span style="background:#fee2e2; color:#991b1b; padding:2px 10px; border-radius:12px; font-size:10px; font-weight:600; display:inline-block; margin-top:2px;">🔴 Failed</span>';
+                    statusBadge = badge('#d1fae5', '#065f46', outcome.viaRetake ? '🟢 Passed on retake' : '🟢 Passed');
+                } else if (outcome) {
+                    statusText = 'Failed';
+                    statusColor = '#dc2626';
+                    statusBg = '#fee2e2';
+                    statusBadge = badge('#fee2e2', '#991b1b', 'Supplementary / retake needed');
                 } else if (unit.status === 'approved') {
                     statusText = 'Approved';
                     statusColor = '#3b82f6';
@@ -1861,14 +1882,8 @@ async loadEligibleUnits() {
         
         console.log(`🔍 Loading ${regType} units for:`, admissionNumber);
         
-        // ✅ Get published marks with failing grades
-        const { data: marks, error } = await supabase
-            .from('student_marks')
-            .select('*')
-            .eq('admission_number', admissionNumber)
-            .eq('published', true);
-        
-        if (error) throw error;
+        // ✅ Published marks and retake records, one result per unit
+        const outcomes = await this.loadUnitOutcomes(supabase);
         
         // ✅ Get catalog for mapping
         const { data: catalog } = await supabase
@@ -1914,15 +1929,16 @@ async loadEligibleUnits() {
         let processedUnits = new Set();
         
         // ✅ Process marks - show ANY failing grade (D, E, F)
-        for (const mark of marks || []) {
-            const score = mark.final_score || 0;
+        for (const mark of outcomes.values()) {
+            const score = mark.score || 0;
             const grade = mark.grade || '';
-            const subjectName = mark.subject_name || 'Unknown';
+            const subjectName = mark.name || 'Unknown';
             
-            if (processedUnits.has(subjectName)) continue;
+            // ✅ A unit passed on the original attempt or a retake is never offered again
+            if (mark.passed || processedUnits.has(subjectName)) continue;
             
             // ✅ Check if this is a failing grade
-            const isFailing = failingGrades.includes(grade.toUpperCase());
+            const isFailing = !mark.passed && (grade ? failingGrades.includes(grade.toUpperCase()) : score < passThreshold);
             
             // ✅ Check if eligible based on score
             let isEligible = false;
@@ -1950,7 +1966,7 @@ async loadEligibleUnits() {
                 processedUnits.add(subjectName);
                 
                 // Find unit code
-                let unitCode = mark.unit_code || subjectToUnitCode[subjectName];
+                let unitCode = subjectToUnitCode[subjectName];
                 
                 if (!unitCode) {
                     for (const [key, code] of Object.entries(subjectToUnitCode)) {
@@ -2193,83 +2209,11 @@ async loadStudentSupplementaryRegistrations() {
         
         if (error) throw error;
         
-        // ✅ Get published marks for this student
-        const user = this.userProfile || window.currentUserProfile;
-        const admissionNumber = user?.student_id || user?.admission_number || user?.user_id;
+        const outcomes = await this.loadUnitOutcomes(supabase);
         
-        let publishedGrades = new Map();
-        const passingGrades = ['A', 'B', 'C', 'PASS'];
-        
-        if (admissionNumber) {
-            const { data: marks, error: marksError } = await supabase
-                .from('student_marks')
-                .select('subject_name, final_score, grade, published')
-                .eq('admission_number', admissionNumber)
-                .eq('published', true);
-            
-            if (!marksError && marks) {
-                // Build catalog mapping
-                const { data: catalog } = await supabase
-                    .from('units_catalog')
-                    .select('unit_code, unit_name')
-                    .eq('institution_id', this.getInstitutionId())
-                    .eq('program', String(this.programCode || '').trim().toUpperCase());
-                
-                const catalogMap = {};
-                if (catalog) {
-                    catalog.forEach(u => {
-                        catalogMap[u.unit_name] = u.unit_code;
-                    });
-                }
-                
-                marks.forEach(mark => {
-                    let unitCode = null;
-                    for (const [name, code] of Object.entries(catalogMap)) {
-                        if (mark.subject_name.includes(name) || name.includes(mark.subject_name)) {
-                            unitCode = code;
-                            break;
-                        }
-                    }
-                    if (unitCode) {
-                        publishedGrades.set(unitCode, {
-                            grade: mark.grade || '',
-                            score: mark.final_score || 0,
-                            subject_name: mark.subject_name
-                        });
-                    }
-                });
-            }
-        }
-        
-        // ✅ FILTER: Only keep units that have published failing grades OR no published grade
-        const failingGrades = ['D', 'E', 'F', 'FAIL'];
-        
-        const eligibleRegistrations = (registrations || []).filter(reg => {
-            const publishedMark = publishedGrades.get(reg.unit_code);
-            
-            // ✅ If NO published mark → Keep (pending approval)
-            if (!publishedMark) {
-                console.log(`   ✅ ${reg.unit_code} - No published mark (pending)`);
-                return true;
-            }
-            
-            const grade = publishedMark.grade || '';
-            
-            // ✅ If PASSING grade (A, B, C) → EXCLUDE
-            if (passingGrades.includes(grade.toUpperCase())) {
-                console.log(`   ❌ ${reg.unit_code} - Grade ${grade} (PASSED) - EXCLUDED`);
-                return false;
-            }
-            
-            // ✅ If FAILING grade (D, E, F) → KEEP
-            if (failingGrades.includes(grade.toUpperCase())) {
-                console.log(`   ✅ ${reg.unit_code} - Grade ${grade} (FAILED) - KEPT`);
-                return true;
-            }
-            
-            // Default: keep
-            return true;
-        });
+        // ✅ A passed unit (original or retake) drops off the active list
+        const eligibleRegistrations = (registrations || []).filter(reg =>
+            !outcomes.get(this.unitKey(reg.unit_name))?.passed);
         
         this.supplementaryRegistrations = eligibleRegistrations;
         
@@ -2292,9 +2236,8 @@ async loadStudentSupplementaryRegistrations() {
         let approvedCount = 0;
         
         for (const reg of this.supplementaryRegistrations) {
-            const publishedMark = publishedGrades.get(reg.unit_code);
-            const grade = publishedMark?.grade || '';
-            const hasPublishedGrade = !!publishedMark;
+            const outcome = outcomes.get(this.unitKey(reg.unit_name));
+            const grade = outcome?.grade || '';
             
             // Determine status display
             let statusText = reg.status || 'Pending';
@@ -2302,18 +2245,11 @@ async loadStudentSupplementaryRegistrations() {
             let statusBg = '#d1fae5';
             let gradeDisplay = '';
             
-            if (hasPublishedGrade) {
-                const isPassing = passingGrades.includes(grade.toUpperCase());
-                if (isPassing) {
-                    statusText = '✅ Passed';
-                    statusColor = '#059669';
-                    statusBg = '#d1fae5';
-                } else {
-                    statusText = '🔴 Failed';
-                    statusColor = '#dc2626';
-                    statusBg = '#fee2e2';
-                }
-                gradeDisplay = `<span style="font-size: 10px; color: #dc2626; display: block; margin-top: 2px;">Grade: ${grade}</span>`;
+            if (outcome) {
+                statusText = '🔴 Failed';
+                statusColor = '#dc2626';
+                statusBg = '#fee2e2';
+                gradeDisplay = grade ? `<span style="font-size: 10px; color: #dc2626; display: block; margin-top: 2px;">Grade: ${this.escapeHtml(grade)}</span>` : '';
             } else if (reg.status === 'pending') {
                 statusText = '⏳ Pending';
                 statusColor = '#f59e0b';
@@ -3393,83 +3329,10 @@ window.downloadSupplementaryExamCard = async function() {
         
         console.log(`📊 Found ${allRegs?.length || 0} approved/completed units`);
         
-        // ✅ Get published marks to check grades
-        const admissionNumber = user?.student_id || user?.admission_number || user?.user_id;
-        let publishedGrades = new Map();
-        
-        if (admissionNumber) {
-            const { data: marks, error: marksError } = await supabase
-                .from('student_marks')
-                .select('subject_name, final_score, grade, published')
-                .eq('admission_number', admissionNumber)
-                .eq('published', true);
-            
-            if (!marksError && marks) {
-                const { data: catalog } = await supabase
-                    .from('units_catalog')
-                    .select('unit_code, unit_name')
-                    .eq('institution_id', this.getInstitutionId())
-                    .eq('program', String(user?.program || this.programCode || '').trim().toUpperCase());
-                
-                const catalogMap = {};
-                if (catalog) {
-                    catalog.forEach(u => {
-                        catalogMap[u.unit_name] = u.unit_code;
-                    });
-                }
-                
-                marks.forEach(mark => {
-                    let unitCode = null;
-                    for (const [name, code] of Object.entries(catalogMap)) {
-                        if (mark.subject_name.includes(name) || name.includes(mark.subject_name)) {
-                            unitCode = code;
-                            break;
-                        }
-                    }
-                    if (unitCode) {
-                        publishedGrades.set(unitCode, {
-                            grade: mark.grade || '',
-                            score: mark.final_score || 0,
-                            subject_name: mark.subject_name
-                        });
-                    }
-                });
-                
-                console.log(`📊 Found ${publishedGrades.size} published marks`);
-            }
-        }
-        
-        // ✅ FILTER: Exclude PASSED units (A, B, C)
-        const passingGrades = ['A', 'B', 'C', 'PASS'];
-        const failingGrades = ['D', 'E', 'F', 'FAIL'];
-        
-        const registrations = (allRegs || []).filter(unit => {
-            // First check if unit has a grade directly
-            if (unit.grade) {
-                if (passingGrades.includes(unit.grade.toUpperCase())) {
-                    console.log(`   ❌ ${unit.unit_code} - Grade ${unit.grade} (PASSED) - EXCLUDED`);
-                    return false;
-                }
-                console.log(`   ✅ ${unit.unit_code} - Grade ${unit.grade} (FAILED) - INCLUDED`);
-                return true;
-            }
-            
-            // Then check published marks
-            const publishedMark = publishedGrades.get(unit.unit_code);
-            if (publishedMark) {
-                const grade = publishedMark.grade || '';
-                if (passingGrades.includes(grade.toUpperCase())) {
-                    console.log(`   ❌ ${unit.unit_code} - Grade ${grade} (PASSED) - EXCLUDED`);
-                    return false;
-                }
-                console.log(`   ✅ ${unit.unit_code} - Grade ${grade} (FAILED) - INCLUDED`);
-                return true;
-            }
-            
-            // No grade - include (pending)
-            console.log(`   ✅ ${unit.unit_code} - No grade (pending) - INCLUDED`);
-            return true;
-        });
+        // ✅ Leave out units already passed, originally or on retake
+        const outcomes = await window.studentDashboard.loadUnitOutcomes(supabase);
+        const registrations = (allRegs || []).filter(unit =>
+            !outcomes.get(window.studentDashboard.unitKey(unit.unit_name))?.passed);
         
         if (!registrations || registrations.length === 0) {
             updateProgress(100, 'No units found');
