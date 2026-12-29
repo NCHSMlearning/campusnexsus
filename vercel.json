@@ -4,16 +4,6 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/studentexam/",
-      "destination": "/studentexam",
-      "permanent": false
-    },
-    {
-      "source": "/studentexam/index.html",
-      "destination": "/studentexam",
-      "permanent": false
-    },
-    {
       "source": "/partners",
       "destination": "/",
       "permanent": true
