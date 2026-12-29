@@ -1232,11 +1232,12 @@
             ].map(([name, value]) => `<div class="info-item"><span class="info-label">${name}</span> ${this.cleanText(String(value))}</div>`).join('');
             
             const modal = document.createElement('div');
-            modal.className = 'preview-overlay';
+            modal.className = 'preview-overlay cn-past-card';
             modal.setAttribute('role', 'dialog');
             modal.setAttribute('aria-label', 'Past examination card');
             
             modal.innerHTML = `
+                <style>.cn-past-card{z-index:2147483600!important;padding:10px!important}.cn-past-card .preview-modal{width:100%!important;max-width:720px!important;padding:12px!important;box-sizing:border-box}.cn-past-card .preview-close{position:static!important;display:block;margin:0 0 8px auto}.cn-past-card .exam-card-compact{width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important}.cn-past-card .institution,.cn-past-card .card-title,.cn-past-card .card-subtitle,.cn-past-card .status-badge{color:#fff!important}.cn-past-card .units-table{width:100%!important;min-width:0!important;table-layout:auto!important}.cn-past-card .units-table th,.cn-past-card .units-table td{padding:7px 4px!important;font-size:12px!important;width:auto!important}</style>
                 <div class="preview-modal">
                     <button class="preview-close" aria-label="Close">×</button>
                     <div class="exam-card-compact" style="--cn-exam-primary:${branding.primary};--cn-exam-secondary:${branding.secondary}">
