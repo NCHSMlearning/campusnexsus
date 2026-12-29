@@ -32,6 +32,7 @@ import { InboxItem } from './src/data/inboxRules';
 import { BlogScreen, EnrollmentScreen, GraduationScreen, NewsScreen } from './src/screens/StudentExtras';
 import { AuditScreen, ClassesScreen, MarkingScreen, MarksApprovalScreen, MyStudentsScreen } from './src/screens/Teaching';
 import { AssignmentsScreen, PublishMarksScreen, UploadScreen } from './src/screens/Publishing';
+import { MarksEntryScreen } from './src/screens/MarksEntry';
 import { UpdatePrompt } from './src/ui/UpdateCard';
 import { MiniPlayer, PodcastProvider } from './src/audio/Podcast';
 import ClinicalPortfolioScreen from './src/screens/ClinicalPortfolioScreen';
@@ -172,6 +173,7 @@ function SignedIn() {
         <Stack.Screen name="Assign" component={AssignmentsScreen} options={{ title: 'Assignments' }} />
         <Stack.Screen name="Upload" component={UploadScreen} options={{ title: 'Share a resource' }} />
         <Stack.Screen name="PublishMarks" component={PublishMarksScreen} options={{ title: 'Publish marks' }} />
+        <Stack.Screen name="MarksEntry" component={MarksEntryScreen} options={{ title: 'Marks entry' }} />
         <Stack.Screen name="Audit" component={AuditScreen} options={{ title: 'Audit log' }} />
         <Stack.Screen name="Approvals" component={ApprovalsScreen} />
         <Stack.Screen name="Announce" component={AnnounceScreen} options={{ title: 'Announcements' }} />

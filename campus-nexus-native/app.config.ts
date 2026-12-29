@@ -12,7 +12,7 @@ const config: ExpoConfig = {
   name: production ? 'Campus Nexus' : 'Campus Nexus Preview',
   slug: 'campus-nexus-native',
   scheme: 'campusnexus',
-  version: '3.10.0',
+  version: '3.11.0',
   // Screens are held upright by the navigator; full-screen documents may rotate.
   orientation: 'default',
   userInterfaceStyle: 'automatic',

@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { describeError, UserError } from '../lib/errors';
 import type { Profile } from '../auth/account';
 import { dateKey } from './rules';
+import { Band, DEFAULT_BANDS, gradeOf, Kind, scheme, Scores, total } from './marks';
 
 type Row = Record<string, any>;
 function check(error: any) {
@@ -201,4 +202,71 @@ export async function publishMarks(userId: string, list: Mark[]) {
     p_description: `Published ${changed.length} marks in the mobile app.`, p_status: 'success', p_details: { count: changed.length },
   });
   if (changed.length !== list.length) throw new UserError(`Only ${changed.length} of ${list.length} were published. Refresh and check the rest.`);
+}
+
+// ---------------------------------------------------------------- marks entry
+export type SheetRow = { key: string; id: string; studentId: string; admission: string; name: string; scores: Scores; status: string; published: boolean; kind: string };
+export async function fetchSheet(profile: Profile, unit: Unit, year: string): Promise<{ rows: SheetRow[]; bands: Band[] }> {
+  const [marks, regs, grading] = await Promise.all([
+    rows(supabase.from('student_marks').select('id,student_id,admission_number,student_name,cat1_score,cat2_score,exam_score,approval_status,published,assessment_type')
+      .eq('institution_id', profile.institution_id).eq('block', unit.block).eq('subject_name', unit.name).eq('academic_year', year)),
+    rows(supabase.from('student_unit_registrations').select('student_id,unit_code,unit_name')
+      .eq('program', unit.program).eq('block', unit.block).eq('status', 'approved').eq('academic_year', Number(year))),
+    rows(supabase.from('institution_grading_structures').select('scheme,bands').eq('institution_id', profile.institution_id)),
+  ]);
+  const num = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
+  const list: SheetRow[] = marks.map(m => ({ key: String(m.id), id: String(m.id), studentId: m.student_id ?? '', admission: m.admission_number ?? '', name: m.student_name ?? '',
+    scores: { cat1: num(m.cat1_score), cat2: num(m.cat2_score), exam: num(m.exam_score) }, status: String(m.approval_status || 'draft').toLowerCase(), published: !!m.published, kind: m.assessment_type ?? '' }));
+  // Students with an approved registration but no marks record yet.
+  const wanted = regs.filter(r => (unit.code && same(r.unit_code, unit.code)) || same(r.unit_name, unit.name)).map(r => String(r.student_id));
+  const missing = [...new Set(wanted)].filter(id => !list.some(x => x.studentId === id));
+  if (missing.length) {
+    const people = await rows(supabase.from('consolidated_user_profiles_table').select('user_id,admission_number,student_id,full_name').in('user_id', missing));
+    for (const p of people) {
+      const admission = String(p.admission_number || p.student_id || '');
+      if (!admission || /^[0-9a-f]{8}-/i.test(admission) || list.some(x => x.admission === admission)) continue;
+      list.push({ key: String(p.user_id), id: '', studentId: String(p.user_id), admission, name: p.full_name ?? 'Unknown', scores: { cat1: null, cat2: null, exam: null }, status: 'draft', published: false, kind: '' });
+    }
+  }
+  const stored = grading.find(g => g.scheme === scheme(unit.program))?.bands;
+  return { rows: list.sort((a, b) => a.name.localeCompare(b.name)), bands: Array.isArray(stored) && stored.length ? stored : DEFAULT_BANDS[scheme(unit.program)] };
+}
+
+async function logMarks(entry: Row) {
+  // The history must never undo a save that already happened.
+  await supabase.from('mark_approval_logs').insert({ ...entry, created_at: new Date().toISOString() });
+}
+export async function saveSheet(profile: Profile, unit: Unit, year: string, kind: Kind, bands: Band[], changed: { row: SheetRow; scores: Scores }[]) {
+  let failed = 0;
+  const inserts: Row[] = [];
+  const now = new Date().toISOString();
+  for (const { row, scores } of changed) {
+    const final = total(scores, kind);
+    const values = { assessment_type: kind, cat1_score: scores.cat1, cat2_score: scores.cat2, exam_score: scores.exam, final_score: final,
+      grade: final === null ? null : gradeOf(final, bands), updated_at: now };
+    if (!row.id) {
+      inserts.push({ ...values, admission_number: row.admission, student_name: row.name, student_id: row.studentId, institution_id: profile.institution_id,
+        program: unit.program, block: unit.block, subject_name: unit.name, academic_year: year, approval_status: 'draft', created_at: now });
+      continue;
+    }
+    // A changed mark has to be approved again.
+    const reset = row.status === 'approved' || row.status === 'pending';
+    const { data, error } = await supabase.from('student_marks').update({ ...values, approval_status: reset ? 'draft' : row.status }).eq('id', row.id).select('id');
+    if (error || !data?.length) { failed += 1; continue; }
+    if (reset) await logMarks({ block: unit.block, subject: unit.name, academic_year: year, action: 'status_changed', action_by: profile.user_id, action_by_name: profile.full_name,
+      admission: row.admission, student_name: row.name, old_status: row.status, new_status: 'draft', reason: 'Marks edited; approval reset to draft' });
+  }
+  if (inserts.length) {
+    const { data, error } = await supabase.from('student_marks').insert(inserts).select('id');
+    if (error) failed += inserts.length;
+    else failed += inserts.length - (data?.length ?? 0);
+  }
+  if (failed) throw new UserError(`${changed.length - failed} saved, ${failed} not saved. Refresh and check those students.`);
+}
+export async function submitSheet(profile: Profile, unit: Unit, year: string, ids: string[]) {
+  const moved = await rows(supabase.from('student_marks').update({ approval_status: 'pending', submitted_at: new Date().toISOString(), submitted_by: profile.user_id })
+    .in('id', ids).in('approval_status', ['draft', 'rejected']).select('id'));
+  if (moved.length) await logMarks({ block: unit.block, subject: unit.name, academic_year: year, action: 'submitted', action_by: profile.user_id, action_by_name: profile.full_name,
+    marks_count: moved.length, reason: `Submitted ${moved.length} marks for "${unit.name}" in ${unit.block}` });
+  if (moved.length !== ids.length) throw new UserError(`Only ${moved.length} of ${ids.length} were sent. Refresh and check the rest.`);
 }
