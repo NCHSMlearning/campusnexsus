@@ -783,7 +783,15 @@
             const assignedYear = Number(String(assignedYearRaw).match(/[0-9]+/)?.[0]) || null;
             const studentType = String(profile.student_type || '').trim().toLowerCase().replace(/[ -]+/g, '_');
             const isExplicitlyNew = ['new', 'new_student', 'first_time', 'first_year'].includes(studentType);
-            const hasInitialPlacement = Boolean(isExplicitlyNew && assignedPeriod && assignedYear);
+            // No student type: the database says whether this is a current intake
+            // still in its first period (the same rule its trigger applies).
+            let isFirstPeriodIntake = false;
+            if (!latestReport && !studentType) {
+                const { data, error } = await supabase.rpc('my_first_period_intake');
+                if (error) console.warn('First-period intake check unavailable:', error.message);
+                isFirstPeriodIntake = data === true;
+            }
+            const hasInitialPlacement = Boolean((isExplicitlyNew || isFirstPeriodIntake) && assignedPeriod && assignedYear);
 
             let mode = 'blocked';
             let message = 'Your next academic period is not yet approved. Submit your Session Report and wait for institutional approval.';
