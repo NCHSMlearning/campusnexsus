@@ -18,7 +18,7 @@
     const term = u.current_term || u.term;
     const block = u.current_block || u.block;
     const structure = norm(u.structure_type || u.academic_structure || u.period_label);
-    if (semester && (structure.includes('semester') || !term || /semester/i.test(String(term)))) return /^semester\\s*/i.test(String(semester)) ? String(semester) : 'Semester ' + String(semester);
+    if (semester && (structure.includes('semester') || !term || /semester/i.test(String(term)))) return /^semester\s*/i.test(String(semester)) ? String(semester) : 'Semester ' + String(semester);
     if (term && (structure.includes('term') || !block || /semester|term/i.test(String(term)))) return String(term);
     if (block) return String(block);
     return term ? String(term) : (semester ? 'Semester ' + semester : '');
@@ -197,7 +197,17 @@
     document.querySelectorAll('[data-users-tab]').forEach(b=>{const on=b.dataset.usersTab===state.tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
     updateSelectAll();
   }
+  function renderIntakeActions(){
+    const host=$('iaUsersIntakes');if(!host||!window.CampusIntakeActions)return;
+    const students=state.rows.filter(u=>roleOf(u)==='student');
+    const ticked=students.filter(u=>state.selected.has(u.id));
+    const inIntake=state.intake==='all'?[]:filtered().filter(u=>roleOf(u)==='student');
+    const chosen=ticked.length?ticked:inIntake;
+    const title=ticked.length?ticked.length+' selected':state.intake==='all'?'':intakeName(Number(state.intake))+' ('+inIntake.length+')';
+    window.CampusIntakeActions.render(host,{students:chosen,title,intakeName:u=>intakeName(intakeKeyOf(u)),reload:load});
+  }
   function updateSelectAll(){
+    renderIntakeActions();
     const master=$('iaUsersSelectAll');if(!master)return;
     const visible=ordered().slice(state.page*state.pageSize,(state.page+1)*state.pageSize);
     master.checked=visible.length>0&&visible.every(u=>state.selected.has(u.id));
