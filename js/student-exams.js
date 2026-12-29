@@ -91,7 +91,7 @@ async function renderStudentProfile(){
 function setText(id,value){const el=$(id);if(el)el.textContent=String(value??'');}
 
 function notify(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.remove('show'),3200)}
-function isTvet(p){return /TVET|DIPLOMA|CERTIFICATE|ARTISAN/i.test(String(val(p.program_type,p.program,p.program_name,'')))}
+function isTvet(p){return norm(p.program)!=='krchn'&&/TVET|DIPLOMA|CERTIFICATE|ARTISAN/i.test(String(val(p.program_type,p.program,p.program_name,'')))}
 function studentBlock(p){
  // Prefer the explicitly maintained academic period fields over the legacy
  // current_block value, which may contain a numeric block while the portal
@@ -115,7 +115,7 @@ function eligible(exam,p){
  const studentIntake=val(p.intake_year,p.intake,p.admission_year);
  const examIntake=exam.intake_year;
  if(exam.institution_id&&String(exam.institution_id)!==String(p.institution_id))return false;
- const programOk=!examProgram||['general','all'].includes(examProgram)||examProgram===studentProgram||(!isTvet(p)&&examProgram==='krchn')||(isTvet(p)&&examProgram==='tvet');
+ const programOk=!examProgram||['general','all'].includes(examProgram)||examProgram===studentProgram||(isTvet(p)&&examProgram==='tvet');
  const intakeOk=examIntake===undefined||examIntake===null||norm(examIntake)==='general'||String(examIntake)===String(studentIntake);
  const approval=norm(exam.approval_status);
  const approved=approval==='approved'&&exam.is_published===true;
