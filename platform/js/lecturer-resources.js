@@ -348,7 +348,13 @@ return this.loadFromSession();
 
 }
 
-const profile = window.lecturerDB?.getCurrentUserProfile();
+// The database signs the lecturer in asynchronously, so the profile
+// may not be there yet. Wait up to 10 seconds before falling back.
+let profile = window.lecturerDB?.getCurrentUserProfile();
+for (let attempt = 0; !profile && attempt < 50; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 200));
+    profile = window.lecturerDB?.getCurrentUserProfile();
+}
 
 if (!profile) {
 
@@ -504,6 +510,7 @@ this.assignedPrograms = ['KRCHN'];
 this.lecturerAssignmentId = null;
 this.resolvedLecturerId = null;
 this.lecturerIdIsValid = false;
+this.updateDepartmentDisplay();
 
 }
 
