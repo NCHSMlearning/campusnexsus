@@ -836,7 +836,10 @@ async function openInstitution() {
         } catch (error) {
             form.hidden = true;
             gate.hidden = false;
-            message.textContent = error.message || 'Unable to verify this school code.';
+            // A failed automatic look-up by web address is not an error the visitor made.
+            message.textContent = host ? '' : (error.message || 'Unable to verify this school code.');
+            const loading = document.querySelector('#campus-nexus-registration-brand .institution-brand-loading');
+            if (loading) loading.textContent = 'Campus Nexus';
         }
     };
 
@@ -847,7 +850,11 @@ async function openInstitution() {
     form.hidden = true;
     if (code) await open(code, null);
     else if (!['localhost', '127.0.0.1'].includes(window.location.hostname)) await open('', window.location.hostname);
-    else gate.hidden = false;
+    else {
+        gate.hidden = false;
+        const loading = document.querySelector('#campus-nexus-registration-brand .institution-brand-loading');
+        if (loading) loading.textContent = 'Campus Nexus';
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {

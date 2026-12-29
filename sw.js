@@ -5,7 +5,7 @@ const PRECACHE_URLS = [
   '/index.html',
   '/privacy.html',
   '/terms.html',
-  '/images/logo-icon.png',
+  '/images/logo-mark.png',
   '/images/campus-nexus-original-logo.webp',
   '/manifest.json',
   '/js/campus-nexus-pwa-install.js'

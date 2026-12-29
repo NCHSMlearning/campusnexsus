@@ -4,7 +4,7 @@
  */
 (function () {
   "use strict";
-  var BRAND = "/images/logo-icon.png?v=12";
+  var BRAND = "/images/logo-mark.png?v=12";
   var BRAND_ALT = "Campus Nexus — Smart Campus. Connected Future.";
   var LOCAL_BRAND_PATTERN = /(logo|brand)/i;
 
