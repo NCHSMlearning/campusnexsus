@@ -1935,7 +1935,8 @@
             // Awaiting profile/database calls first can consume browser user activation,
             // preventing the camera permission prompt from appearing.
             if (window.CampusFaceAttendance?.openForCheckIn) {
-                const cameraReady = await window.CampusFaceAttendance.openForCheckIn();
+                // Pictures are kept only for class-session check-ins.
+                const cameraReady = await window.CampusFaceAttendance.openForCheckIn({ savePicture: !!currentSession?.id });
                 if (!cameraReady) {
                     btn.disabled = false;
                     btn.innerHTML = '📍 Check In Now';
@@ -2298,6 +2299,18 @@
                 device_fingerprint: deviceFingerprint,
                 created_at: new Date().toISOString()
             };
+
+            // Save the face-check picture first. If that fails, the check-in
+            // still goes through, without a picture.
+            const picture = window.CampusFaceAttendance?.takeLastPicture?.();
+            if (picture && attendanceSessionId) {
+                const picturePath = `${userId}/${attendanceSessionId}-${Date.now()}.jpg`;
+                const { error: pictureError } = await supabase.storage
+                    .from('attendance-faces')
+                    .upload(picturePath, picture, { contentType: 'image/jpeg' });
+                if (pictureError) console.warn('[Attendance] Check-in picture was not saved:', pictureError.message);
+                else record.face_photo_path = picturePath;
+            }
 
             let saveError = null;
 
