@@ -335,6 +335,17 @@ async function initializeSessionReporting() {
     // when repeating), so that is what the form selects.
     const currentIndex = periods.findIndex(p => p.toLowerCase() === String(previousPeriod).trim().toLowerCase());
     const positionKnown = previousYear > 0 && currentIndex >= 0;
+    // Year 1 falls in the intake's academic year, Year 2 in the next, and so on.
+    const syncAcademicYear = () => {
+        const targetYear = Number(targetYearSelect?.value || 0);
+        if (!yearSelect || !targetYear || !validIntakeYear || !validIntakeMonth) return;
+        // A repeat happens in the academic year running now.
+        const start = statusSelect?.value === 'Repeating' ? currentCycleStart : cohortCycleStart + targetYear - 1;
+        const value = formatAcademicYear(start);
+        if (!Array.from(yearSelect.options).some(o => o.value === value)) yearSelect.add(new Option(value, value));
+        yearSelect.value = value;
+        yearSelect.disabled = false;
+    };
     const syncTargetPeriod = () => {
         if (!sessionSelect || !targetYearSelect) return;
         sessionSelect.replaceChildren();
@@ -351,6 +362,7 @@ async function initializeSessionReporting() {
         sessionSelect.value = finished ? '' : (periods[index] || '');
         targetYearSelect.disabled = true;
         sessionSelect.disabled = true;
+        syncAcademicYear();
         if (targetYearHelp) targetYearHelp.textContent = finished
             ? 'You are in the final period of your programme. There is no next period to report to.'
             : 'Set from your current position. Choose Repeating if you are repeating this period.';
@@ -445,7 +457,9 @@ async function submitSessionReport() {
 
     // Multiple session reports are allowed; each submission is retained for admin review.
 
-    const waiting = (ENR_STATE.reports || []).find(r => String(r.approval_status || 'pending').toLowerCase() === 'pending');
+    // ENR_STATE.reports is newest first: only the latest report for each period counts.
+    const waiting = latestReportsByPeriod(ENR_STATE.reports)
+        .find(r => String(r.approval_status || 'pending').toLowerCase() === 'pending');
     if (waiting) {
         if (feedback) {
             feedback.style.display = 'block';
@@ -459,6 +473,35 @@ async function submitSessionReport() {
     // Lock immediately: mobile users can tap twice before the first network request completes.
     if (ENR_STATE.sessionReportSubmitting) return;
     ENR_STATE.sessionReportSubmitting = true;
+
+    const showProblem = message => {
+        if (!feedback) return;
+        feedback.style.display = 'block';
+        feedback.style.background = '#fef3c7';
+        feedback.style.color = '#92400e';
+        feedback.style.border = '1px solid #fcd34d';
+        feedback.textContent = message;
+    };
+
+    let position;
+    try {
+        position = await readCurrentAcademicPosition(sb, user);
+        const problem = checkReportTarget(position, { year, targetYear, session, status }, ENR_STATE.reports);
+        if (problem) {
+            showProblem(problem);
+            ENR_STATE.sessionReportSubmitting = false;
+            return;
+        }
+        if (!await reviewSessionReport(position, { year, targetYear, session, status: status || 'Continuing', remarks })) {
+            ENR_STATE.sessionReportSubmitting = false;
+            return;
+        }
+    } catch (error) {
+        console.error('Could not prepare the session report:', error);
+        showProblem('Your current academic position could not be checked, so nothing was submitted. Please try again.');
+        ENR_STATE.sessionReportSubmitting = false;
+        return;
+    }
 
     // ✅ PROCEED WITH SUBMISSION
     if (typeof showLoading === 'function') showLoading('Submitting session report...');
@@ -478,8 +521,8 @@ async function submitSessionReport() {
             program_type: programType,
             academic_year: year,
             session: session,
-            previous_year_of_study: Number(String(window.currentUserProfile?.year_of_study || window.currentUserProfile?.current_year || '').match(/[0-9]+/)?.[0] || 0) || null,
-            previous_session: window.currentUserProfile?.current_semester || window.currentUserProfile?.semester || window.currentUserProfile?.current_term || window.currentUserProfile?.term || window.currentUserProfile?.current_block || window.currentUserProfile?.block || null,
+            previous_year_of_study: position.year,
+            previous_session: position.period || null,
             target_year_of_study: targetYear,
             status: status || 'Continuing',
             remarks: remarks || '',
@@ -586,9 +629,112 @@ async function submitSessionReport() {
         // Re-enable submit button
         if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Submit Report';
+            submitBtn.textContent = 'Review & Submit';
         }
     }
+}
+
+// ============================================================
+// SESSION REPORT CHECKS AND REVIEW
+// ============================================================
+function latestReportsByPeriod(reports) {
+    const seen = new Set();
+    return (reports || []).filter(r => {
+        const key = String(r.target_year_of_study || '') + '|' + String(r.session || '').trim().toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+}
+
+// Read the saved profile again: the page may have been open since before an approval.
+async function readCurrentAcademicPosition(sb, user) {
+    const { data, error } = await sb.from('consolidated_user_profiles_table')
+        .select('year_of_study,current_semester,semester,current_term,term,current_block,block,academic_year')
+        .eq('user_id', ENR_STATE.identity?.user_id || user.user_id)
+        .maybeSingle();
+    if (error || !data) throw error || new Error('Student profile not found.');
+    return {
+        year: Number(String(data.year_of_study || '').match(/[0-9]+/)?.[0] || 0) || null,
+        period: String(data.current_semester || data.semester || data.current_term ||
+            data.term || data.current_block || data.block || '').trim(),
+        academicYear: data.academic_year || null
+    };
+}
+
+// Returns why this report cannot be submitted, or null when it can.
+function checkReportTarget(position, target, reports) {
+    const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+    const repeating = target.status === 'Repeating';
+    const structure = ENR_STATE.academicStructure;
+    const periods = (structure?.periods || []).map(p => typeof p === 'string' ? p : p.name).filter(Boolean);
+    const perYear = Math.max(1, Number(structure?.config?.periods_per_year) || periods.length);
+    const index = periods.findIndex(p => same(p, position.period));
+
+    if (!repeating && same(target.session, position.period) && (!position.year || position.year === target.targetYear)) {
+        return 'You are already in ' + position.period + '. You cannot report for the period you are in; choose Repeating if you are repeating it.';
+    }
+    if (position.year && index >= 0) {
+        let year = position.year, next = index;
+        if (!repeating) {
+            next += 1;
+            if (next >= perYear) { next = 0; year += 1; }
+        }
+        if (target.targetYear !== year || !same(target.session, periods[next])) {
+            return 'Your next period is Year ' + year + ', ' + periods[next] + '. Refresh the page and try again.';
+        }
+    }
+    const existing = latestReportsByPeriod(reports).find(r =>
+        Number(r.target_year_of_study) === target.targetYear && same(r.session, target.session));
+    if (existing && ['pending', 'approved'].includes(String(existing.approval_status || 'pending').toLowerCase())) {
+        return 'You already have a ' + String(existing.approval_status || 'pending').toLowerCase() +
+            ' report for Year ' + target.targetYear + ', ' + target.session + '.';
+    }
+    return null;
+}
+
+// Shows what will change and resolves true only if the student confirms.
+function reviewSessionReport(position, target) {
+    const label = ENR_STATE.academicStructure?.singular || 'Period';
+    const rows = [
+        ['Year of study', position.year ? 'Year ' + position.year : 'Not recorded', 'Year ' + target.targetYear],
+        [label, position.period || 'Not recorded', target.session],
+        ['Academic year', position.academicYear || 'Not recorded', target.year]
+    ];
+    const cell = 'padding:9px 10px;border-bottom:1px solid #e2e8f0;text-align:left;';
+    const dialog = document.createElement('dialog');
+    dialog.id = 'enrReportReview';
+    dialog.setAttribute('aria-labelledby', 'enrReportReviewTitle');
+    dialog.style.cssText = 'width:min(560px,94vw);max-height:90vh;overflow:auto;padding:22px;border:0;border-radius:18px;background:#fff;color:#17324d;box-shadow:0 24px 70px rgba(0,0,0,.35);';
+    dialog.innerHTML =
+        '<h3 id="enrReportReviewTitle" style="margin:0 0 6px;font-size:19px;">Review your Session Report</h3>' +
+        '<p style="margin:0 0 14px;font-size:13px;color:#475569;">Check the details. Nothing is sent until you confirm.</p>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr>' +
+        '<th style="' + cell + '">Detail</th><th style="' + cell + '">Now</th><th style="' + cell + '">After approval</th></tr></thead><tbody>' +
+        rows.map(([name, now, after]) => '<tr><th style="' + cell + 'font-weight:600;">' + escapeHtml(name) + '</th><td style="' + cell + '">' +
+            escapeHtml(String(now)) + '</td><td style="' + cell + 'font-weight:800;color:#047857;">' + escapeHtml(String(after)) + '</td></tr>').join('') +
+        '</tbody></table>' +
+        '<p style="margin:12px 0 4px;font-size:13px;"><strong>Status:</strong> ' + escapeHtml(target.status) +
+        (target.remarks ? '<br><strong>Remarks:</strong> ' + escapeHtml(target.remarks) : '') + '</p>' +
+        '<ul style="margin:10px 0 16px;padding-left:18px;font-size:13px;line-height:1.6;color:#475569;">' +
+        '<li>The report goes to your institution for review. Your details do not change until it is approved.</li>' +
+        '<li>On approval, the fee for the new period is added to your fee account.</li>' +
+        '<li>Unit registration for the new period opens after approval.</li></ul>' +
+        '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">' +
+        '<button type="button" value="edit" class="enr-btn enr-btn-muted">Go back and edit</button>' +
+        '<button type="button" value="send" class="enr-btn enr-btn-green">Confirm and submit</button></div>';
+    document.body.appendChild(dialog);
+    return new Promise(resolve => {
+        dialog.addEventListener('click', event => {
+            const button = event.target.closest('button[value]');
+            if (button) dialog.close(button.value);
+        });
+        dialog.addEventListener('close', () => {
+            resolve(dialog.returnValue === 'send');
+            dialog.remove();
+        }, { once: true });
+        dialog.showModal();
+    });
 }
 
 // ============================================================

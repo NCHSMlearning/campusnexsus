@@ -773,7 +773,6 @@
             // The database unlocks registration once any report is approved. A later
             // pending, rejected or reversed report does not take that away.
             const hasApproval = (reports || []).some(report => statusOf(report) === 'approved');
-            const hasUnitHistory = (this.registeredUnits || []).length > 0;
             const configuredFirstPeriod = this.academicStructure?.periods?.[0]?.name || '';
             const assignedPeriod = String(
                 profile.current_block || profile.block || profile.current_semester ||
@@ -788,7 +787,9 @@
 
             let mode = 'blocked';
             let message = 'Your next academic period is not yet approved. Submit your Session Report and wait for institutional approval.';
-            if (!latestReport && !hasUnitHistory && hasInitialPlacement) {
+            // A new student stays open for their first period until a Session Report
+            // exists, so registering one batch of units does not lock out the rest.
+            if (!latestReport && hasInitialPlacement) {
                 mode = 'initial';
                 message = 'Your initial academic placement is active. You can register units for your assigned first period.';
                 if (this.blockFilter) {
