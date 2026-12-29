@@ -322,7 +322,8 @@
       // Solid school colour so the close button shows on light and dark headers alike.
       'html body #sidebar.sidebar-premium #nchsmMobileClose{background:var(--cn-institution-primary,var(--institution-primary,#183e9b))!important;color:#fff!important;border:2px solid #fff!important;box-shadow:0 2px 8px rgba(15,23,42,.25)!important;font-size:18px!important}',
       'html body #sidebar.sidebar-premium #nchsmMobileClose i{color:#fff!important;font-size:18px!important}',
-      'html body #sidebar.sidebar-premium .user-profile-mini{padding-right:52px!important}',
+      'html body #sidebar.sidebar-premium .user-profile-mini{padding-right:44px!important}',
+      'html body #sidebar.sidebar-premium #sidebarUserName{font-size:18px!important;line-height:1.3!important}',
       '#sidebar .user-avatar-wrapper{width:68px!important;height:68px!important;flex:0 0 68px!important;border:3px solid rgba(255,255,255,.9)!important;border-radius:50%!important;padding:3px!important}',
       '#sidebar .user-avatar{width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important}',
       '#sidebar .user-name{color:#fff!important;font-size:21px!important;font-weight:800!important}',
