@@ -42,5 +42,28 @@
   }catch(e){ready('');}
 })();
 </script>
+<script>
+/* Deter casual inspection on the public preview download page only.
+   Browser developer tools and source remain accessible through browser-level controls. */
+(function () {
+  document.addEventListener('contextmenu', function (event) {
+    event.preventDefault();
+  });
+
+  document.addEventListener('keydown', function (event) {
+    var key = (event.key || '').toLowerCase();
+    var blocked =
+      key === 'f12' ||
+      ((event.ctrlKey || event.metaKey) && key === 'u') ||
+      ((event.ctrlKey || event.metaKey) && event.shiftKey &&
+        (key === 'i' || key === 'j' || key === 'c'));
+
+    if (blocked) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
