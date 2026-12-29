@@ -349,7 +349,7 @@ const LecturerSessions = {
                 .from('scheduled_sessions')
                 .select('*')
                 .or(`created_by.eq.${userId},lecturer_id.eq.${userId}`)
-                .order('session_date', { ascending: true });
+                .order('session_date', { ascending: false });
 
             if (error) {
                 console.error('Error loading sessions:', error);

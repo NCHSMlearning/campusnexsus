@@ -23,9 +23,11 @@
       .main, #main-content, .tab-content, .table-responsive, .table-container,
       .sidebar, .exam-main, .exam-main-wrap {
         -webkit-overflow-scrolling: touch;
-        overscroll-behavior-y: contain;
         scroll-behavior: auto !important;
       }
+      /* Only real inner scrollers may hold the scroll. On a table wrapper or
+         page section this stops the page scrolling while the pointer is over it. */
+      .sidebar, .exam-main, .exam-main-wrap { overscroll-behavior-y: contain; }
     }
     img { height: auto; }
     .nchsm-refresh-indicator {
