@@ -164,7 +164,8 @@ async function loadStudyYears() {
     const years = months > 0 ? Math.ceil(months / 12) : 6;
     select.replaceChildren(new Option('-- Select Year of Study --', ''));
     for (let year = 1; year <= years; year++) select.add(new Option(`Year ${year}`, String(year)));
-    if (Number(chosen) <= years) select.value = chosen;
+    // New applicants join in the first year; they can still change it.
+    select.value = chosen && Number(chosen) <= years ? chosen : (IS_ADMISSIONS && program ? '1' : '');
 }
 
 // ---------------------------------------------------------- Academic structure

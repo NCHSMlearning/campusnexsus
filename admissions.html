@@ -214,9 +214,11 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="year_of_study"><i data-feather="calendar"></i> Year of Study <span style="font-weight:400;color:#64748B;">(Optional; enter the year assigned by your institution)</span></label>
-                    <input type="number" id="year_of_study" name="year_of_study" min="1" step="1" inputmode="numeric" placeholder="e.g. 1">
-                    <div class="help-text">Do not calculate this from semester or block. Your institution determines the correct year of study.</div>
+                    <label for="year_of_study"><i data-feather="calendar"></i> Year of Study <span style="color:#dc2626">*</span></label>
+                    <select id="year_of_study" name="year_of_study" required>
+                        <option value="">-- Select Year of Study --</option>
+                    </select>
+                    <div class="help-text">Choose the year your institution has placed you in.</div>
                 </div>
 
                 <input type="hidden" id="student_type_hidden" value="new">
@@ -464,7 +466,7 @@
 <!-- JAVASCRIPT - registration.js -->
 <!-- ============================================ -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=cnRegistrationTurnstileOnload" async defer></script>
-<script src="registration.js?v=20261229-mathcheck-v1"></script>
+<script src="registration.js?v=20261229-admyear-v1"></script>
 <script src="code-protection.js"></script>
 
 <style id="cn-register-split-transition-v1">
