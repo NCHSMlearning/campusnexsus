@@ -13,7 +13,7 @@
   const statusOf = row => String(row.approval_status || (row.published ? "published" : "draft")).toLowerCase();
   // Keep the official Super Admin grading thresholds: KRCHN passes at 60%;
   // TVET/CDACC programmes pass at 50%.
-  const isTvetRow = row => String(row.program || row.program_code || "").trim().toUpperCase() !== "KRCHN";
+  const isTvetRow = row => !/^(KRCHN|DCHN|NURSING)$/.test(String(row.program || row.program_code || "").trim().toUpperCase());
   const passThreshold = row => window.CampusGrading.passMark(isTvetRow(row));
   const isRetake = row => {
     const value=String(row.retake_status||"").trim().toLowerCase();
