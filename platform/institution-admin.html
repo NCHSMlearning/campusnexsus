@@ -19,7 +19,7 @@
 <script src="/platform/js/institution-admin-reports.js?v=20261228-consolidated-session-retry-v5" defer></script>
 <script src="/platform/js/institution-admin-attendance.js?v=20261219-export-tdz-fix-v2" defer></script>
 <script src="/platform/js/institution-admin-activity.js?v=20261226-readable-table-v13" defer></script>
-<script src="/platform/js/institution-admin-finance.js?v=20261229-pct-v1" defer></script>
+<script src="/platform/js/institution-admin-finance.js?v=20261229-pct-v2" defer></script>
 <script src="/platform/js/institution-admin-settings.js?v=20261228-six-colour-settings-v3" defer></script>
 <style id="ia-consolidated-marksheet-premium">
 #section-consolidated{padding:22px!important;border:1px solid #dce7ef!important;border-radius:19px!important;box-shadow:0 10px 30px rgba(24,55,79,.06)!important;overflow:hidden}
@@ -71,7 +71,7 @@
 .ia-rv-pane table{min-width:760px;width:100%;border-collapse:collapse}.ia-rv-pane th,.ia-rv-pane td{padding:11px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line,#e2eaf0);font-size:13.5px;line-height:1.5}.ia-rv-pane th{color:var(--muted,#64748b);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;background:#f8fafc}.ia-rv-pane td{white-space:normal;max-width:340px;overflow-wrap:anywhere}
 @media(max-width:640px){#view-research .ia-page-heading{align-items:flex-start;flex-direction:column}#view-research .ia-page-heading>button{width:100%}#view-research .ia-panel{padding:13px}.ia-rv-tabs{display:grid;grid-template-columns:1fr 1fr}.ia-rv-tabs button{padding:10px 7px}.ia-rv-tabs button:last-child{grid-column:1/-1}}
 </style>
-<script src="/platform/js/institution-admin-users.js?v=20261225-role-table-v2" defer></script>
+<script src="/platform/js/institution-admin-users.js?v=20261229-history-v3" defer></script>
 <script src="/platform/js/institution-admin-parity-bridge.js?v=20261128-filter-wiring-v4" defer></script>
 <script src="/platform/js/institution-admin-student-management.js?v=20261225-session-reversal-v19" defer></script>
 <script src="/platform/js/institution-admin-marks-entry.js?v=20261228-active-programs-semesters-years-v39" defer></script>
@@ -495,7 +495,7 @@
 #iaApp #view-nck-management .ia-nck-pill.is-published{background:color-mix(in srgb,var(--ia-nck-secondary) 13%,white);border-color:var(--ia-nck-secondary);color:var(--ia-nck-secondary)}
 #iaApp #view-nck-management .ia-nck-pill.is-draft{background:color-mix(in srgb,var(--ia-nck-accent-1) 14%,white);border-color:color-mix(in srgb,var(--ia-nck-accent-1) 55%,white);color:var(--ia-nck-primary)}
 #iaApp #view-nck-management a{color:var(--ia-nck-secondary)}
-</style><link rel="stylesheet" href="/platform/css/institution-admin-transcripts.css?v=20261228-v1"><link rel="stylesheet" href="/platform/css/institution-admin-dark.css?v=20261228-v3"><link rel="stylesheet" href="/platform/css/institution-admin-sidebar.css?v=20261228-v1"><link rel="stylesheet" href="/platform/css/institution-admin-layout.css?v=20261229-v1"><link rel="stylesheet" href="/platform/css/clinical-rotation-objectives.css?v=20261228-hod-review-v2"><script src="/platform/js/clinical-rotation-objectives.js?v=20261228-hod-review-v9" defer></script>
+</style><link rel="stylesheet" href="/platform/css/institution-admin-transcripts.css?v=20261228-v1"><link rel="stylesheet" href="/platform/css/institution-admin-dark.css?v=20261228-v3"><link rel="stylesheet" href="/platform/css/institution-admin-sidebar.css?v=20261228-v1"><link rel="stylesheet" href="/platform/css/institution-admin-layout.css?v=20261229-v1"><link rel="stylesheet" href="/platform/css/clinical-rotation-objectives.css?v=20261228-hod-review-v2"><script src="/platform/js/clinical-rotation-objectives.js?v=20261229-profile-v10" defer></script>
 </head>
 <body>
 <div id="iaBoot" class="ia-boot"><div class="ia-boot-card"><div class="ia-brand-mark" id="iaBootLogo"><img src="/images/campus-nexus-original-logo.webp?v=20261222" alt="Campus Nexus logo" decoding="async" fetchpriority="high"></div><h1 id="iaBootTitle">Your Institution</h1><p id="iaBootMessage">Verifying your institution administrator access…</p>
