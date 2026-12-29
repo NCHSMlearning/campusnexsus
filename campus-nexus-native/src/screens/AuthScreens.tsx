@@ -3,32 +3,52 @@ import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleShee
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import { useBack } from '../lib/useBack';
+import { StatusBar } from 'expo-status-bar';
+import { AppearanceButton } from '../ui/Appearance';
+import { Enter, LoadingOverlay } from '../ui/motion';
 import { LinearGradient } from 'expo-linear-gradient';
 import { findInstitution } from '../auth/account';
 import { describeError, UserError } from '../lib/errors';
-import { Button, Card, Field, Icon, IconBadge, Notice, s, Segments, Text } from '../ui/kit';
+import { Button, Card, Field, Icon, Notice, s, Segments, Text } from '../ui/kit';
 import { openLink } from '../ui/links';
 import { useTheme } from '../ui/theme';
 
 const emblem = require('../../assets/emblem.png');
 
-function Frame({ title, detail, children }: { title: string; detail: string; children: React.ReactNode }) {
+/** A coloured header with the logo, and the form on a raised card under it. */
+function Frame({ title, detail, logo, children }: { title: string; detail: string; logo?: string | null; children: React.ReactNode }) {
   const { c } = useTheme();
   const { notice } = useAuth();
+  const [failed, setFailed] = useState(false);
+  const own = !!logo && /^https:/.test(logo) && !failed;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={a.frame} keyboardShouldPersistTaps="handled">
-          <View style={a.plate}><Image source={emblem} style={a.emblem} resizeMode="contain" accessibilityLabel="Campus Nexus" /></View>
-          <View style={{ gap: 6 }}>
-            <Text variant="display" accessibilityRole="header">{title}</Text>
-            <Text color={c.soft}>{detail}</Text>
-          </View>
-          {!!notice && <Notice tone="warn" icon="information-circle">{notice}</Notice>}
-          {children}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <StatusBar style="light" />
+      <ScrollView contentContainerStyle={a.welcome} keyboardShouldPersistTaps="handled">
+        <LinearGradient colors={c.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={a.banner}>
+          <View style={[a.orb, a.orbTop]} />
+          <View style={[a.orb, a.orbLow]} />
+          <SafeAreaView edges={['top']} style={a.bannerInner}>
+            <View style={a.themeButton}><AppearanceButton color={c.onHero} /></View>
+            <View style={a.brandBlock}>
+              <View style={a.plate}>
+                <Image source={own ? { uri: logo! } : emblem} onError={() => setFailed(true)} style={a.emblem} resizeMode="contain" accessibilityLabel="Logo" />
+              </View>
+              <Text variant="title" color={c.onHero} style={s.center} accessibilityRole="header">{title}</Text>
+              <Text variant="small" color={c.onHeroSoft} style={s.center}>{detail}</Text>
+            </View>
+          </SafeAreaView>
+        </LinearGradient>
+        <View style={a.choices}>
+          <Enter>
+            <Card style={a.form}>
+              {!!notice && <Notice tone="warn" icon="information-circle">{notice}</Notice>}
+              {children}
+            </Card>
+          </Enter>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -72,6 +92,7 @@ function LearnerScreen({ back }: { back: React.ReactNode }) {
   return (
     <Frame title="NurseIQ" detail="NCLEX, FQE and NCK revision. Create a free account to start.">
       <Segments<Mode> value={mode} onChange={v => { setMode(v); clear(); }} options={[{ value: 'register', label: 'New account' }, { value: 'signin', label: 'Sign in' }]} />
+      <LoadingOverlay visible={busy} title={joining ? 'Creating your account' : 'Signing you in'} detail="NurseIQ" />
       {sent && <Notice tone="good" icon="mail">Open the confirmation link we emailed you, then sign in here.</Notice>}
       {joining && <Field label="Full name" value={name} onChangeText={v => { setName(v); clear(); }} autoComplete="name" />}
       <Field label="Email" value={email} onChangeText={v => { setEmail(v); clear(); }} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" />
@@ -83,6 +104,10 @@ function LearnerScreen({ back }: { back: React.ReactNode }) {
     </Frame>
   );
 }
+
+const TILES: Record<string, readonly [string, string]> = {
+  school: ['#1D4ED8', '#0B2A6F'], nurseiq: ['#F0A800', '#B45309'], exams: ['#0F9F7A', '#075E54'],
+};
 
 /** The first page: which part of Campus Nexus the person wants. */
 export function WelcomeScreen() {
@@ -104,21 +129,33 @@ export function WelcomeScreen() {
   }
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={a.welcome}>
+      <StatusBar style="light" />
       <LinearGradient colors={c.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={a.banner}>
+        <View style={[a.orb, a.orbTop]} />
+        <View style={[a.orb, a.orbLow]} />
         <SafeAreaView edges={['top']} style={a.bannerInner}>
-          <View style={a.plate}><Image source={emblem} style={a.emblem} resizeMode="contain" accessibilityLabel="Campus Nexus" /></View>
-          <Text variant="display" color="#FFFFFF" accessibilityRole="header">Welcome to Campus Nexus</Text>
-          <Text color="#F6DCE3">What would you like to open?</Text>
+          <View style={a.themeButton}><AppearanceButton color={c.onHero} /></View>
+          <Enter>
+            <View style={a.brandBlock}>
+              <View style={a.plate}><Image source={emblem} style={a.emblem} resizeMode="contain" accessibilityLabel="Campus Nexus" /></View>
+              <Text variant="display" color={c.onHero} style={s.center} accessibilityRole="header">Welcome to Campus Nexus</Text>
+              <Text color={c.onHeroSoft} style={s.center}>What would you like to open?</Text>
+            </View>
+          </Enter>
         </SafeAreaView>
       </LinearGradient>
       <View style={a.choices}>
         {!!notice && <Notice tone="warn" icon="information-circle">{notice}</Notice>}
-        {AREAS.map(x => (
-          <Card key={x.area} label={x.title} onPress={() => setArea(x.area)} style={a.choice}>
-            <IconBadge name={x.icon} size={52} />
-            <View style={s.grow}><Text variant="heading">{x.title}</Text><Text variant="small" color={c.soft}>{x.detail}</Text></View>
-            <Icon name="arrow-forward-circle" size={28} color={c.brand} />
-          </Card>
+        {AREAS.map((x, i) => (
+          <Enter key={x.area} order={i + 1}>
+            <Card label={x.title} onPress={() => setArea(x.area)} style={a.choice}>
+              <LinearGradient colors={TILES[x.area]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={a.tile}>
+                <Icon name={x.icon} size={28} color="#FFFFFF" />
+              </LinearGradient>
+              <View style={s.grow}><Text variant="heading">{x.title}</Text><Text variant="small" color={c.soft}>{x.detail}</Text></View>
+              <View style={[a.go, { backgroundColor: c.brandSoft }]}><Icon name="arrow-forward" size={18} color={c.brand} /></View>
+            </Card>
+          </Enter>
         ))}
       </View>
     </ScrollView>
@@ -150,7 +187,8 @@ export function SignInScreen() {
   const ready = !!identifier.trim() && !!password;
   const { busy, error, submit, clear } = useSubmit(() => signIn(identifier.trim(), password));
   return (
-    <Frame title="Welcome back" detail="Use the same details as the Campus Nexus website.">
+    <Frame title="Welcome back" detail="Use the same details as the Campus Nexus website." logo={institution?.logo_url}>
+      <LoadingOverlay visible={busy} title="Signing you in" detail={institution?.institution_name} />
       <Pressable accessibilityRole="button" accessibilityLabel={`${institution?.institution_name}. Change institution`}
         disabled={busy} onPress={() => chooseInstitution(null)} style={[a.campus, { backgroundColor: c.brandSoft }]}>
         <Icon name="school" size={20} color={c.brand} />
@@ -165,7 +203,7 @@ export function SignInScreen() {
         trailing={<Pressable accessibilityRole="button" accessibilityLabel={visible ? 'Hide password' : 'Show password'} hitSlop={12}
           onPress={() => setVisible(v => !v)}><Icon name={visible ? 'eye-off' : 'eye'} size={21} color={c.soft} /></Pressable>} />
       {!!error && <Notice tone="bad" icon="alert-circle">{error}</Notice>}
-      <Button label="Sign in" busy={busy} disabled={!ready} onPress={() => void submit()} />
+      <Button label="Sign in" icon="log-in" disabled={!ready || busy} onPress={() => void submit()} />
       <Pressable accessibilityRole="link" hitSlop={8} style={a.link} onPress={() => void openLink('https://campusnexus.co.ke/forgot-password.html')}>
         <Text variant="strong" color={c.brand}>Forgot your password?</Text>
       </Pressable>
@@ -203,10 +241,17 @@ export function LockScreen() {
 const a = StyleSheet.create({
   welcome: { flexGrow: 1, paddingBottom: 32 },
   banner: { borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingBottom: 56 },
-  bannerInner: { gap: 12, padding: 24, paddingTop: 36, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  bannerInner: { gap: 4, paddingHorizontal: 24, paddingTop: 10, width: '100%', maxWidth: 480, alignSelf: 'center' },
   choices: { gap: 14, paddingHorizontal: 18, marginTop: -32, width: '100%', maxWidth: 480, alignSelf: 'center' },
   choice: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 20 },
-  frame: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 18, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  orb: { position: 'absolute', backgroundColor: '#FFFFFF12' },
+  orbTop: { width: 220, height: 220, borderRadius: 110, right: -70, top: -60 },
+  orbLow: { width: 160, height: 160, borderRadius: 80, left: -60, bottom: -30 },
+  themeButton: { alignSelf: 'flex-end' },
+  brandBlock: { alignItems: 'center', gap: 10 },
+  tile: { width: 58, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  go: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  form: { gap: 16, padding: 20, borderRadius: 28 },
   // The emblem has navy artwork, so it always sits on white.
   plate: { width: 104, height: 104, borderRadius: 28, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   emblem: { width: 82, height: 82 },

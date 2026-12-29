@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { SESSION_KEY, supabase } from '../lib/supabase';
 import { secureStorage } from '../lib/secureStorage';
@@ -7,7 +8,8 @@ import { clearCache } from '../lib/cache';
 import { UserError } from '../lib/errors';
 import { verifyTotp } from '../lib/totp';
 import { stopNotifications } from '../notify/notify';
-import { Institution, passwordSignIn, Profile, Verified, verifyAccount } from './account';
+import { Institution, passwordSignIn, Profile, Verified, verifyAccount, findInstitution } from './account';
+import { useTheme } from '../ui/theme';
 import { readJson, Saved, SAVED_KEY } from './saved';
 
 const INSTITUTION_KEY = 'cn.auth.institution';
@@ -36,6 +38,23 @@ type Auth = {
   signOut: () => Promise<void>;
 };
 const Context = createContext<Auth | null>(null);
+
+/**
+ * The app lock belongs to the account, not to one sign-in: it is kept on this phone after signing out,
+ * and on the account itself so that a reinstalled or second phone has it too.
+ */
+const lockKey = (userId: string) => `cn.lock.${userId}`;
+const canLock = async () => (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE;
+async function wantsLock(userId: string): Promise<boolean> {
+  try {
+    let choice = await AsyncStorage.getItem(lockKey(userId));
+    if (choice === null) {
+      const { data } = await supabase.auth.getSession();
+      choice = data.session?.user.user_metadata?.app_lock === true ? 'on' : 'off';
+    }
+    return choice === 'on' && await canLock();
+  } catch { return false; }
+}
 export const useAuth = () => useContext(Context) as Auth;
 export function useAccount(): Saved {
   const { state } = useAuth();
@@ -65,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   current.current = state;
 
   const finish = useCallback(async (profile: Profile, place: Institution) => {
-    const saved: Saved = { institution: place, profile, lock: false };
+    const saved: Saved = { institution: place, profile, lock: await wantsLock(profile.user_id) };
     // Writing this record is what marks the sign-in, including two-factor, as complete.
     await secureStorage.setItem(SAVED_KEY, JSON.stringify(saved));
     setNotice('');
@@ -78,7 +97,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (profile.twoFactor && !saved.profile.twoFactor) throw new UserError('Two-factor sign-in was turned on. Please sign in again.');
       const previous = current.current;
       if (previous.status !== 'signedIn' || previous.saved.profile.user_id !== profile.user_id) return;
-      const next = { ...previous.saved, profile };
+      // The college may have changed its colours or logo since this phone first signed in.
+      const place = await findInstitution(previous.saved.institution.school_code).catch(() => null);
+      const next = { ...previous.saved, profile, institution: place?.institution_id === previous.saved.institution.institution_id ? place : previous.saved.institution };
       await secureStorage.setItem(SAVED_KEY, JSON.stringify(next));
       setState({ status: 'signedIn', saved: next });
     } catch (cause) {
@@ -209,6 +230,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new UserError('Set up a fingerprint, face or screen lock in your phone settings first.');
     }
     if (!(await askDevice())) return false;
+    await AsyncStorage.setItem(lockKey(now.saved.profile.user_id), enabled ? 'on' : 'off');
+    // Best effort: without a connection the choice still holds on this phone.
+    void supabase.auth.updateUser({ data: { app_lock: enabled } }).catch(() => undefined);
     const saved = { ...now.saved, lock: enabled };
     await secureStorage.setItem(SAVED_KEY, JSON.stringify(saved));
     setState({ status: 'signedIn', saved });
@@ -220,6 +244,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState({ status: 'signedOut' });
     await endSession();
   }, []);
+
+  const { setCollege } = useTheme();
+  const college = state.status === 'signedIn' || state.status === 'locked' ? state.saved.institution : state.status === 'learner' ? null : institution;
+  useEffect(() => { setCollege(college ? { primary: college.primary, accent: college.accent } : null); }, [college, setCollege]);
 
   const value = useMemo(
     () => ({ state, institution, notice, chooseInstitution, signIn, submitOtp, learnerSignIn, learnerRegister, unlock, setLock, signOut }),

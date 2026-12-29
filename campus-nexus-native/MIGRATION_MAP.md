@@ -52,3 +52,5 @@ preview download at `/app-preview`. The published app is never affected.
 | Session reporting, graduation documents, location check-in, reviews, blog | student portal | Opens the web portal |
 | NurseIQ learner accounts, NCLEX, FQE and NCK courses, trial, superadmin manager | new | Built. Needs migration 20261229090000. M-Pesa payment not built |
 | Superadmin dashboard: figures, institutions, users, NurseIQ | platform/superadmin.html | Built |
+| Colour themes, light and dark, college colours, app lock kept per account, in-app notifications | app only | Built |
+| Resources opened in the app (PDF, image, video, audio, read aloud), assignments, exam and class details | student portal | Built. Office files use Microsoft's viewer, as the portal does |

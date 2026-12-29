@@ -182,9 +182,9 @@ export function Hero({ eyebrow, title, detail, children }: { eyebrow?: string; t
   return (
     <LinearGradient colors={c.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
       <View style={s.heroRing} />
-      {!!eyebrow && <Text variant="small" color={c.gold} style={s.bold}>{eyebrow.toUpperCase()}</Text>}
-      <Text variant="title" color="#FFFFFF" accessibilityRole="header">{title}</Text>
-      {!!detail && <Text variant="small" color="#F6DCE3">{detail}</Text>}
+      {!!eyebrow && <Text variant="small" color={c.heroAccent} style={s.bold}>{eyebrow.toUpperCase()}</Text>}
+      <Text variant="title" color={c.onHero} accessibilityRole="header">{title}</Text>
+      {!!detail && <Text variant="small" color={c.onHeroSoft}>{detail}</Text>}
       {children}
     </LinearGradient>
   );
@@ -290,7 +290,7 @@ export function Page({ children, refresh, style }: {
   const { c } = useTheme();
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={[s.page, style]} keyboardShouldPersistTaps="handled"
-      refreshControl={refresh && <RefreshControl refreshing={refresh.refreshing} onRefresh={() => void refresh.refresh()} tintColor={c.brand} colors={['#0A3F8F']} />}>
+      refreshControl={refresh && <RefreshControl refreshing={refresh.refreshing} onRefresh={() => void refresh.refresh()} tintColor={c.brand} colors={[c.brand]} />}>
       {children}
     </ScrollView>
   );
@@ -300,7 +300,7 @@ export const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22, borderWidth: 1 },
   page: { padding: 18, paddingBottom: 36, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  card: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 16, shadowColor: '#3A0A18', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
+  card: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 16, shadowColor: '#000000', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   list: { paddingVertical: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, minHeight: 60 },
   grow: { flex: 1, minWidth: 0 },

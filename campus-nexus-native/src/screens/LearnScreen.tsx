@@ -1,18 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAccount } from '../auth/AuthContext';
 import { fetchAssignments, fetchResources, fetchUnits, LearningResource } from '../data/api';
 import { Assignment, clock, dateKey, duration, relativeDay } from '../data/rules';
-import { publicResourceUrl } from '../lib/supabase';
 import { useResource } from '../lib/useResource';
-import { Button, Card, Empty, Field, Icon, Loaded, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
-import { openLink } from '../ui/links';
+import { Button, Card, Chips, Empty, Field, Icon, IconBadge, IconName, Loaded, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
 import { useTheme } from '../ui/theme';
 
 type Tab = 'units' | 'assignments' | 'resources';
 export default function LearnScreen() {
-  const [tab, setTab] = useState<Tab>('units');
+  const params = useRoute().params as { tab?: Tab } | undefined;
+  const [tab, setTab] = useState<Tab>(params?.tab ?? 'units');
+  useEffect(() => { if (params?.tab) setTab(params.tab); }, [params]);
   const switcher = <Segments value={tab} onChange={setTab} options={[
     { value: 'units', label: 'Units' }, { value: 'assignments', label: 'Assignments' }, { value: 'resources', label: 'Resources' }]} />;
   return tab === 'units' ? <Units switcher={switcher} /> : tab === 'assignments' ? <Assignments switcher={switcher} /> : <Resources switcher={switcher} />;
@@ -23,7 +23,7 @@ const unitTone: Record<string, Tone> = { approved: 'good', pending: 'warn', reje
 function Units({ switcher }: Props) {
   const { profile } = useAccount();
   const nav = useNavigation<any>();
-  const units = useResource(`${profile.user_id}.units`, fetchUnits, 'Your units could not be loaded.');
+  const units = useResource(`${profile.user_id}.units`, () => fetchUnits(profile), 'Your units could not be loaded.');
   return (
     <Page refresh={units}>{switcher}
       <Button kind="quiet" icon="add-circle" label="Register units" onPress={() => nav.navigate('Register')} />
@@ -33,7 +33,7 @@ function Units({ switcher }: Props) {
         return blocks.map(block => (
           <Section key={block} title={block}>
             <Card style={s.list}>{list.filter(u => u.block === block).map((u, i, all) => (
-              <Row key={`${u.code}-${i}`} last={i === all.length - 1} title={u.name} detail={[u.code, u.type].filter(Boolean).join(' · ')}
+              <Row key={`${u.code}-${i}`} last={i === all.length - 1} icon="book" tone={unitTone[u.status] ?? 'brand'} title={u.name} detail={[u.code, u.type].filter(Boolean).join(' · ')}
                 right={<Pill tone={unitTone[u.status] ?? 'neutral'} label={u.status.replace(/\b\w/g, x => x.toUpperCase()) || 'Submitted'} />} />
             ))}</Card>
           </Section>
@@ -43,8 +43,8 @@ function Units({ switcher }: Props) {
   );
 }
 
-const assignmentState: Record<Assignment['state'], { label: string; tone: Tone }> = {
-  open: { label: 'To do', tone: 'brand' }, overdue: { label: 'Overdue', tone: 'bad' },
+export const assignmentState: Record<Assignment['state'], { label: string; tone: Tone }> = {
+  open: { label: 'To do', tone: 'brand' }, overdue: { label: 'Closed', tone: 'bad' },
   submitted: { label: 'Submitted', tone: 'warn' }, released: { label: 'Marked', tone: 'good' },
 };
 function Assignments({ switcher }: Props) {
@@ -61,11 +61,10 @@ function Assignments({ switcher }: Props) {
 function AssignmentCard({ item: a }: { item: Assignment }) {
   const { c } = useTheme();
   const nav = useNavigation<any>();
-  const [open, setOpen] = useState(false);
   const now = Date.now();
   const due = a.due === null ? 'No deadline' : `Due ${relativeDay(dateKey(a.due), now)} at ${clock(a.due)}`;
   return (
-    <Card onPress={() => setOpen(v => !v)} label={`${a.title}, ${assignmentState[a.state].label}`} style={{ gap: 8 }}>
+    <Card onPress={() => nav.navigate('Assignment', { id: a.id })} label={`${a.title}, ${assignmentState[a.state].label}`} style={{ gap: 8 }}>
       <View style={s.between}>
         <Text variant="strong" style={s.grow}>{a.title}</Text>
         <Pill {...assignmentState[a.state]} />
@@ -74,39 +73,51 @@ function AssignmentCard({ item: a }: { item: Assignment }) {
       <View style={s.inline}><Icon name="time-outline" size={15} color={c.faint} />
         <Text variant="small" color={c.soft}>{due}{a.state === 'open' && a.due ? `, in ${duration(a.due - now)}` : ''}</Text></View>
       {a.state === 'released' && a.score !== null && <Text variant="heading" color={c.good}>{a.score}{a.maxMarks ? ` / ${a.maxMarks}` : ''}</Text>}
-      {open && (
-        <View style={{ gap: 10 }}>
-          {!!a.feedback && <Text variant="small">Feedback: {a.feedback}</Text>}
-          <Text variant="small" color={c.soft}>{a.instructions || 'No instructions were added.'}</Text>
-          {a.canSubmit && <Button kind="quiet" icon="create" label={a.state === 'submitted' ? 'Send again' : 'Answer'} onPress={() => nav.navigate('Assignment', { id: a.id })} />}
-        </View>
-      )}
+      <View style={s.inline}>
+        <Text variant="strong" color={c.brand}>{a.canSubmit ? 'Answer and send' : a.canReplace ? 'View or replace' : 'View'}</Text>
+        <Icon name="arrow-forward" size={16} color={c.brand} />
+      </View>
     </Card>
   );
 }
 
+const look = (r: LearningResource): { icon: IconName; tone: Tone } => r.kind === 'Audio' || r.audio ? { icon: 'headset', tone: 'good' }
+  : r.kind === 'Past paper' ? { icon: 'document-text', tone: 'warn' } : { icon: 'book', tone: 'brand' };
+const KINDS = ['All', 'Notes', 'Past paper', 'Podcast'];
 function Resources({ switcher }: Props) {
   const { profile } = useAccount();
+  const { c } = useTheme();
+  const nav = useNavigation<any>();
   const [query, setQuery] = useState('');
+  const [kind, setKind] = useState('All');
   const files = useResource(`${profile.user_id}.resources`, () => fetchResources(profile), 'Learning resources could not be loaded.');
-  const open = (r: LearningResource) => void openLink(/^https?:/i.test(r.path) ? r.path : r.path ? publicResourceUrl(r.path) : '');
   return (
     <Page refresh={files}>{switcher}
       <Loaded from={files}>{list => {
         const q = query.trim().toLowerCase();
-        const found = list.filter(r => `${r.title} ${r.unit} ${r.kind}`.toLowerCase().includes(q));
+        const found = list.filter(r => `${r.title} ${r.unit} ${r.kind}`.toLowerCase().includes(q)
+          && (kind === 'All' || (kind === 'Podcast' ? !!r.audio : r.kind === kind)));
         if (!list.length) return <Empty icon="folder-open" title="No resources yet" detail="Notes and past papers shared with your class will appear here." />;
         return (
           <>
             <Field label="Search resources" value={query} onChangeText={setQuery} placeholder="Title or unit" autoCorrect={false} />
-            {found.length ? <Card style={[s.list, l.files]}>{found.map((r, i) => (
-              <Row key={r.id} last={i === found.length - 1} icon={r.kind === 'Audio' ? 'headset' : r.kind === 'Past paper' ? 'document-text' : 'book'}
-                tone={r.kind === 'Past paper' ? 'warn' : 'brand'} title={r.title} detail={[r.kind, r.unit].filter(Boolean).join(' · ')} onPress={() => open(r)} />
-            ))}</Card> : <Empty icon="search" title="No matches" detail="Try a shorter title or a unit name." />}
+            <Chips label="Show" options={KINDS} value={kind} onChange={setKind} />
+            {found.map(r => (
+              <Card key={r.id} label={`Open ${r.title}`} onPress={() => nav.navigate('Resource', { resource: r })} style={l.file}>
+                <IconBadge {...{ name: look(r).icon, tone: look(r).tone }} size={48} />
+                <View style={[s.grow, { gap: 2 }]}>
+                  <Text variant="strong">{r.title}</Text>
+                  <Text variant="small" color={c.soft}>{[r.kind, r.unit].filter(Boolean).join(' · ')}</Text>
+                  {!!r.audio && <Text variant="small" color={c.good} style={s.bold}>Podcast available</Text>}
+                </View>
+                <Icon name="chevron-forward" size={18} color={c.faint} />
+              </Card>
+            ))}
+            {!found.length && <Empty icon="search" title="No matches" detail="Try another word or filter." />}
           </>
         );
       }}</Loaded>
     </Page>
   );
 }
-const l = StyleSheet.create({ files: { paddingHorizontal: 16 } });
+const l = StyleSheet.create({ file: { flexDirection: 'row', alignItems: 'center', gap: 13 } });

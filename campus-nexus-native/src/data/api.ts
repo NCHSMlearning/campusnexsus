@@ -1,11 +1,12 @@
 import { supabase } from '../lib/supabase';
+import { fileType } from './viewer';
 import { UserError } from '../lib/errors';
 import type { Profile } from '../auth/account';
 import { academicYear, mpesaPhone, OpenUnit, openUnits, studentPeriod } from './actions';
 import { Account, Clearance, clearances, feeSchedule, FeePeriod, Holder, Letterhead, letterhead, payPeriods, toAccount } from './fees';
 import {
   addDays, announcementMatches, dateKey, isPublishedMark, legacyEntry, norm, resourceMatches, Row,
-  sessionMatchesStudent, sortSessions, toAssignments, toAttendance, toExam, toFinance, toMark, toSession,
+  Question, sessionMatchesStudent, sortSessions, toAssignments, toAttendance, toExam, toFinance, toMark, toQuestion, toSession,
 } from './rules';
 
 type Result = { data: any; error: { message: string } | null };
@@ -145,10 +146,12 @@ export async function markAnnouncementsRead(profile: Profile, ids: string[]) {
 }
 
 export type Unit = { code: string; name: string; block: string; type: string; status: string };
-export async function fetchUnits(): Promise<Unit[]> {
-  const units = await rows(supabase.rpc('get_student_registered_units'));
+/** Read from the table: the get_student_registered_units function fails with a type error for every student. */
+export async function fetchUnits(profile: Profile): Promise<Unit[]> {
+  const units = await rows(supabase.from('student_unit_registrations').select('unit_code,unit_name,block,reg_type,status')
+    .eq('student_id', profile.user_id).order('submitted_date', { ascending: false }));
   return units.map(u => ({
-    code: u.code ?? '', name: u.name ?? 'Unit', block: u.block || 'General', type: u.reg_type ?? '', status: norm(u.status),
+    code: u.unit_code ?? '', name: u.unit_name ?? 'Unit', block: u.block || 'General', type: u.reg_type ?? '', status: norm(u.status),
   }));
 }
 
@@ -161,7 +164,7 @@ export async function fetchAssignments() {
   return toAssignments(data ?? {}, Date.now());
 }
 
-export type LearningResource = { id: string; title: string; unit: string; kind: string; path: string; at: string };
+export type LearningResource = { id: string; title: string; unit: string; kind: string; path: string; at: string; audio: string; about: string };
 export async function fetchResources(profile: Profile): Promise<LearningResource[]> {
   const [student, items] = await Promise.all([
     fetchStudent(profile),
@@ -170,8 +173,9 @@ export async function fetchResources(profile: Profile): Promise<LearningResource
   ]);
   return items.filter(r => resourceMatches(r, student)).map(r => ({
     id: String(r.id), title: r.title || r.file_name || 'Resource', unit: r.unit_name || r.course_name || '',
-    kind: r.resource_type === 'pastpaper' ? 'Past paper' : r.podcast_url || r.podcast_path ? 'Audio' : 'Notes',
-    path: r.file_url || r.file_path || r.podcast_url || r.podcast_path || '', at: r.created_at,
+    kind: r.resource_type === 'pastpaper' ? 'Past paper' : fileType(r.file_url || r.file_path || '') === 'audio' ? 'Audio' : 'Notes',
+    path: r.file_url || r.file_path || '', at: r.created_at,
+    audio: r.podcast_url || r.podcast_path || '', about: r.description || '',
   }));
 }
 
@@ -287,7 +291,13 @@ export async function fetchMessages(profile: Profile): Promise<Message[]> {
 
 // ---------------------------------------------------------------- assignments
 export type PickedFile = { uri: string; name: string; size: number; type: string };
-export async function submitAssignment(profile: Profile, assignmentId: string, answers: Record<string, string>, questionIds: string[], file: PickedFile | null) {
+export async function fetchAssignmentQuestions(assignmentId: string): Promise<Question[]> {
+  const { data, error } = await supabase.rpc('get_online_assignment_questions', { p_assignment_id: assignmentId });
+  if (error) throw error;
+  return (data ?? []).map(toQuestion);
+}
+
+export async function submitAssignment(profile: Profile, assignmentId: string, answers: Record<string, string>, questionIds: string[], file: PickedFile | null, replacing: string | null = null) {
   let path: string | null = null;
   const store = supabase.storage.from('assignment-submissions');
   if (file) {
@@ -298,12 +308,16 @@ export async function submitAssignment(profile: Profile, assignmentId: string, a
     if (error) throw error;
   }
   // The database sets the attempt number, status and marks itself.
-  const { error } = await supabase.from('online_submissions').insert({
-    assignment_id: assignmentId, student_id: profile.user_id, institution_id: profile.institution_id,
+  const work = {
     status: 'submitted', submitted_at: new Date().toISOString(),
     answers: questionIds.map(id => ({ question_id: id, answer_text: answers[id] ?? '' })),
-    file_path: path, file_name: file?.name ?? null, file_type: file?.type ?? null, file_size: file?.size ?? null,
-  });
+  };
+  const document = { file_path: path, file_name: file?.name ?? null, file_type: file?.type ?? null, file_size: file?.size ?? null };
+  const table = supabase.from('online_submissions');
+  const { error } = replacing
+    // Without a new file the one already sent is kept.
+    ? await table.update({ ...work, ...(file ? document : {}) }).eq('id', replacing).eq('student_id', profile.user_id).select('id').single()
+    : await table.insert({ assignment_id: assignmentId, student_id: profile.user_id, institution_id: profile.institution_id, ...work, ...document });
   if (error) {
     // Without a code the reply was lost and the work may have been saved, so its file must stay.
     if (path && error.code) await store.remove([path]).catch(() => undefined);

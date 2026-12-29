@@ -78,7 +78,7 @@ export function roleLabel(role: string): string {
 // ---------------------------------------------------------------- timetable
 export type ClassSession = {
   id: string; title: string; type: string; venue: string; lecturer: string; group: string;
-  date: string; start: number; end: number;
+  date: string; start: number; end: number; addedAt?: string | null;
 };
 export type Program = { id: string; program_code?: string | null; program_name?: string | null };
 
@@ -109,6 +109,7 @@ export function toSession(row: Row): ClassSession | null {
     venue: text(row.venue) || 'Venue to be confirmed',
     lecturer: text(row.lecturer_name) || 'Lecturer to be confirmed',
     group: [row.block, row.intake_year && `${row.intake_year} intake`].map(text).filter(Boolean).join(' · '),
+    addedAt: row.created_at ? String(row.created_at) : null,
   };
 }
 export const sortSessions = (rows: (ClassSession | null)[]) =>
@@ -162,7 +163,7 @@ export function resourceMatches(row: Row, student: Row): boolean {
 export type Mark = {
   id: string; unit: string; period: string; year: string;
   cat1: number | null; cat2: number | null; exam: number | null; total: number | null;
-  grade: string; retaken: boolean;
+  grade: string; retaken: boolean; publishedAt?: string | null;
 };
 export const isPublishedMark = (row: Row) => row.published === true && norm(row.approval_status) === 'approved';
 export function toMark(row: Row): Mark {
@@ -173,6 +174,7 @@ export function toMark(row: Row): Mark {
     cat1: numberOrNull(row.cat1_score), cat2: numberOrNull(row.cat2_score), exam: numberOrNull(row.exam_score),
     total: retaken ? numberOrNull(row.retake_score) ?? numberOrNull(row.final_score) : numberOrNull(row.final_score),
     grade: text(retaken ? row.retake_grade : row.final_grade || row.grade).toUpperCase(), retaken,
+    publishedAt: row.published_at ? String(row.published_at) : null,
   };
 }
 
@@ -181,6 +183,7 @@ export type Exam = {
   id: string; title: string; unit: string; type: string; date: string | null; start: number | null; end: number | null;
   minutes: number | null; state: 'live' | 'upcoming' | 'past' | 'unscheduled';
   result: 'none' | 'pending' | 'retake' | 'released'; percentage: number | null;
+  addedAt?: string | null; outOf?: number; venue?: string; instructions?: string;
 };
 const RELEASED = ['PASS', 'FAIL', 'RELEASED', 'RESULT_RELEASED', 'COMPLETED'];
 
@@ -212,7 +215,8 @@ export function toExam(row: Row, grades: Row[], released: string[], now: number)
     start: row.exam_start_time ? start : null, end, minutes: numberOrNull(row.duration_minutes),
     state: start === null || end === null ? 'unscheduled'
       : end <= now ? 'past' : row.exam_start_time && start <= now ? 'live' : 'upcoming',
-    result,
+    result, addedAt: row.created_at ? String(row.created_at) : null,
+    outOf, venue: text(row.venue), instructions: text(row.instructions) || text(row.description),
     // A score never leaves this function before the institution has released it.
     percentage: result === 'released' && percentage !== null ? Math.round(percentage) : null,
   };
@@ -250,9 +254,10 @@ export type Assignment = {
   /** The server accepts work now: before the deadline, and with an attempt left if some was already sent. */
   canSubmit: boolean;
   state: 'open' | 'overdue' | 'submitted' | 'released'; score: number | null; feedback: string;
+  createdAt?: string | null; submittedAt?: string | null; markedAt?: string | null; fileName?: string; submissionId?: string | null; canReplace?: boolean;
 };
 export type Question = { id: string; text: string; marks: number | null; choices: string[] };
-function toQuestion(q: Row): Question {
+export function toQuestion(q: Row): Question {
   const listed = (Array.isArray(q.options) ? q.options : []).map((o: any) => text(typeof o === 'object' && o ? o.value : o)).filter(Boolean);
   return {
     id: String(q.id), text: text(q.question_text) || 'Question', marks: numberOrNull(q.marks),
@@ -275,6 +280,10 @@ export function toAssignments(feed: Row, now: number): Assignment[] {
       maxMarks: numberOrNull(result?.max_marks) ?? numberOrNull(a.max_marks),
       state: result ? 'released' : mine.length ? 'submitted' : due !== null && due < now ? 'overdue' : 'open',
       score: result ? numberOrNull(result.marks_obtained) : null, feedback: result ? text(result.feedback) : '',
+      createdAt: a.created_at ? String(a.created_at) : null, submittedAt: mine[0]?.submitted_at ? String(mine[0].submitted_at) : null,
+      markedAt: result?.released_at ? String(result.released_at) : null, fileName: text(mine[0]?.file_name), submissionId: mine[0]?.id ? String(mine[0].id) : null,
+      // Work already sent can be replaced until the deadline, as long as the lecturer has not marked it.
+      canReplace: !!mine.length && !result && !['graded', 'released'].includes(norm(mine[0]?.status)) && !(due !== null && due < now),
     };
   });
 }

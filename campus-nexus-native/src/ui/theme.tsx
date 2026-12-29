@@ -1,40 +1,42 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { baseColors, Colors, makeColors, PaletteChoice, PALETTES } from './palette';
 
-const light = {
-  dark: false, bg: '#FFF8F8', card: '#FFFFFF', sunken: '#F8E9EC', line: '#EAD4DA',
-  text: '#0B1F3A', soft: '#4A5D78', faint: '#66768E',
-  brand: '#7B1834', brandSoft: '#F5E4E9', onBrand: '#FFFFFF', gold: '#D9A441',
-  good: '#0B6E4F', goodSoft: '#DDF3EA', warn: '#8A5300', warnSoft: '#FDEFD2', bad: '#B3261E', badSoft: '#FBE4E2',
-  hero: ['#64142D', '#9A3150'] as const,
-};
-export type Colors = { [K in keyof typeof light]: (typeof light)[K] extends string ? string : (typeof light)[K] extends boolean ? boolean : readonly [string, string] };
-const dark: Colors = {
-  dark: true, bg: '#1A1015', card: '#281820', sunken: '#20141A', line: '#49303A',
-  text: '#F2F6FC', soft: '#B4C3D8', faint: '#90A3BD',
-  brand: '#E7A0B4', brandSoft: '#482432', onBrand: '#2A101A', gold: '#E4BD70',
-  good: '#6FDDB2', goodSoft: '#103A30', warn: '#FFCB73', warnSoft: '#3D2E10', bad: '#FF9E96', badSoft: '#43201F',
-  hero: ['#64142D', '#9A3150'],
-};
-
+export type { Colors, PaletteChoice };
+export { PALETTES };
 export type ThemeChoice = 'system' | 'light' | 'dark';
+type College = { primary?: string | null; accent?: string | null } | null;
 const KEY = 'cn.theme';
-const Context = createContext<{ c: Colors; choice: ThemeChoice; setChoice: (v: ThemeChoice) => void }>({
-  c: light, choice: 'system', setChoice: () => undefined,
+const PALETTE_KEY = 'cn.theme.palette';
+
+type Theme = {
+  c: Colors; choice: ThemeChoice; setChoice: (v: ThemeChoice) => void;
+  palette: PaletteChoice; setPalette: (v: PaletteChoice) => void; college: College; setCollege: (v: College) => void;
+};
+const Context = createContext<Theme>({
+  c: makeColors(PALETTES.campus.primary, PALETTES.campus.accent, false), choice: 'system', setChoice: () => undefined,
+  palette: 'auto', setPalette: () => undefined, college: null, setCollege: () => undefined,
 });
 export const useTheme = () => useContext(Context);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const system = useColorScheme();
-  const [choice, setStored] = useState<ThemeChoice>('light');
+  const [choice, setStored] = useState<ThemeChoice>('system');
+  const [palette, setStoredPalette] = useState<PaletteChoice>('auto');
+  const [college, setCollege] = useState<College>(null);
   useEffect(() => {
-    void AsyncStorage.getItem(KEY).then(v => { if (v === 'light' || v === 'dark') setStored(v); else if (v === 'system') setStored('light'); });
+    void AsyncStorage.multiGet([KEY, PALETTE_KEY]).then(([[, mode], [, colors]]) => {
+      if (mode === 'light' || mode === 'dark') setStored(mode);
+      if (colors && (colors === 'auto' || colors in PALETTES)) setStoredPalette(colors as PaletteChoice);
+    });
   }, []);
-  const value = useMemo(() => ({
-    c: choice === 'dark' ? dark : light,
-    choice,
-    setChoice: (v: ThemeChoice) => { setStored(v); void AsyncStorage.setItem(KEY, v); },
-  }), [choice, system]);
+  const setChoice = useCallback((v: ThemeChoice) => { setStored(v); void AsyncStorage.setItem(KEY, v); }, []);
+  const setPalette = useCallback((v: PaletteChoice) => { setStoredPalette(v); void AsyncStorage.setItem(PALETTE_KEY, v); }, []);
+  const dark = choice === 'system' ? system === 'dark' : choice === 'dark';
+  const value = useMemo(() => {
+    const base = baseColors(palette, college);
+    return { c: makeColors(base.primary, base.accent, dark), choice, setChoice, palette, setPalette, college, setCollege };
+  }, [dark, choice, setChoice, palette, setPalette, college]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

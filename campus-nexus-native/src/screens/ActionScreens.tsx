@@ -7,7 +7,7 @@ import { mpesaPhone, OpenUnit, paymentProblem } from '../data/actions';
 import { transferProblem } from '../data/fees';
 import { useFees } from './FeeScreens';
 import {
-  fetchAssignments, fetchMessages, fetchRegistration, fetchStudent, paymentStatus, PickedFile, registerUnits, reportTransfer, startPayment, submitAssignment,
+  fetchAssignmentQuestions, fetchAssignments, fetchMessages, fetchRegistration, fetchStudent, paymentStatus, PickedFile, registerUnits, reportTransfer, startPayment, submitAssignment,
 } from '../data/api';
 import { Assignment, clock, dateKey, money, relativeDay } from '../data/rules';
 import { describeError, UserError } from '../lib/errors';
@@ -57,13 +57,16 @@ function AssignmentForm({ item, onSent }: { item: Assignment; onSent: () => Prom
   const { profile } = useAccount();
   const { c } = useTheme();
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const questions = useResource(`${profile.user_id}.assignment.${item.id}`, () => fetchAssignmentQuestions(item.id), 'The questions could not be loaded.');
+  const asked = questions.data ?? [];
   const [file, setFile] = useState<PickedFile | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const answer = (id: string, value: string) => setAnswers(old => ({ ...old, [id]: value }));
-  const missing = item.questions.filter(q => !answers[q.id]?.trim()).length;
-  const ready = item.questions.length ? missing < item.questions.length || !!file : !!file;
+  const replacing = item.canReplace ? item.submissionId ?? null : null;
+  const missing = asked.filter(q => !answers[q.id]?.trim()).length;
+  const ready = !questions.loading && (asked.length ? missing < asked.length || !!file : !!file);
 
   async function pick() {
     setMessage(null);
@@ -81,7 +84,7 @@ function AssignmentForm({ item, onSent }: { item: Assignment; onSent: () => Prom
     setBusy(true);
     setMessage(null);
     try {
-      await submitAssignment(profile, item.id, answers, item.questions.map(q => q.id), file);
+      await submitAssignment(profile, item.id, answers, asked.map(q => q.id), file, replacing);
       setSent(true);
       setMessage({ tone: 'good', text: 'Your work was sent to your lecturer.' });
       void onSent();
@@ -90,10 +93,13 @@ function AssignmentForm({ item, onSent }: { item: Assignment; onSent: () => Prom
     } finally { setBusy(false); }
   }
   const confirm = () => Alert.alert('Send your work?', missing
-    ? `${missing} of ${item.questions.length} questions have no answer.` : 'You may not be able to change it afterwards.', [
+    ? `${missing} of ${asked.length} questions have no answer.` : 'You may not be able to change it afterwards.', [
     { text: 'Keep working', style: 'cancel' }, { text: 'Send', onPress: () => void send() },
   ]);
-  const open = item.canSubmit && !sent;
+  const open = (item.canSubmit || !!replacing) && !sent;
+  const closed = item.state === 'released' ? 'Your lecturer has marked this work.'
+    : item.due !== null && item.due < Date.now() ? `The deadline passed ${relativeDay(dateKey(item.due), Date.now())} at ${clock(item.due)}. Work can no longer be sent; ask your lecturer to move the date.`
+      : item.state === 'submitted' ? 'Your work has been sent and is waiting to be marked.' : 'This assignment is not accepting work.';
   return (
     <>
       <Card style={{ gap: 8 }}>
@@ -102,7 +108,19 @@ function AssignmentForm({ item, onSent }: { item: Assignment; onSent: () => Prom
           item.due !== null && `Due ${relativeDay(dateKey(item.due), Date.now())} at ${clock(item.due)}`].filter(Boolean).join(' · ')}</Text>
         <Text>{item.instructions || 'No instructions were added.'}</Text>
       </Card>
-      {open && item.questions.map((q, i) => (
+      {!!item.submittedAt && (
+        <Notice tone="good" icon="checkmark-circle">{`Sent ${relativeDay(dateKey(Date.parse(item.submittedAt)), Date.now())}${item.fileName ? `: ${item.fileName}` : ''}`}</Notice>
+      )}
+      {item.state === 'released' && item.score !== null && (
+        <Card style={{ gap: 6 }}>
+          <Text variant="small" color={c.soft}>Your mark</Text>
+          <Text variant="display" color={c.good}>{`${item.score}${item.maxMarks ? ` / ${item.maxMarks}` : ''}`}</Text>
+          {!!item.feedback && <Text>{item.feedback}</Text>}
+        </Card>
+      )}
+      {!open && !sent && <Notice tone="warn" icon="lock-closed">{closed}</Notice>}
+      {open && !!questions.error && <Notice tone="bad" icon="alert-circle">{questions.error}</Notice>}
+      {open && asked.map((q, i) => (
         <Card key={q.id} style={{ gap: 10 }}>
           <Text variant="strong">{`${i + 1}. ${q.text}`}</Text>
           {q.marks !== null && <Text variant="small" color={c.soft}>{`${q.marks} marks`}</Text>}
@@ -119,8 +137,7 @@ function AssignmentForm({ item, onSent }: { item: Assignment; onSent: () => Prom
         </Card>
       )}
       <Result message={message} />
-      {open ? <Button icon="send" label="Send to lecturer" busy={busy} disabled={!ready} onPress={confirm} />
-        : !sent && <Notice tone="neutral" icon="information-circle">{item.state === 'overdue' ? 'The deadline has passed, so this can no longer be sent.' : item.state === 'released' ? 'This work has been marked.' : 'You have already sent this work.'}</Notice>}
+      {open && <Button icon="send" label={replacing ? 'Replace what I sent' : 'Send to lecturer'} busy={busy} disabled={!ready} onPress={confirm} />}
     </>
   );
 }

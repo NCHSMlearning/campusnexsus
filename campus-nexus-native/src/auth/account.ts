@@ -4,6 +4,7 @@ import { isSuperadmin, normalizeRole } from '../data/rules';
 
 export type Institution = {
   institution_id: string; institution_name: string; school_code: string; logo_url: string | null;
+  primary?: string | null; accent?: string | null;
 };
 export type Profile = {
   user_id: string; email: string; full_name: string; role: string; program: string; department: string;
@@ -21,6 +22,8 @@ export async function findInstitution(code: string): Promise<Institution> {
   return {
     institution_id: row.institution_id, institution_name: row.institution_name || 'Your institution',
     school_code: String(row.school_code), logo_url: row.logo_url ?? null,
+    primary: row.primary_color ?? row.brand_colors?.[0] ?? null,
+    accent: (Array.isArray(row.brand_colors) && row.brand_colors[1]) || row.secondary_color || null,
   };
 }
 

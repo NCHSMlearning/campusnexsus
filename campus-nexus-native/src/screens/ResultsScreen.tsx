@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useAccount } from '../auth/AuthContext';
 import { fetchDashboard, fetchExams, fetchMarks } from '../data/api';
-import { clock, Exam, Mark, shortDate } from '../data/rules';
+import { clock, duration, Exam, Mark, shortDate } from '../data/rules';
 import { useResource } from '../lib/useResource';
-import { Bar, Button, Card, Empty, Loaded, Page, Pill, s, Section, Segments, Text, Tone } from '../ui/kit';
+import { Bar, Button, Card, Empty, Icon, Loaded, Page, Pill, s, Section, Segments, Text, Tone } from '../ui/kit';
 import { openLink } from '../ui/links';
 import { useTheme } from '../ui/theme';
 
@@ -89,14 +90,17 @@ function Exams({ switcher }: { switcher: React.ReactNode }) {
 }
 function ExamCard({ exam: e }: { exam: Exam }) {
   const { c } = useTheme();
+  const nav = useNavigation<any>();
+  const wait = e.state === 'upcoming' && e.start !== null ? e.start - Date.now() : null;
   const badge = e.state === 'live' ? { label: 'Open now', tone: 'bad' as Tone } : outcome[e.result];
   return (
-    <Card style={{ gap: 8 }}>
-      <View style={s.between}><Text variant="strong" style={s.grow}>{e.title}</Text>{badge && <Pill {...badge} />}</View>
+    <Card style={{ gap: 8 }} label={`${e.title}, details`} onPress={() => nav.navigate('Exam', { id: e.id })}>
+      <View style={s.between}><Text variant="strong" style={s.grow}>{e.title}</Text>{badge && <Pill {...badge} />}<Icon name="chevron-forward" size={18} color={c.faint} /></View>
       <Text variant="small" color={c.soft}>
         {[e.type.replace(/_/g, ' '), shortDate(e.date), e.start && clock(e.start), e.minutes && `${e.minutes} min`].filter(Boolean).join(' · ')}
       </Text>
       {e.percentage !== null && <View style={s.inline}><View style={s.grow}><Bar value={e.percentage / 100} /></View><Text variant="strong" style={s.bold}>{e.percentage}%</Text></View>}
+      {wait !== null && wait > 0 && <Text variant="strong" color={c.brand}>{`Starts in ${duration(wait)}`}</Text>}
       {e.state === 'live' && <Button icon="open-outline" label="Go to exam sign-in" onPress={() => void openLink('https://campusnexus.co.ke/examlogin.html')} />}
     </Card>
   );

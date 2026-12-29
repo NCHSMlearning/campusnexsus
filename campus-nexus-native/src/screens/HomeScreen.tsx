@@ -1,15 +1,19 @@
 import React from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
+import { StatusBar } from 'expo-status-bar';
 import { useAccount } from '../auth/AuthContext';
-import { fetchAnnouncements, fetchDashboard, fetchFinance, fetchStudent, fetchTimetable } from '../data/api';
+import { fetchAnnouncements, fetchDashboard, fetchExams, fetchFinance, fetchStudent, fetchTimetable } from '../data/api';
 import { ClassSession, clock, dateKey, duration, hourOf, money, nextSession, relativeDay, shortDate } from '../data/rules';
 import { useResource } from '../lib/useResource';
 import { useNow } from '../lib/useNow';
-import { Card, Icon, IconBadge, IconName, Loaded, Page, Pill, Ring, Row, s, Section, Text, Tone } from '../ui/kit';
+import { Card, Icon, IconBadge, IconName, Loaded, Pill, Ring, s, Section, Text, Tone } from '../ui/kit';
 import { UpdateCard } from '../ui/UpdateCard';
 import { useTheme } from '../ui/theme';
+import { Enter } from '../ui/motion';
+import { useInbox } from '../notify/InboxContext';
 
 export function Greeting() {
   const { profile, institution } = useAccount();
@@ -29,8 +33,8 @@ export function NextClass({ sessions, onPress }: { sessions: ClassSession[]; onP
   const { c } = useTheme();
   const now = useNow();
   const { session, live } = nextSession(sessions, now);
-  const white = '#FFFFFF';
-  const pale = '#C9DBF5';
+  const white = c.onHero;
+  const pale = c.onHeroSoft;
   return (
     <Card onPress={onPress} label="Open timetable" style={h.heroCard}>
       <LinearGradient colors={c.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={h.hero}>
@@ -42,7 +46,7 @@ export function NextClass({ sessions, onPress }: { sessions: ClassSession[]; onP
         ) : (
           <>
             <View style={s.between}>
-              <Text variant="strong" color="#FFC94D">{live ? 'Happening now' : 'Next class'}</Text>
+              <Text variant="strong" color={c.heroAccent}>{live ? 'Happening now' : 'Next class'}</Text>
               <Text variant="small" color={pale}>{live ? `${duration(session.end - now)} left` : `in ${duration(session.start - now)}`}</Text>
             </View>
             <Text variant="title" color={white}>{session.title}</Text>
@@ -50,16 +54,17 @@ export function NextClass({ sessions, onPress }: { sessions: ClassSession[]; onP
               <HeroLine icon="time-outline" text={`${relativeDay(session.date, now)}, ${clock(session.start)} to ${clock(session.end)}`} />
               <HeroLine icon="location-outline" text={session.venue} />
             </View>
-            {live && <View style={h.track}><View style={[h.fill, { width: `${((now - session.start) / (session.end - session.start)) * 100}%` }]} /></View>}
+            {live && <View style={h.track}><View style={[h.fill, { backgroundColor: c.heroAccent, width: `${((now - session.start) / (session.end - session.start)) * 100}%` }]} /></View>}
           </>
         )}
       </LinearGradient>
     </Card>
   );
 }
-const HeroLine = ({ icon, text }: { icon: IconName; text: string }) => (
-  <View style={s.inline}><Icon name={icon} size={16} color="#C9DBF5" /><Text variant="small" color="#E6EFFC" style={s.grow}>{text}</Text></View>
-);
+const HeroLine = ({ icon, text }: { icon: IconName; text: string }) => {
+  const { c } = useTheme();
+  return <View style={s.inline}><Icon name={icon} size={16} color={c.onHeroSoft} /><Text variant="small" color={c.onHero} style={s.grow}>{text}</Text></View>;
+};
 
 export const Metrics = ({ children }: { children: React.ReactNode }) => <View style={h.metrics}>{children}</View>;
 export function Metric({ icon, tone, value, label, onPress }: { icon: IconName; tone: Tone; value: string; label: string; onPress: () => void }) {
@@ -73,10 +78,28 @@ export function Metric({ icon, tone, value, label, onPress }: { icon: IconName; 
   );
 }
 
+const QUICK: { icon: IconName; label: string; route: string; params?: object; tone: Tone }[] = [
+  { icon: 'book', label: 'Units', route: 'Learn', params: { tab: 'units' }, tone: 'brand' },
+  { icon: 'document-text', label: 'Assignments', route: 'Learn', params: { tab: 'assignments' }, tone: 'bad' },
+  { icon: 'folder-open', label: 'Resources', route: 'Learn', params: { tab: 'resources' }, tone: 'good' },
+  { icon: 'bulb', label: 'NurseIQ', route: 'Practice', tone: 'warn' },
+  { icon: 'wallet', label: 'Fees', route: 'Fees', tone: 'good' },
+  { icon: 'card', label: 'Exam card', route: 'Cards', tone: 'brand' },
+  { icon: 'checkmark-circle', label: 'Attendance', route: 'Attendance', tone: 'warn' },
+  { icon: 'apps', label: 'All services', route: 'Services', tone: 'neutral' },
+];
+
 export default function HomeScreen() {
-  const { profile } = useAccount();
+  const { profile, institution } = useAccount();
   const { c } = useTheme();
   const nav = useNavigation<any>();
+  const insets = useSafeAreaInsets();
+  const inbox = useInbox();
+  const now = useNow();
+  const focused = useIsFocused();
+  const { check } = inbox;
+  // Coming back to the dashboard (after paying, registering or sending work) looks for news at once.
+  React.useEffect(() => { if (focused) check(); }, [focused, check]);
   const [photoFailed, setPhotoFailed] = React.useState(false);
   const id = profile.user_id;
   const student = useResource(`${id}.profile-photo`, () => fetchStudent(profile), '');
@@ -84,153 +107,151 @@ export default function HomeScreen() {
   const classes = useResource(`${id}.timetable`, () => fetchTimetable(profile), 'Your timetable could not be loaded.');
   const news = useResource(`${id}.announcements`, () => fetchAnnouncements(profile), 'Announcements could not be loaded.');
   const fees = useResource(`${id}.finance`, () => fetchFinance(profile), 'Your fees could not be loaded.');
-  const all = [dash, classes, news, fees];
-  const refresh = {
-    refreshing: all.some(r => r.refreshing),
-    refresh: async () => { await Promise.all(all.map(r => r.refresh())); },
+  const exams = useResource(`${id}.exams`, () => fetchExams(profile), 'Your exams could not be loaded.');
+  const all = [dash, classes, news, fees, exams];
+  const [refreshing, setRefreshing] = React.useState(false);
+  const refresh = async () => {
+    setRefreshing(true);
+    inbox.check();
+    await Promise.all(all.map(r => r.refresh()));
+    setRefreshing(false);
   };
   const unread = news.data?.filter(n => !n.read).length ?? 0;
   const latest = news.data?.[0];
   const finance = fees.data;
   const studentName = student.data?.full_name || profile.full_name;
+  const first = studentName.trim().split(/\s+/)[0];
+  const hour = hourOf(now);
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const programName = student.data?.program || student.data?.course || profile.program || '';
-  const nextExam = dash.data?.exam;
+  // The exam list carries the id needed to open one; the dashboard summary does not.
+  const nextExam = (exams.data ?? []).filter(e => (e.state === 'upcoming' || e.state === 'live') && e.end !== null && e.end > now)
+    .sort((a, b) => (a.end as number) - (b.end as number))[0];
+  const attendance = dash.data?.attendance;
+  const gpa = dash.data?.academic?.cumulative_gpa;
+  const figures = [
+    { label: 'Attendance', value: attendance?.total ? `${attendance.rate}%` : '—', go: () => nav.navigate('Attendance') },
+    { label: 'GPA', value: gpa == null ? '—' : Number(gpa).toFixed(2), go: () => nav.navigate('Results') },
+    { label: 'Units', value: dash.data ? String(dash.data.courses ?? 0) : '—', go: () => nav.navigate('Learn', { tab: 'units' }) },
+    { label: 'IQ points', value: dash.data ? String(dash.data.total_points ?? 0) : '—', go: () => nav.navigate('Practice') },
+  ];
   return (
-    <Page refresh={refresh}>
-      <View style={h.identity}>
-        <View style={[h.avatar, { backgroundColor: c.brandSoft, borderColor: c.line }]}>
-          {student.data?.profile_photo_display_url && !photoFailed ? (
-            <Image source={{ uri: student.data.profile_photo_display_url }} style={h.avatarImage}
-              resizeMode="cover" onError={() => setPhotoFailed(true)}
-              accessibilityLabel={studentName + ' profile photo'} />
-          ) : (
-            <Text variant="heading" color={c.brand}>{studentName.trim().split(' ').filter(Boolean).slice(0, 2).map((x: string) => x[0].toUpperCase()).join('') || 'CN'}</Text>
-          )}
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={h.scroll}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.brand} colors={[c.brand]} progressViewOffset={insets.top} />}>
+      {focused && <StatusBar style="light" />}
+      <LinearGradient colors={c.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[h.top, { paddingTop: insets.top + 14 }]}>
+        <View style={h.orb} />
+        <View style={h.identity}>
+          <Pressable accessibilityRole="button" accessibilityLabel="My profile" onPress={() => nav.navigate('Me')} style={h.avatar}>
+            {student.data?.profile_photo_display_url && !photoFailed ? (
+              <Image source={{ uri: student.data.profile_photo_display_url }} style={h.avatarImage} resizeMode="cover" onError={() => setPhotoFailed(true)} />
+            ) : (
+              <Text variant="heading" color={c.onHero}>{studentName.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((x: string) => x[0].toUpperCase()).join('') || 'CN'}</Text>
+            )}
+          </Pressable>
+          <View style={s.grow}>
+            <Text variant="small" color={c.onHeroSoft}>{greeting}</Text>
+            <Text variant="title" color={c.onHero} numberOfLines={1} accessibilityRole="header">{first || 'Student'}</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={inbox.unread ? `Notifications, ${inbox.unread} new` : 'Notifications'}
+            hitSlop={8} onPress={() => nav.navigate('Inbox')} style={h.bell}>
+            <Icon name="notifications" size={22} color={c.onHero} />
+            {inbox.unread > 0 && <View style={[h.badge, { backgroundColor: c.heroAccent }]}><Text variant="small" color="#111111" style={h.badgeText}>{inbox.unread > 9 ? '9+' : inbox.unread}</Text></View>}
+          </Pressable>
         </View>
-        <View style={s.grow}>
-          <Greeting />
-          <Text variant="small" color={c.soft} numberOfLines={1}>
-            {[programName, student.data?.intake_year ? 'Intake ' + student.data.intake_year : ''].filter(Boolean).join(' · ')}
-          </Text>
+        <Text variant="small" color={c.onHeroSoft} numberOfLines={2}>
+          {[institution.institution_name, programName, student.data?.intake_year ? `Intake ${student.data.intake_year}` : ''].filter(Boolean).join(' · ')}
+        </Text>
+        <View style={h.figures}>
+          {figures.map(f => (
+            <Pressable key={f.label} accessibilityRole="button" accessibilityLabel={`${f.label}: ${f.value}`} onPress={f.go} style={h.figure}>
+              <Text variant="heading" color={c.onHero} numberOfLines={1} adjustsFontSizeToFit>{f.value}</Text>
+              <Text variant="small" color={c.onHeroSoft} numberOfLines={1} adjustsFontSizeToFit>{f.label}</Text>
+            </Pressable>
+          ))}
         </View>
-        <Icon name="notifications-outline" size={22} color={c.brand} />
-      </View>
+      </LinearGradient>
 
-      <Section title="My finance" action="View details" onAction={() => nav.navigate('Fees')}>
-        <Card style={h.financeCard}>
-          <View style={s.between}>
+      <View style={h.body}>
+        <Enter order={1}>
+          <Card style={h.quickGrid}>
+            {QUICK.map(item => (
+              <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} onPress={() => nav.navigate(item.route, item.params)}
+                style={({ pressed }) => [h.quickItem, pressed && s.pressed]}>
+                <IconBadge name={item.icon} tone={item.tone} size={50} />
+                <Text variant="small" style={h.quickLabel} numberOfLines={1} adjustsFontSizeToFit>{item.label}</Text>
+              </Pressable>
+            ))}
+          </Card>
+        </Enter>
+        <UpdateCard />
+
+        <Section title="Your day">
+          <Loaded from={classes} rows={2}>{sessions => <NextClass sessions={sessions} onPress={() => nav.navigate('Timetable')} />}</Loaded>
+          <Card onPress={() => nextExam ? nav.navigate('Exam', { id: nextExam.id }) : nav.navigate('Results', { tab: 'exams' })} label="Next exam" style={h.examCard}>
+            <IconBadge name="school" tone="warn" size={48} />
             <View style={s.grow}>
-              <Text variant="small" color={c.soft}>OUTSTANDING BALANCE</Text>
-              <Text variant="display" style={h.balance}>{finance?.hasAccount ? money(finance.outstanding) : 'Unavailable'}</Text>
+              <Text variant="small" color={c.soft}>Next exam</Text>
+              <Text variant="strong">{nextExam ? nextExam.title : 'None scheduled'}</Text>
+              {!!nextExam && <Text variant="small" color={c.soft}>{[shortDate(nextExam.date), nextExam.start && clock(nextExam.start), nextExam.minutes && `${nextExam.minutes} min`].filter(Boolean).join(' · ')}</Text>}
+              {!!nextExam?.start && nextExam.start > now && <Text variant="small" color={c.brand} style={s.bold}>{`In ${duration(nextExam.start - now)}`}</Text>}
             </View>
-            <IconBadge name="wallet" tone={finance?.outstanding ? 'warn' : 'good'} size={48} />
-          </View>
-          <View style={h.financeBreakdown}>
-            <View style={s.grow}><Text variant="small" color={c.soft}>TOTAL FEE</Text><Text variant="strong">{finance?.hasAccount ? money(finance.due) : '—'}</Text></View>
-            <View style={s.grow}><Text variant="small" color={c.soft}>TOTAL PAID</Text><Text variant="strong">{finance?.hasAccount ? money(finance.paid) : '—'}</Text></View>
-          </View>
-          <View style={h.progressTrack}><View style={[h.progressFill,{width: (finance?.hasAccount ? Math.round(finance.progress * 100) : 0) + '%' as `${number}%`,backgroundColor:c.brand}]} /></View>
-          <View style={s.between}><Text variant="small" color={c.soft}>Payment progress</Text><Text variant="small" color={c.brand}>{finance?.hasAccount ? Math.round(finance.progress*100)+'%' : 'No account linked'}</Text></View>
-        </Card>
-      </Section>
-
-      <Section title="Your day">
-        <Loaded from={classes} rows={2}>{sessions => <NextClass sessions={sessions} onPress={() => nav.navigate('Timetable')} />}</Loaded>
-        <Card onPress={() => nav.navigate('Results', { tab: 'exams' })} label="Open examinations" style={h.examCard}>
-          <View style={s.between}>
-            <View style={s.inline}><IconBadge name="school" tone="warn" /><View><Text variant="strong">Next exam</Text><Text variant="small" color={c.soft}>Your next scheduled assessment</Text></View></View>
             <Icon name="chevron-forward" color={c.faint} size={18} />
-          </View>
-          {nextExam ? <>
-            <Text variant="heading">{nextExam.title || 'Examination'}</Text>
-            <Text variant="small" color={c.soft}>{[shortDate(nextExam.exam_date),nextExam.exam_start_time?.slice(0,5),nextExam.duration_minutes ? nextExam.duration_minutes+' min' : ''].filter(Boolean).join(' · ')}</Text>
-          </> : <Text variant="small" color={c.soft}>No upcoming examination has been published.</Text>}
-        </Card>
-      </Section>
+          </Card>
+        </Section>
 
-      <Loaded from={dash} rows={3}>{d => {
-        const attendance = d.attendance ?? {};
-        const gpa = d.academic?.cumulative_gpa;
-        return <>
-          <Section title="Your progress">
-            <Card onPress={() => nav.navigate('Attendance')} label="Open attendance">
-              <View style={[s.between,{gap:16}]}>
-                <Ring value={Math.max(0,Math.min(100,attendance.rate ?? 0))/100} size={76} color={c.good} track={c.sunken}>
-                  <Text variant="strong" style={s.bold}>{attendance.total ? attendance.rate+'%' : '—'}</Text>
-                </Ring>
-                <View style={s.grow}><Text variant="heading">Attendance</Text><Text variant="small" color={c.soft}>{attendance.total ? attendance.verified+' of '+attendance.total+' check-ins verified' : 'No attendance records yet'}</Text></View>
-                <Icon name="chevron-forward" size={18} color={c.faint}/>
+        <Section title="My fees" action="View details" onAction={() => nav.navigate('Fees')}>
+          <Card onPress={() => nav.navigate('Fees')} label="Fees" style={h.financeCard}>
+            <View style={[s.between, h.gap]}>
+              <Ring value={finance?.hasAccount ? finance.progress : 0} size={84} color={c.good} track={c.sunken}>
+                <Text variant="strong" style={s.bold}>{finance?.hasAccount ? `${Math.round(finance.progress * 100)}%` : '—'}</Text>
+              </Ring>
+              <View style={s.grow}>
+                <Text variant="small" color={c.soft}>Balance</Text>
+                <Text variant="display" numberOfLines={1} adjustsFontSizeToFit>{finance?.hasAccount ? money(finance.outstanding) : 'No account'}</Text>
+                {finance?.hasAccount && <Text variant="small" color={c.soft}>{`Paid ${money(finance.paid)} of ${money(finance.due)}`}</Text>}
               </View>
-            </Card>
-            <View style={h.metrics}>
-              <Metric icon="ribbon" tone="brand" label="Cumulative GPA" value={gpa == null ? '—' : Number(gpa).toFixed(2)} onPress={() => nav.navigate('Results')}/>
-              <Metric icon="library" tone="warn" label="Registered units" value={String(d.courses ?? 0)} onPress={() => nav.navigate('Learn')}/>
-              <Metric icon="flame" tone="good" label="NurseIQ points" value={String(d.total_points ?? 0)} onPress={() => nav.navigate('Results')}/>
             </View>
-          </Section>
-        </>;
-      }}</Loaded>
+          </Card>
+        </Section>
 
-      <Section title="Quick actions">
-        <View style={h.quickGrid}>
-          {[
-            {icon:'apps-outline',label:'All services',route:'Services',tone:'brand'},
-            {icon:'bulb-outline',label:'NurseIQ',route:'Practice',tone:'warn'},
-            {icon:'card-outline',label:'Exam card',route:'Cards',tone:'good'},
-            {icon:'book-outline',label:'Learning hub',route:'Learn',tone:'brand'},
-            {icon:'cloud-download-outline',label:'Resources',route:'Learn',tone:'good'},
-            {icon:'calendar-outline',label:'Timetable',route:'Timetable',tone:'warn'},
-            {icon:'clipboard-outline',label:'Assignments',route:'Learn',tone:'bad'},
-            {icon:'wallet-outline',label:'Fees',route:'Fees',tone:'brand'},
-            {icon:'bar-chart-outline',label:'Results',route:'Results',tone:'good'},
-          ].map(item=><Card key={item.label} onPress={()=>nav.navigate(item.route)} label={item.label} style={h.quickItem}>
-            <IconBadge name={item.icon as IconName} tone={item.tone as Tone} size={40}/>
-            <Text variant="small" style={h.quickLabel}>{item.label}</Text>
-          </Card>)}
-        </View>
-      </Section>
-
-      <UpdateCard />
-      <Section title="Announcements" action="See all" onAction={() => nav.navigate('Announcements')}>
-        {latest ? <Card onPress={() => nav.navigate('Announcements')} label={latest.title} style={{gap:6}}>
-          <View style={s.between}><Text variant="strong" style={s.grow}>{latest.title}</Text>{unread>0&&<Pill tone="brand" label={unread+' new'}/>}</View>
-          <Text variant="small" color={c.soft} numberOfLines={3}>{latest.body}</Text>
-          <Text variant="small" color={c.faint}>{relativeDay(dateKey(Date.parse(latest.at)),Date.now())}</Text>
-        </Card> : <Card><Text variant="small" color={c.soft}>No announcements have been published.</Text></Card>}
-      </Section>
-      <Section title="Student services">
-        <Card style={s.list}>
-          <Row icon="wallet" title="Fees and payments" detail="Balances, receipts and payment history" onPress={() => nav.navigate('Fees')}/>
-          <Row icon="checkmark-circle" title="Attendance" detail="Attendance records and check-in" onPress={() => nav.navigate('Attendance')}/>
-          <Row icon="book" title="Learning centre" detail="Units, assignments and resources" onPress={() => nav.navigate('Learn')}/>
-          <Row icon="ribbon" title="Results and examinations" detail="Published marks and examination schedules" onPress={() => nav.navigate('Results')}/>
-          <Row icon="megaphone" title="Announcements" detail={unread ? unread+' unread updates' : 'Institution updates'} onPress={() => nav.navigate('Announcements')}/>
-          <Row last icon="chatbubbles" title="Messages and support" detail="Messages and student help desk" onPress={() => nav.navigate('Messages')}/>
-        </Card>
-      </Section>
-    </Page>
+        <Section title="Announcements" action="See all" onAction={() => nav.navigate('Announcements')}>
+          {latest ? <Card onPress={() => nav.navigate('Announcements')} label={latest.title} style={{ gap: 6 }}>
+            <View style={s.between}><Text variant="strong" style={s.grow}>{latest.title}</Text>{unread > 0 && <Pill tone="brand" label={`${unread} new`} />}</View>
+            <Text variant="small" color={c.soft} numberOfLines={3}>{latest.body}</Text>
+            <Text variant="small" color={c.faint}>{relativeDay(dateKey(Date.parse(latest.at)), Date.now())}</Text>
+          </Card> : <Card><Text variant="small" color={c.soft}>No announcements have been published.</Text></Card>}
+        </Section>
+      </View>
+    </ScrollView>
   );
 }
 
 const h = StyleSheet.create({
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 4 },
-  avatar: { width: 58, height: 58, borderRadius: 29, borderWidth: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  scroll: { paddingBottom: 28 },
+  top: { paddingHorizontal: 18, paddingBottom: 22, gap: 12, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' },
+  orb: { position: 'absolute', width: 240, height: 240, borderRadius: 120, right: -90, top: -70, backgroundColor: '#FFFFFF12' },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 54, height: 54, borderRadius: 27, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF26', borderWidth: 2, borderColor: '#FFFFFF66' },
   avatarImage: { width: '100%', height: '100%' },
+  bell: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF26' },
+  badge: { position: 'absolute', top: 4, right: 2, minWidth: 19, height: 19, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  badgeText: { fontSize: 11, lineHeight: 14, fontWeight: '800' },
+  figures: { flexDirection: 'row', gap: 8 },
+  figure: { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 4, borderRadius: 16, backgroundColor: '#FFFFFF1F' },
+  body: { padding: 18, gap: 18, width: '100%', maxWidth: 620, alignSelf: 'center' },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, paddingHorizontal: 6 },
+  quickItem: { width: '25%', alignItems: 'center', gap: 7 },
+  quickLabel: { textAlign: 'center', fontWeight: '600', fontSize: 11.5, letterSpacing: -0.2 },
   value: { lineHeight: 30 },
   heroCard: { padding: 0, borderWidth: 0, overflow: 'hidden', borderRadius: 24 },
   hero: { padding: 22, gap: 10, minHeight: 154, justifyContent: 'center' },
   meta: { gap: 5 },
   track: { height: 6, borderRadius: 3, backgroundColor: '#FFFFFF33', overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3, backgroundColor: '#FFC94D' },
+  fill: { height: 6, borderRadius: 3 },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  financeCard: { gap: 14 },
-  balance: { fontSize: 28, lineHeight: 34, fontWeight: '800' },
-  financeBreakdown: { flexDirection: 'row', gap: 16, paddingTop: 4 },
-  progressTrack: { height: 8, borderRadius: 8, overflow: 'hidden', backgroundColor: '#E9E7EE' },
-  progressFill: { height: 8, borderRadius: 8 },
-  examCard: { gap: 10 },
-  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  quickItem: { width: '31%', flexGrow: 1, alignItems: 'center', gap: 7, paddingVertical: 14 },
-  quickLabel: { textAlign: 'center', fontWeight: '600' },
   metric: { flexGrow: 1, flexBasis: '45%', gap: 6 },
+  examCard: { flexDirection: 'row', alignItems: 'center', gap: 13 },
+  financeCard: { gap: 14 },
+  gap: { gap: 16 },
 });

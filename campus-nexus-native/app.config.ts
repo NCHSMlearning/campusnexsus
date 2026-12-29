@@ -12,7 +12,7 @@ const config: ExpoConfig = {
   name: production ? 'Campus Nexus' : 'Campus Nexus Preview',
   slug: 'campus-nexus-native',
   scheme: 'campusnexus',
-  version: '3.4.0',
+  version: '3.5.0',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   newArchEnabled: true,
@@ -34,12 +34,14 @@ const config: ExpoConfig = {
     // The preview installs its own updates; the published app gets them from its own channel.
     permissions: production ? [] : ['android.permission.REQUEST_INSTALL_PACKAGES'],
     // Added by the project template; nothing in the app uses them.
-    blockedPermissions: ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'SYSTEM_ALERT_WINDOW'].map((p) => `android.permission.${p}`),
+    blockedPermissions: ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'SYSTEM_ALERT_WINDOW', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'].map((p) => `android.permission.${p}`),
   },
   plugins: [
     'expo-background-task',
     ['expo-notifications', { icon: './assets/notification.png', color: '#0A3F8F', defaultChannel: 'default' }],
     'expo-font',
+    // Plays lesson audio; the app never records.
+    ['expo-audio', { microphonePermission: false }],
     'expo-secure-store',
     ['expo-local-authentication', { faceIDPermission: 'Use Face ID to unlock Campus Nexus.' }],
     ['expo-splash-screen', {

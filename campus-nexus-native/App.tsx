@@ -22,6 +22,11 @@ import TimetableScreen from './src/screens/TimetableScreen';
 import { CalendarScreen, CardsScreen, HostelScreen, NckScreen, PracticeScreen, ReportScreen, ServicesScreen } from './src/screens/StudentScreens';
 import { LearnerHome, NurseIqManagerScreen } from './src/screens/NurseIqScreens';
 import { InstitutionsScreen, SuperHomeScreen, UsersScreen } from './src/screens/SuperadminScreens';
+import ExamScreen from './src/screens/ExamScreen';
+import InboxScreen from './src/screens/InboxScreen';
+import ResourceScreen from './src/screens/ResourceScreen';
+import { InboxProvider } from './src/notify/InboxContext';
+import { InboxItem } from './src/data/inboxRules';
 import ClinicalPortfolioScreen from './src/screens/ClinicalPortfolioScreen';
 import { Icon, IconName } from './src/ui/kit';
 import { ThemeProvider, useTheme } from './src/ui/theme';
@@ -68,7 +73,7 @@ function MainTabs() {
   if (profile.role === 'student') {
     return (
       <Tabs.Navigator screenOptions={options}>
-        <Tabs.Screen name="Home" component={HomeScreen} options={{ ...tab('home'), headerTitle: 'Campus Nexus' }} />
+        <Tabs.Screen name="Home" component={HomeScreen} options={{ ...tab('home'), headerShown: false }} />
         <Tabs.Screen name="Timetable" component={TimetableScreen} options={tab('calendar')} />
         <Tabs.Screen name="Learn" component={LearnScreen} options={tab('book')} />
         <Tabs.Screen name="Results" component={ResultsScreen as React.ComponentType<any>} options={tab('ribbon')} />
@@ -110,11 +115,14 @@ function Root() {
   return <SignedIn />;
 }
 
+const openItem = (item: InboxItem) => { if (navigation.isReady()) navigation.navigate(item.screen, item.params); };
+
 function SignedIn() {
   const { c } = useTheme();
   const [ready, setReady] = useState(false);
   const base = c.dark ? DarkTheme : DefaultTheme;
   return (
+    <InboxProvider open={openItem}>
     <NavigationContainer ref={navigation} onReady={() => setReady(true)} theme={{ ...base, colors: { ...base.colors, primary: c.brand, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: c.bg }, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal' }}>
         <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
@@ -135,10 +143,14 @@ function SignedIn() {
         <Stack.Screen name="Nck" component={NckScreen} options={{ title: 'NCK score journey' }} />
         <Stack.Screen name="Hostel" component={HostelScreen} options={{ title: 'My hostel' }} />
         <Stack.Screen name="Practice" component={PracticeScreen} options={{ title: 'NurseIQ practice' }} />
+        <Stack.Screen name="Inbox" component={InboxScreen} options={{ title: 'Notifications' }} />
+        <Stack.Screen name="Exam" component={ExamScreen} options={{ title: 'Exam details' }} />
+        <Stack.Screen name="Resource" component={ResourceScreen} options={{ title: 'Resource' }} />
         <Stack.Screen name="Pay" component={PayScreen} options={{ title: 'Pay fees' }} />
       </Stack.Navigator>
       {ready && Platform.OS !== 'web' && <NotificationLinks />}
     </NavigationContainer>
+    </InboxProvider>
   );
 }
 

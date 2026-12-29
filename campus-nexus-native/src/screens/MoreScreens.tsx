@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Image, StyleSheet, Switch, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useNavigation } from '@react-navigation/native';
 import { useAccount, useAuth } from '../auth/AuthContext';
@@ -9,11 +9,13 @@ import {
 import { clock, dateKey, relativeDay, roleLabel } from '../data/rules';
 import { describeError, UserError } from '../lib/errors';
 import { useResource } from '../lib/useResource';
-import { Button, Card, Empty, Field, Loaded, Notice, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
+import { Button, Card, Empty, Field, Hero, Loaded, Notice, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
 import { openLink, portalUrl } from '../ui/links';
 import { UpdateCard } from '../ui/UpdateCard';
 import { notificationsOn, startNotifications, stopNotifications } from '../notify/notify';
-import { ThemeChoice, useTheme } from '../ui/theme';
+import { useTheme } from '../ui/theme';
+import { AppearanceControls } from '../ui/Appearance';
+import { supabase } from '../lib/supabase';
 
 export function AttendanceScreen() {
   const { profile } = useAccount();
@@ -129,19 +131,22 @@ export function TeachingScreen() {
   );
 }
 
-/** Account, settings and the way to everything without its own tab. */
+/** Only about the person: who they are, their security and how the app looks. */
 export function ProfileScreen() {
   const { profile, institution, lock } = useAccount();
   const { setLock, signOut } = useAuth();
-  const { c, choice, setChoice } = useTheme();
+  const { c } = useTheme();
   const nav = useNavigation<any>();
   const student = profile.role === 'student';
   const details = useResource(`${profile.user_id}.profile`, () => fetchStudent(profile), 'Your details could not be loaded.');
   const d = details.data;
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const photo = d?.profile_photo_display_url;
   const facts = ([
     ['Admission number', student && (d?.admission_number || d?.student_id)], ['Staff number', !student && profile.staff_id],
     ['Programme', profile.program], ['Department', !student && profile.department],
-    ['Intake', student && d?.intake_year], ['Current period', student && (d?.current_block || d?.block)], ['Email', profile.email],
+    ['Intake', student && d?.intake_year], ['Current period', student && (d?.current_block || d?.block)],
+    ['Phone', d?.phone], ['Email', profile.email],
   ] as [string, unknown][]).filter(([, v]) => !!v);
   const initials = profile.full_name.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') || 'CN';
   async function toggleLock(value: boolean) {
@@ -156,68 +161,68 @@ export function ProfileScreen() {
     setNotify(on);
     if (!on) Alert.alert('Notifications', 'Allow notifications for Campus Nexus in your phone settings first.');
   }
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [changing, setChanging] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<{ tone: Tone; text: string } | null>(null);
+  async function changePassword() {
+    setSaving(true); setResult(null);
+    const { error } = await supabase.auth.updateUser({ password });
+    setSaving(false);
+    if (error) { setResult({ tone: 'bad', text: describeError(error, error.message) }); return; }
+    setPassword(''); setAgain(''); setChanging(false);
+    setResult({ tone: 'good', text: 'Your password was changed.' });
+  }
   const confirmSignOut = () => Alert.alert('Sign out?', 'Saved timetable and results will be removed from this phone.', [
     { text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
   ]);
   return (
     <Page refresh={details}>
-      <UpdateCard />
-      <Card style={m.who}>
-        <View style={[m.avatar, { backgroundColor: c.brand }]}><Text variant="title" color={c.onBrand}>{initials}</Text></View>
-        <View style={[s.grow, { gap: 4 }]}>
-          <Text variant="heading">{profile.full_name || 'Campus Nexus user'}</Text>
-          <Text variant="small" color={c.soft}>{institution.institution_name}</Text>
-          <Pill tone="brand" label={roleLabel(profile.role)} />
+      <Hero title={profile.full_name || 'Campus Nexus user'} detail={institution.institution_name} eyebrow={roleLabel(profile.role)}>
+        <View style={m.avatar}>
+          {photo && !photoFailed ? <Image source={{ uri: photo }} style={m.photo} onError={() => setPhotoFailed(true)} />
+            : <Text variant="title" color={c.onHero}>{initials}</Text>}
         </View>
-      </Card>
-      {student && (
-        <>
-          <Section title="Academic services">
-            <Card style={s.list}>
-              <Row icon="calendar" title="Class timetable" detail="Upcoming classes, venues and lecturers" onPress={() => nav.navigate('Main', { screen: 'Timetable' })} />
-              <Row icon="book" title="My registered units" onPress={() => nav.navigate('Main', { screen: 'Learn', params: { tab: 'units' } })} />
-              <Row icon="document-text" title="Assignments" onPress={() => nav.navigate('Main', { screen: 'Learn', params: { tab: 'assignments' } })} />
-              <Row icon="folder-open" title="Learning resources" onPress={() => nav.navigate('Main', { screen: 'Learn', params: { tab: 'resources' } })} />
-              <Row icon="add-circle" title="Register units" onPress={() => nav.navigate('Register')} />
-              <Row last icon="ribbon" title="Marks and examinations" onPress={() => nav.navigate('Main', { screen: 'Results' })} />
-            </Card>
-          </Section>
-          <Section title="Student services">
-            <Card style={s.list}>
-              <Row icon="wallet" title="Fees and payments" onPress={() => nav.navigate('Fees')} />
-              <Row icon="checkmark-circle" tone="good" title="Attendance and check-in" onPress={() => nav.navigate('Attendance')} />
-              <Row icon="medkit" title="Clinical portfolio" detail="Placements, objectives and clinical logbook" onPress={() => nav.navigate('ClinicalPortfolio')} />
-              <Row icon="megaphone" tone="warn" title="Announcements" onPress={() => nav.navigate('Announcements')} />
-              <Row icon="mail" title="Messages" onPress={() => nav.navigate('Messages')} />
-              <Row icon="chatbubbles" title="Help and support" onPress={() => nav.navigate('Support')} />
-              <Row last icon="globe" tone="neutral" title="Open full student web portal" detail="For services not yet available natively" onPress={() => void openLink(portalUrl(profile.role))} />
-            </Card>
-          </Section>
-        </>
-      )}
-      {!student && <Card style={s.list}><Row icon="mail" title="Messages" onPress={() => nav.navigate('Messages')} /><Row last icon="globe" title="Open your web workspace" detail="Marks entry, reports and administration" onPress={() => void openLink(portalUrl(profile.role))} /></Card>}
-      <Section title="Your details">
+      </Hero>
+      <UpdateCard />
+      <Section title="My details">
         <Card style={s.list}>{facts.map(([label, value], i) => (
           <View key={label} style={[m.fact, i < facts.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.line }]}>
             <Text variant="small" color={c.soft}>{label}</Text><Text variant="strong" selectable>{String(value)}</Text>
           </View>
         ))}</Card>
       </Section>
-      <Section title="Settings">
+      <Section title="Security">
         <Card style={{ gap: 14 }}>
           <View style={s.between}>
-            <View style={s.grow}><Text variant="strong">App lock</Text><Text variant="small" color={c.soft}>Ask for your fingerprint, face or screen lock</Text></View>
+            <View style={s.grow}><Text variant="strong">App lock</Text><Text variant="small" color={c.soft}>Ask for your fingerprint, face or screen lock. Stays on for your account.</Text></View>
             <Switch accessibilityLabel="App lock" value={lock} onValueChange={v => void toggleLock(v)} trackColor={{ true: c.brand, false: c.line }} />
           </View>
-          <View style={s.between}>
-            <View style={s.grow}><Text variant="strong">Notifications</Text><Text variant="small" color={c.soft}>{student ? 'Announcements, results, assignments, payments and class reminders' : 'Messages and class reminders'}</Text></View>
-            <Switch accessibilityLabel="Notifications" value={notify} onValueChange={v => void toggleNotify(v)} trackColor={{ true: c.brand, false: c.line }} />
-          </View>
-          <Text variant="strong">Appearance</Text>
-          <Segments<ThemeChoice> value={choice} onChange={setChoice} options={[
-            { value: 'system', label: 'Automatic' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+          {changing ? (
+            <>
+              <Field label="New password (8 or more characters)" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
+              <Field label="New password again" value={again} onChangeText={setAgain} secureTextEntry autoCapitalize="none" />
+              {!!again && again !== password && <Text variant="small" color={c.bad}>The two passwords are different.</Text>}
+              <Button label="Save new password" busy={saving} disabled={password.length < 8 || password !== again} onPress={() => void changePassword()} />
+              <Button kind="quiet" label="Cancel" onPress={() => setChanging(false)} />
+            </>
+          ) : <Button kind="quiet" icon="key" label="Change password" onPress={() => { setResult(null); setChanging(true); }} />}
+          {result && <Notice tone={result.tone} icon={result.tone === 'good' ? 'checkmark-circle' : 'alert-circle'}>{result.text}</Notice>}
         </Card>
       </Section>
+      <Section title="Notifications">
+        <Card style={s.between}>
+          <View style={s.grow}><Text variant="strong">Phone notifications</Text><Text variant="small" color={c.soft}>{student ? 'Announcements, results, assignments, payments and class reminders' : 'Messages and class reminders'}</Text></View>
+          <Switch accessibilityLabel="Notifications" value={notify} onValueChange={v => void toggleNotify(v)} trackColor={{ true: c.brand, false: c.line }} />
+        </Card>
+      </Section>
+      <Section title="Appearance"><Card><AppearanceControls /></Card></Section>
+      <Card style={s.list}>
+        {!student && <Row icon="mail" title="Messages" onPress={() => nav.navigate('Messages')} />}
+        {!student && <Row icon="globe" title="Open your web workspace" detail="Marks entry, reports and administration" onPress={() => void openLink(portalUrl(profile.role))} />}
+        <Row last icon="chatbubbles" title="Help and support" onPress={() => nav.navigate('Support')} />
+      </Card>
       <Button kind="danger" icon="log-out" label="Sign out" onPress={confirmSignOut} />
       <Text variant="small" color={c.faint} style={s.center}>Campus Nexus {Constants.expoConfig?.version}</Text>
     </Page>
@@ -225,8 +230,8 @@ export function ProfileScreen() {
 }
 
 const m = StyleSheet.create({
-  who: { flexDirection: 'row', alignItems: 'center', gap: 15 },
-  avatar: { width: 66, height: 66, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 76, height: 76, borderRadius: 38, marginTop: 6, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF26', borderWidth: 2, borderColor: '#FFFFFF66' },
+  photo: { width: '100%', height: '100%' },
   fact: { paddingVertical: 11, gap: 1 },
   area: { minHeight: 110, paddingTop: 14, textAlignVertical: 'top' },
 });
