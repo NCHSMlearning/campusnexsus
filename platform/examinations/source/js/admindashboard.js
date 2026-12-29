@@ -403,15 +403,15 @@ window.updateTotalMarksHint = function() {
     if (examType && examType.toUpperCase().includes('CAT')) {
         defaultMarks = 30;
         defaultPass = 18;
-        hintEl.innerHTML = '📊 CAT exams: <strong>30 marks</strong> (you can change this) | Pass mark: <strong>60%</strong>';
+        (hintEl || {}).innerHTML = '📊 CAT exams: <strong>30 marks</strong> (you can change this) | Pass mark: <strong>60%</strong>';
     } else if (examType === 'EXAM' || examType === 'FINAL' || examType === 'END_TERM') {
         defaultMarks = 70;
         defaultPass = 42;
-        hintEl.innerHTML = '📊 Final exams: <strong>70 marks</strong> (you can change this) | Pass mark: <strong>60%</strong>';
+        (hintEl || {}).innerHTML = '📊 Final exams: <strong>70 marks</strong> (you can change this) | Pass mark: <strong>60%</strong>';
     } else {
         defaultMarks = 100;
         defaultPass = 60;
-        hintEl.innerHTML = '📊 Standard exams: <strong>100 marks</strong> (you can change this) | Pass mark: <strong>60%</strong>';
+        (hintEl || {}).innerHTML = '📊 Standard exams: <strong>100 marks</strong> (you can change this) | Pass mark: <strong>60%</strong>';
     }
     
     // Only set if empty or zero
@@ -421,7 +421,7 @@ window.updateTotalMarksHint = function() {
     } else {
         // Auto-calculate pass mark based on current total
         passMarkInput.value = Math.round(currentTotal * 0.6);
-        hintEl.innerHTML = `📊 Total marks: <strong>${currentTotal}</strong> | Pass mark (60%): <strong>${Math.round(currentTotal * 0.6)}</strong>`;
+        (hintEl || {}).innerHTML = `📊 Total marks: <strong>${currentTotal}</strong> | Pass mark (60%): <strong>${Math.round(currentTotal * 0.6)}</strong>`;
     }
 };
 
@@ -478,7 +478,7 @@ function checkAdminAuth() {
         
         // ✅ Set admin info in UI
         const name = sessionData.name || sessionData.full_name || sessionData.user_name || 'Admin';
-        const email = sessionData.email || 'admin@nchsm.ac.ke';
+        const email = sessionData.email || '';
         const initial = name.charAt(0).toUpperCase();
         
         // Update all admin name elements
