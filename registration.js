@@ -148,11 +148,31 @@ async function loadPrograms() {
     hint.textContent = 'Select a programme to see its academic structure.';
 }
 
+// Offers only the years the chosen programme lasts (1 to 6 if its length is not recorded).
+async function loadStudyYears() {
+    const select = $('year_of_study');
+    if (select?.tagName !== 'SELECT') return;
+    const program = valueOf('program_type');
+    let months = 0;
+    if (program) {
+        const { data } = await sb.from('programs').select('duration_months')
+            .eq('institution_id', institution.institution_id).eq('program_code', program).limit(1);
+        if (program !== valueOf('program_type')) return;
+        months = Number(data?.[0]?.duration_months) || 0;
+    }
+    const chosen = select.value;
+    const years = months > 0 ? Math.ceil(months / 12) : 6;
+    select.replaceChildren(new Option('-- Select Year of Study --', ''));
+    for (let year = 1; year <= years; year++) select.add(new Option(`Year ${year}`, String(year)));
+    if (Number(chosen) <= years) select.value = chosen;
+}
+
 // ---------------------------------------------------------- Academic structure
 async function loadAcademicStructure() {
     const program = valueOf('program_type');
     const select = $('academic_period');
     const request = ++academicRequest;
+    loadStudyYears();
     academic = null;
     $('academic-period-field').hidden = true;
     select.replaceChildren();
@@ -265,6 +285,7 @@ function stepErrors(step) {
         if (!valueOf('intake_month')) fail('intake_month', 'Intake Month', 'Please select your intake month.');
         if (valueOf('program_type') && !academic) fail('program_type', 'Academic structure', 'It has not loaded yet. Reselect your programme.');
         if (academic?.periods.length && !valueOf('academic_period')) fail('academic_period', academic.period_label, `Please select your ${academic.period_label.toLowerCase()}.`);
+        if ($('year_of_study')?.tagName === 'SELECT' && !valueOf('year_of_study')) fail('year_of_study', 'Year of Study', 'Please select your year of study.');
         const guardian = valueOf('guardian_email');
         if (guardian && emailProblem(guardian)) fail('guardian_email', 'Guardian Email', 'Enter a valid email or leave it blank.');
         if (valueOf('guardian_phone') && !phoneValid(valueOf('guardian_phone'))) fail('guardian_phone', 'Guardian Phone', 'Enter a valid phone number or leave it blank.');
@@ -538,6 +559,8 @@ async function loadDraft(options = {}) {
     set('student_id_number');
     await loadAcademicStructure();
     set('academic_period');
+    await loadStudyYears();
+    set('year_of_study');
     updateIntakePreview();
     if (!options.silent) showFeedback('Your saved details have been restored.');
 }
