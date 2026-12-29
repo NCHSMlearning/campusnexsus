@@ -27,7 +27,7 @@
   const intakeLabelOf = u => {
     const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
     const raw=String(u.intake_month||'').trim();
-    const month=/^\\d{1,2}$/.test(raw)?months[Number(raw)-1]:(raw?raw.charAt(0).toUpperCase()+raw.slice(1).toLowerCase():'');
+    const month=/^\d{1,2}$/.test(raw)?months[Number(raw)-1]:(raw?raw.charAt(0).toUpperCase()+raw.slice(1).toLowerCase():'');
     return [month,u.intake_year].filter(Boolean).join(' ') || u.intake_year || '—';
   };
   const intakeKeyOf = u => {
