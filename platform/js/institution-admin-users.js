@@ -905,6 +905,9 @@
       else rows.data.forEach(row=>{const line=document.createElement('div');line.className='ia-users-history-row';line.textContent=renderRow(row);section.append(line);});
       host.append(section);
     };
+    const institution=(state.api||window.CampusInstitutionAdmin)?.institutionId;
+    const marks=user.admission_number?await client.from('student_marks').select('subject_name,block,final_score,final_grade,grade,published,approval_status').eq('institution_id',institution).eq('admission_number',user.admission_number).order('block').limit(200):{data:[]};
+    addGroup('Examination marks',marks,m=>[m.block,m.subject_name,m.final_score===null?'no score':m.final_score+'%',m.final_grade||m.grade,m.published&&m.approval_status==='approved'?'Released':'Not released'].filter(Boolean).join(' · '));
     addGroup('Registered units',regs,r=>[r.unit_code,r.unit_name,r.reg_type,r.status,r.submitted_date?new Date(r.submitted_date).toLocaleDateString():null].filter(Boolean).join(' · '));
     addGroup('Exam grades',gradesWithExams,r=>{const ex=r.exams||{};return [ex.course_code||ex.course_name,ex.exam_name,r.total_score==null?null:String(r.total_score)+'%',r.graded_at?new Date(r.graded_at).toLocaleDateString():null].filter(Boolean).join(' · ');});
     addGroup('Attendance',attendance,r=>[r.target_name,r.session_type,r.is_verified?'Verified':'Unverified',r.check_in_time?new Date(r.check_in_time).toLocaleString():null].filter(Boolean).join(' · '));
