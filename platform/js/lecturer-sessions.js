@@ -1089,6 +1089,36 @@ const LecturerSessions = {
         }, 15000);
     },
 
+    // Fill one round slot. Clicking the picture shows it larger.
+    fillPhotoSlot(slot, url) {
+        const img = new Image();
+        img.alt = '';
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;cursor:zoom-in;';
+        img.onload = () => slot.replaceChildren(img);
+        img.onclick = () => {
+            const large = document.createElement('div');
+            large.style.cssText = 'position:fixed;inset:0;z-index:1000001;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.8);cursor:zoom-out;';
+            const copy = new Image();
+            copy.alt = slot.title;
+            copy.src = url;
+            copy.style.cssText = 'max-width:90vw;max-height:80vh;width:340px;object-fit:contain;border-radius:16px;';
+            large.append(copy);
+            large.onclick = () => large.remove();
+            document.body.appendChild(large);
+        };
+        img.src = url;
+    },
+
+    async showCheckInPictures(container) {
+        const storage = window.lecturerDB?.supabase?.storage;
+        if (!storage) return;
+        const slots = [...container.querySelectorAll('[data-checkin-photo]')].filter(slot => slot.dataset.checkinPhoto);
+        await Promise.all(slots.map(async slot => {
+            const { data } = await storage.from('attendance-faces').createSignedUrl(slot.dataset.checkinPhoto, 600);
+            if (data?.signedUrl) this.fillPhotoSlot(slot, data.signedUrl);
+        }));
+    },
+
     // Profile photos for the attendee list. A photo the viewer may not read is
     // skipped, and the initials stay in its place.
     async showAttendeePhotos(container) {
@@ -1104,11 +1134,7 @@ const LecturerSessions = {
             await Promise.all(slots.map(async slot => {
                 const url = await this.resolvePhotoUrl(profiles.get(slot.dataset.photoUser));
                 if (!url) return;
-                const img = new Image();
-                img.alt = '';
-                img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
-                img.onload = () => slot.replaceChildren(img);
-                img.src = url;
+                this.fillPhotoSlot(slot, url);
             }));
         } catch (e) {
             console.warn('⚠️ Could not load attendee photos:', e);
@@ -1195,13 +1221,14 @@ const LecturerSessions = {
                         <div style="padding:14px;border:1px solid #fde68a;border-radius:13px;background:#fffbeb;"><div style="font-size:13.5px;color:#92400e;">Pending review</div><strong style="font-size:25px;color:#92400e;">${Number(summary.pending||0)}</strong></div>
                       </div>
                       <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:16px;">Student register <span style="font-size:14.5px;font-weight:500;color:#64748b;">(${rows.length} students)</span></strong><input id="sessionAttendeesSearch" type="search" placeholder="Search name or admission number…" style="width:min(320px,100%);padding:10px 13px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;"></div>
-                      <div style="overflow:auto;border:1px solid #e2e8f0;border-radius:12px;"><table style="width:100%;border-collapse:collapse;min-width:620px;font-size:15px;"><thead style="background:#f8fafc;"><tr><th style="padding:12px;text-align:left;width:64px;">Photo</th><th style="padding:12px;text-align:left;"># / Student</th><th style="padding:12px;text-align:left;">Admission No.</th><th style="padding:12px;text-align:left;">Check-in</th><th style="padding:12px;text-align:left;">Distance</th><th style="padding:12px;text-align:left;">Status</th></tr></thead><tbody>${rows.map((row,index)=>{const student=row.student||{},log=row.log||{},name=student.name||log.student_name||'Unknown student',reg=student.registration_number||student.student_id||log.registration_number||log.student_id||'—',time=log.check_in_time?new Date(log.check_in_time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}):'—',distance=log.distance_meters!==null&&log.distance_meters!==undefined?Math.round(Number(log.distance_meters))+' m':'—',status=row.status||'Not Checked In';return `<tr data-attendee-row data-search="${esc(name+' '+reg).toLowerCase()}" style="border-top:1px solid #eef2f7;"><td style="padding:8px 12px;"><span data-photo-user="${esc(student.user_id||log.user_id||'')}" title="Profile photo" style="display:flex;width:42px;height:42px;border-radius:50%;overflow:hidden;background:#e2e8f0;color:#475569;align-items:center;justify-content:center;font-weight:700;font-size:13.5px;">${esc(name.split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase())}</span></td><td style="padding:12px;"><strong>${index+1}. ${esc(name)}</strong></td><td style="padding:12px;color:#64748b;">${esc(reg)}</td><td style="padding:12px;">${time}</td><td style="padding:12px;">${esc(distance)}</td><td style="padding:12px;"><span style="display:inline-flex;padding:5px 9px;border-radius:999px;font-size:13.5px;font-weight:700;${statusStyle(status)};">${esc(status)}</span>${log.is_verified===false&&String(status).toLowerCase()==='present'?'<div style="font-size:13px;color:#a16207;margin-top:4px;">GPS verification pending</div>':''}</td></tr>`;}).join('')}</tbody></table></div>
+                      <div style="overflow:auto;border:1px solid #e2e8f0;border-radius:12px;"><table style="width:100%;border-collapse:collapse;min-width:620px;font-size:15px;"><thead style="background:#f8fafc;"><tr><th style="padding:12px;text-align:left;width:64px;">Check-in</th><th style="padding:12px;text-align:left;width:64px;">Profile</th><th style="padding:12px;text-align:left;"># / Student</th><th style="padding:12px;text-align:left;">Admission No.</th><th style="padding:12px;text-align:left;">Time</th><th style="padding:12px;text-align:left;">Distance</th><th style="padding:12px;text-align:left;">Status</th></tr></thead><tbody>${rows.map((row,index)=>{const student=row.student||{},log=row.log||{},name=student.name||log.student_name||'Unknown student',reg=student.registration_number||student.student_id||log.registration_number||log.student_id||'—',time=log.check_in_time?new Date(log.check_in_time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}):'—',distance=log.distance_meters!==null&&log.distance_meters!==undefined?Math.round(Number(log.distance_meters))+' m':'—',status=row.status||'Not Checked In';return `<tr data-attendee-row data-search="${esc(name+' '+reg).toLowerCase()}" style="border-top:1px solid #eef2f7;"><td style="padding:8px 12px;"><span data-checkin-photo="${esc(log.face_photo_path||'')}" title="${log.face_photo_path?'Picture taken at check-in':'No check-in picture'}" style="display:flex;width:42px;height:42px;border-radius:50%;overflow:hidden;background:#e2e8f0;color:#94a3b8;align-items:center;justify-content:center;">—</span></td><td style="padding:8px 12px;"><span data-photo-user="${esc(student.user_id||log.user_id||'')}" title="Profile photo" style="display:flex;width:42px;height:42px;border-radius:50%;overflow:hidden;background:#e2e8f0;color:#475569;align-items:center;justify-content:center;font-weight:700;font-size:13.5px;">${esc(name.split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase())}</span></td><td style="padding:12px;"><strong>${index+1}. ${esc(name)}</strong></td><td style="padding:12px;color:#64748b;">${esc(reg)}</td><td style="padding:12px;">${time}</td><td style="padding:12px;">${esc(distance)}</td><td style="padding:12px;"><span style="display:inline-flex;padding:5px 9px;border-radius:999px;font-size:13.5px;font-weight:700;${statusStyle(status)};">${esc(status)}</span>${log.is_verified===false&&String(status).toLowerCase()==='present'?'<div style="font-size:13px;color:#a16207;margin-top:4px;">GPS verification pending</div>':''}</td></tr>`;}).join('')}</tbody></table></div>
                     </div>
                     <footer style="padding:14px 24px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#f8fafc;"><span style="font-size:13.5px;color:#64748b;">Read-only attendance overview.</span><button type="button" data-close-attendees style="padding:10px 18px;background:#123b50;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer;">Close</button></footer>
                   </section>
                 </div>`;
             document.body.appendChild(modal);
             this.showAttendeePhotos(modal);
+            this.showCheckInPictures(modal);
             const close=()=>{modal.remove();document.removeEventListener('keydown',onKey);};
             const onKey=event=>{if(event.key==='Escape')close();};
             modal.querySelectorAll('[data-close-attendees]').forEach(button=>button.addEventListener('click',close));

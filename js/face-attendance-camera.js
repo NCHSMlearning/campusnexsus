@@ -1,12 +1,14 @@
 /* Campus Nexus class attendance face camera.
    Uses the lightweight TinyFaceDetector path for fast face-presence framing.
    This is face-presence framing only, NOT identity matching or liveness verification.
-   Frames/descriptors are not uploaded or stored by this module. */
+   Nothing is uploaded here. When asked to, one small picture of the confirmed
+   check is kept in memory for the attendance module to save. */
 (function () {
   'use strict';
   const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
   const FACE_API_URL = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
   let stream = null, modal = null, detectorTimer = null, frameTimer = null, detectorBusy = false;
+  let lastPicture = null;
   let faceApiReady = null, ssdModelReady = false, ssdRequested = false, rafId = null, stableFaceFrames = 0, missedFrames = 0, detectionCanvas = null;
 
   function stopCamera() {
@@ -212,7 +214,27 @@
     return filter;
   }
 
-  function openForCheckIn() {
+  // One 320px-wide JPEG of the frame that passed the check.
+  function takePicture(video) {
+    return new Promise(resolve => {
+      if (!video?.videoWidth) return resolve(null);
+      const canvas = document.createElement('canvas');
+      canvas.width = 320;
+      canvas.height = Math.round(320 * video.videoHeight / video.videoWidth);
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(resolve, 'image/jpeg', 0.8);
+    });
+  }
+
+  // Hands the picture over once, so it is never reused for a later check-in.
+  function takeLastPicture() {
+    const picture = lastPicture;
+    lastPicture = null;
+    return picture;
+  }
+
+  function openForCheckIn({ savePicture = false } = {}) {
+    lastPicture = null;
     if (!navigator.mediaDevices?.getUserMedia) {
       alert('Camera access is unavailable. Use the secure HTTPS Campus Nexus site and allow camera permission.');
       return Promise.resolve(false);
@@ -254,7 +276,7 @@
             </div>
             <div id="cnFaceStatus" role="status" aria-live="polite" style="display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;min-height:66px;margin:14px 0;padding:10px 14px;border-radius:14px;background:#f3f4f6;color:#374151;font-size:16px;line-height:1.4;font-weight:600">Starting camera…</div>
             <button type="button" id="cnFaceCancel" style="font-family:inherit;width:100%;min-height:48px;border:1px solid #d1d5db;background:#fff;color:#374151;border-radius:14px;font-size:16px;font-weight:600;cursor:pointer">Cancel</button>
-            <p style="font-size:13px;line-height:1.45;text-align:center;color:#6b7280;margin:12px 0 0">Your picture is not saved or uploaded. This only checks that a face is present, not who you are.</p>
+            <p style="font-size:13px;line-height:1.45;text-align:center;color:#6b7280;margin:12px 0 0">${savePicture ? 'A picture from this check is saved with your attendance. Your lecturer and school administrators can see it.' : 'Your picture is not saved or uploaded.'} This only checks that a face is present, not who you are.</p>
           </div>
         </section>`;
       document.body.appendChild(modal);
@@ -437,7 +459,11 @@
                 successPrompt.style.display = 'block';
                 if (!autoAdvanceScheduled) {
                   autoAdvanceScheduled = true;
-                  setTimeout(() => { if (!settled) finish(true); }, 600);
+                  setTimeout(async () => {
+                    if (settled) return;
+                    if (savePicture) lastPicture = await takePicture(video);
+                    finish(true);
+                  }, 600);
                 }
               } else {
                 showStatus('Hold still…', '#e9f9ef', '#166534');
@@ -480,6 +506,7 @@
 
   window.CampusFaceAttendance = window.CampusFaceAttendance || {};
   window.CampusFaceAttendance.openForCheckIn = openForCheckIn;
+  window.CampusFaceAttendance.takeLastPicture = takeLastPicture;
   window.CampusFaceAttendance.stopCamera = stopCamera;
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preloadWhenAttendanceOpens, { once: true });
