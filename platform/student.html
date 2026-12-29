@@ -2000,7 +2000,9 @@ body.dark-mode > #ol-research-modal > #ol-research-dialog .ol-rs-tool{background
     overflow-x:auto!important;
     overflow-y:auto!important;
     -webkit-overflow-scrolling:touch!important;
-    overscroll-behavior:contain!important;
+    /* Only sideways scrolling stays in the table; up and down must reach the page. */
+    overscroll-behavior-x:contain!important;
+    overscroll-behavior-y:auto!important;
     touch-action:pan-x pan-y!important;
   }
   #main-content.main :where(input,textarea,select,button,a,[role="button"]) {
@@ -5424,7 +5426,7 @@ html body #hub-timetable .tt-type.exam{background:color-mix(in srgb,#dc3545 11%,
                             color:#94a3b8;
                             font-size:13.5px;
                         ">
-                            Your completed academic units and grades
+                            Your completed academic units
                         </p>
                     </div>
 
@@ -5499,18 +5501,6 @@ html body #hub-timetable .tt-type.exam{background:color-mix(in srgb,#dc3545 11%,
                                 letter-spacing:.4px;
                             ">
                                 Credits
-                            </th>
-
-                            <th style="
-                                padding:13px 16px;
-                                text-align:center;
-                                color:#475569;
-                                font-size:13.5px;
-                                font-weight:800;
-                                text-transform:uppercase;
-                                letter-spacing:.4px;
-                            ">
-                                Grade
                             </th>
 
                             <th style="
@@ -13355,10 +13345,10 @@ body.dark-mode #attendance .att-session-meta,body.dark-mode #attendance .att-not
 <script src="/js/finance-clearance.js?v=20261221-finance-clearance-v4"></script>
 <script src="/js/attendance.js?v=20261229-checkin-picture"></script>
 <script src="/js/face-attendance-camera.js?v=20261229-camera-adaptive-v2"></script>
-<script src="/js/courses.js?v=20261230-counts-v1"></script>
+<script src="/js/courses.js?v=20261230-completed-list-v1"></script>
 <script src="/js/grading-structure.js?v=20261229-grading-v3"></script>
 <script src="/js/exams.js?v=20261230-counts-v1"></script>
-<script src="/js/unit-registration.js?v=20261230-retake-status-v1"></script>
+<script src="/js/unit-registration.js?v=20261230-completed-list-v1"></script>
 <script src="/js/resources.js?v=20261223-student-resources-syntax-fix-v2"></script>
 <script src="/js/calendar.js?v=20261229-portal-faults-v1"></script>
 <script src="/js/messages.js?v=20261127-student-context-gate-v2"></script>
@@ -15752,7 +15742,7 @@ body.dark-mode #dashboard .nchsm-events{color:#e8eef7!important}
 </style>
 <!-- Module access guard is loaded once above; duplicate stale include removed. -->
 <script src="/platform/js/student-header-profile-menu.js?v=20261127-profile-dropdown-v1" defer></script>
-<script src="/platform/js/campus-nexus-student-mobile-nav.js?v=20261229-ready-v47" defer></script>
+<script src="/platform/js/campus-nexus-student-mobile-nav.js?v=20261230-close-button-v50" defer></script>
          <script src="/platform/js/student-mobile-icons.js?v=20261229-scoped-observer-v3" defer></script>
 
 <style id="cn-student-dashboard-unit-card-overflow-fix">

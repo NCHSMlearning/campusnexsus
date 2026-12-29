@@ -4674,3 +4674,4 @@ html:not(#_#_#_#_) body #view-students #smSessionReportsTab button.sr-btn.danger
 html:not(#_#_#_#_) body #view-students #smSessionReportsTab .sr-note{font-size:12px;opacity:.65}
 html:not(#_#_#_#_) body #view-students #smSessionReportsTab .sr-empty{padding:42px!important;text-align:center;opacity:.7}
 html:not(#_#_#_#_) body #view-students #smSessionReportsTab button.btn-action,html:not(#_#_#_#_) body #view-students #smSessionReportsTab button[onclick^=loadSessionReports]{background:var(--institution-primary,#7a113e)!important;border-color:var(--institution-primary,#7a113e)!important;color:#fff!important;-webkit-text-fill-color:#fff;box-shadow:none!important}
+html:not(#_#_#_#_) body #view-students div:has(>.card>#smTotalRequests){grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}

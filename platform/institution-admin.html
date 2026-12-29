@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#082f49"><title>Institution Admin | Campus Nexus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261230-reports-v1">
+<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261230-stats-v1">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261229-nohas-v1">
 
 <script src="/js/inline-documents.js?v=20261229-inline-v1"></script>
@@ -15,7 +15,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" async></script>
 <script src="/platform/js/institution-admin-live-support.js?v=20261225-live-inbox-v4" defer></script><script src="/platform/js/institution-clinical-placement-fix.js?v=20261228-intake-assignment-v3" defer></script>
 <script src="/js/grading-structure.js?v=20261229-grading-v3" defer></script>
-<script src="/platform/js/institution-admin.js?v=20261230-sm-order-v1" defer onerror="window.__cnInstitutionAdminBootScriptFailed=true;var m=document.getElementById('iaBootMessage');if(m)m.textContent='Dashboard startup script failed to load. Check your connection and reload.';var s=document.querySelector('#iaBoot .ia-spinner');if(s)s.hidden=true;"></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261227-institution-config-fix-v4" defer></script>
+<script src="/platform/js/institution-admin.js?v=20261230-stats-v1" defer onerror="window.__cnInstitutionAdminBootScriptFailed=true;var m=document.getElementById('iaBootMessage');if(m)m.textContent='Dashboard startup script failed to load. Check your connection and reload.';var s=document.querySelector('#iaBoot .ia-spinner');if(s)s.hidden=true;"></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261227-institution-config-fix-v4" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261220-clinical-dropdown-load-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261229-pct-v1" defer></script>
@@ -80,7 +80,7 @@
 <link rel="stylesheet" href="/platform/css/institution-admin-admissions.css?v=20261229-v5"><script src="/platform/js/institution-admin-admissions.js?v=20261230-students-v1" defer></script>
 <script src="/platform/js/institution-admin-parity-bridge.js?v=20261128-filter-wiring-v4" defer></script>
 <script src="/js/session-reports-view.js?v=20261230-reports-v1" defer></script>
-<script src="/platform/js/institution-admin-student-management.js?v=20261230-reports-v1" defer></script>
+<script src="/platform/js/institution-admin-student-management.js?v=20261230-stats-v1" defer></script>
 <script src="/platform/js/institution-admin-marks-entry.js?v=20261229-grading-v1" defer></script>
 <script src="/platform/js/institution-admin-exams.js?v=20261230-exam-audit-v1" defer></script>
 <script src="/code-protection.js?v=20261121-global-v4" defer></script>
@@ -696,27 +696,11 @@
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 25px;">
         <div class="card" style="border-top: 4px solid #4C1D95; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 13.5px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Total Requests</span>
+                <span style="font-size: 13.5px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Total Records</span>
                 <i class="fas fa-clipboard-list" style="color: #4C1D95; opacity: 0.5;"></i>
             </div>
             <div style="font-size: 28px; font-weight: 800; color: #4C1D95; margin-top: 4px;" id="smTotalRequests">0</div>
-            <div style="font-size: 13.5px; color: #94a3b8;">All requests</div>
-        </div>
-        <div class="card" style="border-top: 4px solid #f59e0b; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 13.5px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Change of Program</span>
-                <i class="fas fa-exchange-alt" style="color: #f59e0b; opacity: 0.5;"></i>
-            </div>
-            <div style="font-size: 28px; font-weight: 800; color: #f59e0b; margin-top: 4px;" id="smChangeProgramCount">0</div>
-            <div style="font-size: 13.5px; color: #94a3b8;">Pending reviews</div>
-        </div>
-        <div class="card" style="border-top: 4px solid #10b981; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 13.5px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Readmissions</span>
-                <i class="fas fa-undo-alt" style="color: #10b981; opacity: 0.5;"></i>
-            </div>
-            <div style="font-size: 28px; font-weight: 800; color: #10b981; margin-top: 4px;" id="smReadmissionCount">0</div>
-            <div style="font-size: 13.5px; color: #94a3b8;">Pending reviews</div>
+            <div id="smTotalSub" style="font-size: 13.5px; color: #94a3b8;">All student management records</div>
         </div>
         <div class="card" style="border-top: 4px solid #3b82f6; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
             <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -724,7 +708,31 @@
                 <i class="fas fa-calendar-check" style="color: #3b82f6; opacity: 0.5;"></i>
             </div>
             <div style="font-size: 28px; font-weight: 800; color: #3b82f6; margin-top: 4px;" id="smSessionReportsCount">0</div>
-            <div style="font-size: 13.5px; color: #94a3b8;">Pending approval</div>
+            <div id="smSessionReportsSub" style="font-size: 13.5px; color: #94a3b8;">0 waiting for you</div>
+        </div>
+        <div class="card" style="border-top: 4px solid #3b82f6; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 13.5px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Admissions</span>
+                <i class="fas fa-file-alt" style="color: #3b82f6; opacity: 0.5;"></i>
+            </div>
+            <div style="font-size: 28px; font-weight: 800; color: #3b82f6; margin-top: 4px;" id="smAdmissionsCount">0</div>
+            <div id="smAdmissionsSub" style="font-size: 13.5px; color: #94a3b8;">0 waiting for you</div>
+        </div>
+        <div class="card" style="border-top: 4px solid #10b981; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 13.5px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Readmissions</span>
+                <i class="fas fa-undo-alt" style="color: #10b981; opacity: 0.5;"></i>
+            </div>
+            <div style="font-size: 28px; font-weight: 800; color: #10b981; margin-top: 4px;" id="smReadmissionCount">0</div>
+            <div id="smReadmissionSub" style="font-size: 13.5px; color: #94a3b8;">0 waiting for you</div>
+        </div>
+        <div class="card" style="border-top: 4px solid #f59e0b; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 13.5px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Change of Program</span>
+                <i class="fas fa-exchange-alt" style="color: #f59e0b; opacity: 0.5;"></i>
+            </div>
+            <div style="font-size: 28px; font-weight: 800; color: #f59e0b; margin-top: 4px;" id="smChangeProgramCount">0</div>
+            <div id="smChangeProgramSub" style="font-size: 13.5px; color: #94a3b8;">0 waiting for you</div>
         </div>
         <div class="card" style="border-top: 4px solid #ef4444; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
             <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -732,7 +740,7 @@
                 <i class="fas fa-times-circle" style="color: #ef4444; opacity: 0.5;"></i>
             </div>
             <div style="font-size: 28px; font-weight: 800; color: #ef4444; margin-top: 4px;" id="smRejectedCount">0</div>
-            <div style="font-size: 13.5px; color: #94a3b8;">This month</div>
+            <div id="smRejectedSub" style="font-size: 13.5px; color: #94a3b8;">All time</div>
         </div>
     </div>
 
@@ -744,7 +752,7 @@
             <span id="smSessionReportsBadge" style="background: #fef3c7; padding: 0 10px; border-radius: 20px; font-size: 13.5px; color: #92400e;">0</span>
         </button>
         <button onclick="showSMSubTab('admissions')" id="smTabAdmissions" class="sm-tab-btn" 
-                style="padding: 10px 28px; background: linear-gradient(135deg, #0A3D62, #1a6f9f); color: white; border: none; border-radius: 40px; cursor: pointer; font-weight: 600; font-size: 16px; transition: all 0.3s; box-shadow: 0 4px 16px rgba(10,61,98,0.25); display: flex; align-items: center; gap: 8px;" data-module="admissions">
+                style="padding: 10px 28px; background: transparent; color: #334155; border: none; border-radius: 40px; cursor: pointer; font-weight: 500; font-size: 16px; transition: all 0.3s; display: flex; align-items: center; gap: 8px;" data-module="admissions">
             <i class="fas fa-file-alt"></i> Admissions
             <span id="smAdmissionsBadge" style="background: rgba(255,255,255,0.2); padding: 0 10px; border-radius: 20px; font-size: 13.5px;">0</span>
         </button>

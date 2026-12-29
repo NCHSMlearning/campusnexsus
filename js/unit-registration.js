@@ -1374,8 +1374,8 @@ attachCheckboxEvents() {
                 judged.add(this.unitKey(mark.subject_name));
                 if (item.passed) return;
                 Object.assign(item, { grade: mark.grade || mark.final_grade || '', score, block: mark.block || '' });
-                if (original === true) item.passed = true;
-                else if (retake === true) Object.assign(item, { passed: true, viaRetake: true, grade: mark.retake_grade || '', score: number(mark.retake_score) });
+                if (original === true) Object.assign(item, { passed: true, date: mark.published_at || null });
+                else if (retake === true) Object.assign(item, { passed: true, viaRetake: true, date: mark.retake_date || mark.published_at || null, grade: mark.retake_grade || '', score: number(mark.retake_score) });
             });
             (retakesResult.data || []).forEach(record => {
                 const score = number(record.total_score ?? record.exam_score);
@@ -1385,7 +1385,7 @@ attachCheckboxEvents() {
                 const hadResult = judged.has(this.unitKey(record.subject_name));
                 judged.add(this.unitKey(record.subject_name));
                 if (item.passed) return;
-                if (result) Object.assign(item, { passed: true, viaRetake: true, grade: record.grade || '', score, block: record.block || item.block });
+                if (result) Object.assign(item, { passed: true, viaRetake: true, date: record.created_at || null, grade: record.grade || '', score, block: record.block || item.block });
                 else if (!hadResult) Object.assign(item, { grade: record.grade || '', score, block: record.block || '' });
             });
             return outcomes;

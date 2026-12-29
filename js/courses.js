@@ -401,6 +401,7 @@
                     reg.passed = outcome.passed;
                     if (outcome.passed && outcome.grade) reg.grade = outcome.grade;
                     if (outcome.passed && outcome.score !== null) reg.total_score = outcome.score;
+                    if (outcome.passed) reg.passed_on = outcome.date;
                 });
             } catch (error) {
                 console.warn('Could not read published results for My Units:', error.message);
@@ -711,10 +712,10 @@
 
             if (!this.completedUnits.length) {
                 this.completedTable.innerHTML = `
-                    <tr><td colspan="5" style="text-align:center;padding:42px 16px;color:#64748b;">
+                    <tr><td colspan="4" style="text-align:center;padding:42px 16px;color:#64748b;">
                         <i class="fas fa-inbox" style="display:block;font-size:28px;color:#cbd5e1;margin-bottom:9px;"></i>
                         <strong>No completed units yet</strong>
-                        <div style="font-size:11px;color:#94a3b8;margin-top:4px;">Completed units and grades will appear here.</div>
+                        <div style="font-size:11px;color:#94a3b8;margin-top:4px;">Completed units will appear here.</div>
                     </td></tr>`;
                 return;
             }
@@ -723,17 +724,12 @@
                 const code = this.escapeHtml(unit.unit_code || unit.course_code || '—');
                 const name = this.escapeHtml(unit.unit_name || unit.course_name || unit.title || '—');
                 const credits = this.escapeHtml(String(unit.credits || 3));
-                const grade = this.escapeHtml(unit.grade || '—');
-                const gradeColor = this.getGradeColor(unit.grade);
-                const dateValue = unit.completed_at || unit.completion_date || unit.updated_at;
+                const dateValue = unit.completed_at || unit.completion_date || unit.passed_on;
                 const date = dateValue ? new Date(dateValue).toLocaleDateString('en-KE') : '—';
                 return `<tr style="border-bottom:1px solid #e5e7eb;">
                     <td style="padding:12px 16px;font-weight:700;color:#0A3D62;">${code}</td>
                     <td style="padding:12px 16px;">${name}</td>
                     <td style="padding:12px 16px;text-align:center;">${credits}</td>
-                    <td style="padding:12px 16px;text-align:center;">
-                        <span style="display:inline-block;background:${gradeColor};color:#fff;padding:3px 10px;border-radius:12px;font-weight:700;">${grade}</span>
-                    </td>
                     <td style="padding:12px 16px;text-align:center;color:#64748b;">${this.escapeHtml(date)}</td>
                 </tr>`;
             }).join('');

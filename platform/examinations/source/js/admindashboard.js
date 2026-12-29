@@ -403,15 +403,15 @@ window.updateTotalMarksHint = function() {
     if (examType && examType.toUpperCase().includes('CAT')) {
         defaultMarks = 30;
         defaultPass = 18;
-        hintEl.innerHTML = '📊 CAT exams: <strong>30 marks</strong> (you can change this) | Pass mark: <strong>60%</strong>';
+        (hintEl || {}).innerHTML = '📊 CAT exams: <strong>30 marks</strong> (you can change this) | Pass mark: <strong>60%</strong>';
     } else if (examType === 'EXAM' || examType === 'FINAL' || examType === 'END_TERM') {
         defaultMarks = 70;
         defaultPass = 42;
-        hintEl.innerHTML = '📊 Final exams: <strong>70 marks</strong> (you can change this) | Pass mark: <strong>60%</strong>';
+        (hintEl || {}).innerHTML = '📊 Final exams: <strong>70 marks</strong> (you can change this) | Pass mark: <strong>60%</strong>';
     } else {
         defaultMarks = 100;
         defaultPass = 60;
-        hintEl.innerHTML = '📊 Standard exams: <strong>100 marks</strong> (you can change this) | Pass mark: <strong>60%</strong>';
+        (hintEl || {}).innerHTML = '📊 Standard exams: <strong>100 marks</strong> (you can change this) | Pass mark: <strong>60%</strong>';
     }
     
     // Only set if empty or zero
@@ -421,7 +421,7 @@ window.updateTotalMarksHint = function() {
     } else {
         // Auto-calculate pass mark based on current total
         passMarkInput.value = Math.round(currentTotal * 0.6);
-        hintEl.innerHTML = `📊 Total marks: <strong>${currentTotal}</strong> | Pass mark (60%): <strong>${Math.round(currentTotal * 0.6)}</strong>`;
+        (hintEl || {}).innerHTML = `📊 Total marks: <strong>${currentTotal}</strong> | Pass mark (60%): <strong>${Math.round(currentTotal * 0.6)}</strong>`;
     }
 };
 
@@ -478,7 +478,7 @@ function checkAdminAuth() {
         
         // ✅ Set admin info in UI
         const name = sessionData.name || sessionData.full_name || sessionData.user_name || 'Admin';
-        const email = sessionData.email || 'admin@nchsm.ac.ke';
+        const email = sessionData.email || '';
         const initial = name.charAt(0).toUpperCase();
         
         // Update all admin name elements
@@ -2149,12 +2149,17 @@ document.addEventListener('DOMContentLoaded', function() {
     // 🧹 CLEAR ALL ALERTS
     // ============================================
     window.clearAllAlerts = async function() {
-        if (confirm('Clear all alerts?')) { 
-            await sb.from('exam_proctoring_logs').delete().neq('id', 0);
-            loadProctoringLogs();
-            loadNotifications();
-            alert('Cleared'); 
-        }
+        // These rows are also the camera snapshots and each sitting's timeline, so ask for more than one click.
+        const { count, error: countError } = await sb.from('exam_proctoring_logs').select('id', { count: 'exact', head: true });
+        if (countError) return alert('Nothing was deleted. The logs could not be counted: ' + countError.message);
+        if (!count) return alert('There are no alert logs to delete.');
+        const typed = prompt('This permanently deletes ' + count + ' alert log entries, including camera snapshots and exam timelines. It cannot be undone. Export Logs first if you need a copy.\n\nType DELETE to continue.');
+        if (typed !== 'DELETE') return;
+        const { error } = await sb.from('exam_proctoring_logs').delete().not('id', 'is', null);
+        if (error) return alert('The logs were not deleted: ' + error.message);
+        loadProctoringLogs();
+        loadNotifications();
+        alert('Alert logs deleted.');
     };
 
     // ============================================
@@ -2340,6 +2345,8 @@ async function updateStats() {
 
     // ✅ Calculate stats from actual data
     const totalStudents = allStudents.length || 0;
+    const studentsBadge = document.getElementById('allStudentsBadge');
+    if (studentsBadge) studentsBadge.textContent = totalStudents;
     const inProgress = studentsResults.filter(r => String(r.attempt_info?.status || r.result_status || '').toUpperCase() === 'IN_PROGRESS').length;
     const retakeAuthorized = studentsResults.filter(r => r.result_status === 'RESET_FOR_RETAKE' && r.allow_retake === true && r.retake_unlocked === true).length;
     
@@ -9471,6 +9478,11 @@ document.addEventListener('DOMContentLoaded', async function() {
     document.querySelectorAll('#adminInitial, #adminAvatar, .admin-avatar').forEach(el => {
         if (el) el.textContent = initial;
     });
+    // Sidebar account card
+    const roleName = String(sessionData.role || 'administrator').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    document.querySelectorAll('.user-card .name').forEach(el => { el.textContent = name; });
+    document.querySelectorAll('.user-card .avatar').forEach(el => { el.textContent = initial; });
+    document.querySelectorAll('.user-card .role').forEach(el => { el.textContent = roleName; });
     const welcomeHeading = document.querySelector('.command-welcome .welcome-copy h2');
     if (welcomeHeading) welcomeHeading.innerHTML = 'Welcome, ' + escapeAdminHtml(name) + ' <span>👋</span>';
     const welcomeCopy = document.querySelector('.command-welcome .welcome-copy p');

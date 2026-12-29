@@ -319,6 +319,11 @@
       '#sidebar .nchsm-mobile-close{display:grid!important;place-items:center!important;position:absolute!important;right:18px!important;top:calc(env(safe-area-inset-top) + 18px)!important;width:42px!important;height:42px!important;border-radius:50%!important;background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.25)!important;z-index:8!important}',
       '#sidebar .sidebar-header-premium{flex:0 0 auto!important;padding:calc(env(safe-area-inset-top) + 22px) 18px 18px!important;background:linear-gradient(125deg,var(--cn-institution-primary,var(--institution-primary,#183e9b)) 0%,var(--cn-institution-secondary,var(--institution-secondary,#2454d8)) 100%)!important;color:#fff!important;border:0!important}',
       '#sidebar .user-profile-mini{align-items:center!important;gap:14px!important}',
+      // Solid school colour so the close button shows on light and dark headers alike.
+      'html body #sidebar.sidebar-premium #nchsmMobileClose{background:var(--cn-institution-primary,var(--institution-primary,#183e9b))!important;color:#fff!important;border:2px solid #fff!important;box-shadow:0 2px 8px rgba(15,23,42,.25)!important;font-size:18px!important}',
+      'html body #sidebar.sidebar-premium #nchsmMobileClose i{color:#fff!important;font-size:18px!important}',
+      'html body #sidebar.sidebar-premium .user-profile-mini{padding-right:44px!important}',
+      'html body #sidebar.sidebar-premium #sidebarUserName{font-size:18px!important;line-height:1.3!important}',
       '#sidebar .user-avatar-wrapper{width:68px!important;height:68px!important;flex:0 0 68px!important;border:3px solid rgba(255,255,255,.9)!important;border-radius:50%!important;padding:3px!important}',
       '#sidebar .user-avatar{width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important}',
       '#sidebar .user-name{color:#fff!important;font-size:21px!important;font-weight:800!important}',
@@ -583,24 +588,7 @@
         });
         submenu.setAttribute('aria-hidden', String(!willOpen));
       }
-      if (willOpen && submenu) {
-        // Keep disclosure scrolling inside the fixed drawer. scrollIntoView()
-        // can scroll the document behind the drawer on mobile Safari, making
-        // the dashboard appear to jump to the content underneath the menu.
-        window.setTimeout(function () {
-          var navScroller = sidebar.querySelector('.sidebar-nav-premium');
-          if (!navScroller) return;
-          var itemTop = parent.offsetTop;
-          var itemBottom = itemTop + parent.offsetHeight;
-          var viewTop = navScroller.scrollTop;
-          var viewBottom = viewTop + navScroller.clientHeight;
-          if (itemBottom > viewBottom) {
-            navScroller.scrollTo({top: itemBottom - navScroller.clientHeight + 12, behavior:'smooth'});
-          } else if (itemTop < viewTop) {
-            navScroller.scrollTo({top: Math.max(0, itemTop - 12), behavior:'smooth'});
-          }
-        }, 80);
-      }
+      // The drawer stays where it is, so the tapped heading does not jump away.
     }, true);
 
     var scrim = document.createElement('div');
