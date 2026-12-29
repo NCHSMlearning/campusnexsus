@@ -339,9 +339,9 @@
     uploadedSection.append(uploadedHeading,uploadedHost);profileMain.append(uploadedSection);
     renderUserDocuments(uploadedHost,u).catch(error=>{uploadedHost.textContent=error.message||'Unable to load uploaded files.';});
     const historySection=document.createElement('section');historySection.className='ia-users-detail-section ia-users-view-history';
-    const historyHeading=document.createElement('h3');historyHeading.textContent='Academic history';historySection.append(historyHeading);
-    const historyHost=document.createElement('div');historyHost.id='iaUsersAcademicHistory';historyHost.className='ia-users-history';historyHost.textContent='Loading academic history…';historySection.append(historyHost);profileMain.append(historySection);
-    const historyNav=document.createElement('button');historyNav.type='button';historyNav.className='ia-users-view-nav-item';historyNav.innerHTML='<i class="fa-solid fa-clock-rotate-left"></i><span>Academic history</span>';
+    const historyHeading=document.createElement('h3');historyHeading.textContent=isStaffProfile(u)?'Teaching and staff documents':'Academic history';historySection.append(historyHeading);
+    const historyHost=document.createElement('div');historyHost.id='iaUsersAcademicHistory';historyHost.className='ia-users-history';historyHost.textContent='Loading…';historySection.append(historyHost);profileMain.append(historySection);
+    const historyNav=document.createElement('button');historyNav.type='button';historyNav.className='ia-users-view-nav-item';historyNav.innerHTML='<i class="fa-solid fa-clock-rotate-left"></i><span>'+(isStaffProfile(u)?'Teaching':'Academic history')+'</span>';
     historyNav.addEventListener('click',()=>{profileNav.querySelectorAll('button').forEach(x=>x.classList.toggle('is-active',x===historyNav));historySection.scrollIntoView({behavior:'smooth',block:'start'});});
     profileNav.append(historyNav);
     const filesNav=document.createElement('button');filesNav.type='button';filesNav.className='ia-users-view-nav-item';
@@ -350,7 +350,7 @@
     profileNav.append(filesNav);
     loadAcademicHistory(u).catch(error=>{historyHost.textContent=error.message||'Unable to load academic history.';});
     const editButton=document.createElement('button');editButton.type='button';editButton.className='ia-users-review-btn ia-users-edit-btn';editButton.innerHTML='<i class="fa-solid fa-user-pen"></i> Edit user details';editButton.addEventListener('click',()=>openEditForm(u));
-    profileMain.append(editButton);profileShell.append(profileSide,profileMain);body.replaceChildren(profileShell);
+    if(u.user_id&&u.id)profileMain.append(editButton);profileShell.append(profileSide,profileMain);body.replaceChildren(profileShell);
     if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
   }
   async function openEditForm(u){
@@ -817,11 +817,69 @@
       else message('Account approved successfully. Approval email accepted for delivery.');
     }catch(error){console.error('[Institution user approval]',error);message(error.message||'Unable to approve this account.',true);button.disabled=false;button.textContent=oldLabel;await load();}
   }
+  const isStaffProfile=u=>String(u.role||u.role_id||'').toLowerCase()!=='student'&&!u.admission_number;
+  function historyGroup(host,title,count){
+    const section=document.createElement('div');section.className='ia-users-history-group';
+    const heading=document.createElement('strong');heading.textContent=title+' ('+count+')';section.append(heading);host.append(section);return section;
+  }
+  function historyLine(section,text){const line=document.createElement('div');line.className='ia-users-history-row';line.textContent=text;section.append(line);return line;}
+  async function loadStaffRecord(host,client,user){
+    const institutionId=(state.api||window.CampusInstitutionAdmin)?.institutionId;
+    const ids=new Set([user.staff_record_id,user.staff_id,user.user_id].filter(Boolean).map(String));
+    const name=String(user.full_name||'').trim().toLowerCase();
+    const [assignments,documents]=await Promise.all([
+      client.from('lecturer_subject_assignments').select('lecturer_id,lecturer_name,program,block,subject_name,subject_code,academic_year').eq('institution_id',institutionId),
+      user.user_id?client.rpc('institution_admin_list_staff_documents',{p_user_id:user.user_id}):Promise.resolve({data:[]})
+    ]);
+    host.replaceChildren();
+    const units=(assignments.data||[]).filter(a=>ids.has(String(a.lecturer_id))||(name&&String(a.lecturer_name||'').trim().toLowerCase()===name));
+    const teaching=historyGroup(host,'Assigned units',units.length);
+    if(assignments.error)historyLine(teaching,'Not available with current institution permissions.');
+    else if(!units.length)historyLine(teaching,'No units are assigned.');
+    else units.forEach(a=>historyLine(teaching,[a.subject_code,a.subject_name,a.program,a.block,a.academic_year].filter(Boolean).join(' · ')));
+    const docs=Array.isArray(documents.data)?documents.data:[];
+    const files=historyGroup(host,'Staff documents',docs.length);
+    if(documents.error)historyLine(files,'Not available: '+documents.error.message);
+    else if(!docs.length)historyLine(files,'No staff documents have been uploaded.');
+    else docs.forEach(doc=>{
+      const line=historyLine(files,label(doc.document_type||'Document')+' · '+(doc.file_name||'File')+' ');
+      const button=document.createElement('button');button.type='button';button.className='ia-users-review-btn';button.textContent='View';
+      button.addEventListener('click',async()=>{
+        button.disabled=true;
+        try{
+          const audit=await client.rpc('staff_profile_log_document_access',{p_document_id:doc.id,p_action:'view'});if(audit.error)throw audit.error;
+          const signed=await client.storage.from('staff-profile-vault').createSignedUrl(doc.storage_path,300);if(signed.error)throw signed.error;
+          window.CampusViewer.open(signed.data.signedUrl,doc.file_name||'Staff document');
+        }catch(error){alert('Unable to open the document: '+(error.message||'Please try again.'));}
+        finally{button.disabled=false;}
+      });
+      line.append(button);
+    });
+  }
+  // Opens the same full profile from another page, such as the staff directory.
+  async function openProfile(person){
+    state.api=state.api||window.CampusInstitutionAdmin;
+    let record={...person};
+    if(person.user_id&&state.api?.db){
+      const found=await state.api.db.from('consolidated_user_profiles_table').select('*').eq('user_id',person.user_id).eq('institution_id',state.api.institutionId).maybeSingle();
+      if(found.data){record={...person};Object.entries(found.data).forEach(([k,v])=>{if(v!==null&&v!=='')record[k]=v;});}
+    }
+    const section=$('view-user-management'),dialog=$('iaUsersDialog');
+    if(!section||!dialog)return;
+    if(section.hidden||!section.classList.contains('active')){
+      // The dialog lives in the user management page, so show only the dialog from it.
+      const wasHidden=section.hidden;section.hidden=false;section.classList.add('ia-profile-only');
+      dialog.addEventListener('close',()=>{section.classList.remove('ia-profile-only');section.hidden=wasHidden&&!section.classList.contains('active');},{once:true});
+    }
+    showDetails(record);
+  }
+  window.CampusUserProfile={open:openProfile};
   async function loadAcademicHistory(user){
     const host=$('iaUsersAcademicHistory');if(!host)return;
     host.textContent='Loading academic history…';
     const client=state.api?.db||window.CampusInstitutionAdmin?.db;
     const id=user.user_id;
+    if(isStaffProfile(user))return loadStaffRecord(host,client,user);
     if(!client||!id){host.textContent='Academic history is unavailable for this account.';return;}
     const [regs,grades,attendance]=await Promise.all([
       client.from('student_unit_registrations').select('unit_code,unit_name,status,reg_type,submitted_date').eq('student_id',id).order('submitted_date',{ascending:false}).limit(20),

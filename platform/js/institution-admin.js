@@ -1067,6 +1067,12 @@ async function saveNewStaff(event){
   button.disabled=false;button.innerHTML='<i class="fas fa-user-plus"></i> Save Staff';
  }
 }
+function viewStaffProfile(x){
+ if(!window.CampusUserProfile){message("The profile viewer is still loading. Try again.",true);return;}
+ const profile=x.portalProfile;
+ window.CampusUserProfile.open({user_id:profile?.user_id||null,staff_record_id:x.id,staff_id:x.id,full_name:[x.title,x.first_name,x.other_names].filter(Boolean).join(" "),email:x.email,phone:x.phone,department:x.department,program:x.program,designation:x.designation,role:profile?.role||profile?.role_id||"staff",status:x.status,login_enabled:profile?profile.login_enabled:false})
+  .catch(error=>message("Unable to open the profile: "+(error.message||"Unknown error"),true));
+}
 function renderStaff(){
  const search=String($("staffDirectorySearch")?.value||"").trim().toLowerCase();
  const department=$("staffDirectoryDepartment")?.value||"all";
@@ -1136,6 +1142,8 @@ function renderStaff(){
    assign.title=!x.email?"Staff record has no email":!profile?"No existing Campus Nexus account matches this email":profile.login_enabled===false?"Portal login is disabled":String(profile.role||profile.role_id)==="student"?"A student account cannot be converted here":"Assign Finance Officer access to this existing account";
    assign.addEventListener("click",()=>assignStaffFinanceAccess(x,assign));accessCell.append(assign);tr.append(accessCell);
    const actions=document.createElement("td");
+   const view=document.createElement("button");view.type="button";view.className="btn-action";view.textContent="View";view.style.cssText="margin-right:6px;padding:7px 12px;background:#7a113e;color:#fff;border:0;border-radius:8px;font-size:11px;font-weight:700";
+   view.addEventListener("click",()=>viewStaffProfile(x));actions.append(view);
    const edit=document.createElement("button");edit.type="button";edit.className="btn-action";edit.textContent="Edit";edit.style.cssText="padding:7px 10px;background:#334155;color:#fff;border:0;border-radius:8px;font-size:11px;font-weight:700";
    edit.addEventListener("click",()=>openStaffEditModal(x));actions.append(edit);
    const docs=document.createElement("button");docs.type="button";docs.className="btn-action";docs.textContent="Documents";docs.style.cssText="margin-left:6px;padding:7px 10px;background:#0f766e;color:#fff;border:0;border-radius:8px;font-size:11px;font-weight:700";
@@ -1157,6 +1165,7 @@ function renderStaff(){
    card.append(meta);
    const access=document.createElement("div");access.className="staff-directory-mobile-access";access.textContent="Portal access: "+(profile?(profile.login_enabled===false?"Login disabled":String(profile.role||profile.role_id||"Account").replace(/[_-]/g," ")):"No portal account");card.append(access);
    const actions=document.createElement("div");actions.className="staff-directory-mobile-actions";
+   const view=document.createElement("button");view.type="button";view.className="btn-action";view.textContent="View profile";view.style.cssText="background:#7a113e;color:#fff;border:0;padding:10px";view.addEventListener("click",()=>viewStaffProfile(x));actions.append(view);
    const edit=document.createElement("button");edit.type="button";edit.className="btn-action";edit.textContent="Edit details";edit.style.cssText="background:#334155;color:#fff;border:0;padding:10px";edit.addEventListener("click",()=>openStaffEditModal(x));actions.append(edit);
    const docs=document.createElement("button");docs.type="button";docs.className="btn-action";docs.textContent="View documents";docs.disabled=!profile?.user_id;docs.title=profile?.user_id?"View staff documents":"No linked portal account";docs.style.cssText="background:#0f766e;color:#fff;border:0;padding:10px";docs.addEventListener("click",()=>openStaffDocsModal(x));actions.append(docs);
    const finance=document.createElement("button");finance.type="button";finance.className="btn-action staff-mobile-finance";const active=["active","approved"].includes(String(x.status||"").toLowerCase());
