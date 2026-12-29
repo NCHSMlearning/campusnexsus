@@ -11,7 +11,7 @@
         html[data-cn-dashboard-theme="dark"] body [data-cn-surface]:not(#_):not(#_):not(#_) { background: var(--cn-bg) !important; border-color: #2a3a50 !important; }
         html[data-cn-dashboard-theme="dark"] body [data-cn-ink]:not(#_):not(#_):not(#_) { color: var(--cn-ink) !important; -webkit-text-fill-color: var(--cn-ink) !important; }
     }
-    html.cn-dark-scan * { transition: none !important; }`;
+    [data-cn-still] { transition: none !important; }`;
     document.head.appendChild(style);
 
     const rgba = value => {
@@ -106,10 +106,10 @@
         // Parents first, so children are judged against the darkened parent.
         const elements = new Set();
         roots.forEach(el => { elements.add(el); el.querySelectorAll('*').forEach(child => elements.add(child)); });
-        root.classList.add('cn-dark-scan');
+        elements.forEach(el => el.setAttribute('data-cn-still', ''));
         elements.forEach(clear);
         elements.forEach(paint);
-        root.classList.remove('cn-dark-scan');
+        elements.forEach(el => el.removeAttribute('data-cn-still'));
         // Drop the records of our own edits so they do not queue another pass.
         observer.takeRecords();
     }
@@ -124,7 +124,11 @@
         observer = new MutationObserver(records => records.forEach(r => {
             if (r.type === 'attributes') add(r.target);
             // Text filled into an existing element re-judges that element.
-            else r.addedNodes.forEach(n => add(n.nodeType === 1 ? n : r.target));
+            else r.addedNodes.forEach(n => {
+                if (n.nodeType === 1) add(n);
+                // Ticking clocks rewrite text that already has its colour.
+                else if (!r.target.hasAttribute('data-cn-ink')) add(r.target);
+            });
         }));
         observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
         add(document.body);
