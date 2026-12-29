@@ -25,10 +25,24 @@
     });
     return sessionReadyPromise;
   }
+  function toast(message, type) {
+    let box=$("smToast");
+    if(!box){
+      box=document.createElement("div");box.id="smToast";
+      box.style.cssText="position:fixed;right:20px;bottom:20px;z-index:2147483000;max-width:min(440px,calc(100vw - 40px));padding:14px 18px;border-radius:12px;color:#fff;font:600 14px/1.45 inherit;box-shadow:0 12px 32px rgba(15,23,42,.28);cursor:pointer";
+      box.addEventListener("click",()=>{box.hidden=true;});
+      document.body.append(box);
+    }
+    box.setAttribute("role",type==="error"?"alert":"status");
+    box.style.background=type==="error"?"#b91c1c":type==="warning"?"#92400e":"#166534";
+    box.textContent=message;box.hidden=false;
+    clearTimeout(toast.timer);
+    toast.timer=setTimeout(()=>{box.hidden=true;},type==="success"?8000:20000);
+  }
   const notify = (message, type="success") => {
     if (typeof window.showNotification === "function") window.showNotification(message, type);
     else if (typeof window.showFeedback === "function") window.showFeedback(message, type);
-    else console.info("[Student Management]", message);
+    else toast(message, type);
   };
   const failRow = (id, message, cols=8) => { const el=$(id); if(el) el.innerHTML='<tr><td colspan="'+cols+'" style="padding:34px;text-align:center;color:#b91c1c">'+esc(message)+' <button onclick="load'+(id==="smSessionReportsBody"?"SessionReportsAdmin":"Admissions")+'()">Retry</button></td></tr>'; };
   async function rows(table, order="created_at") {
@@ -224,13 +238,15 @@
       if(result.error)throw result.error;
       if(!result.data?.length)throw new Error("The report was already reviewed or could not be rejected.");
     }
-    await loadSessionReportsAdmin();
-    const emailResult=await sendSessionReportDecisionEmail(report,null,decision);
     const financeText=decision==="approved"&&decisionData?.fee_added!=null
       ?" Fee posted: KES "+Number(decisionData.fee_added).toLocaleString("en-KE")+". New balance: KES "+Number(decisionData.balance||0).toLocaleString("en-KE")+"."
       :"";
-    if(emailResult.sent) notify("Session report "+decision+" successfully."+financeText+" Student notification sent.","success");
-    else notify("Session report "+decision+" successfully."+financeText+" Email not sent: "+emailResult.reason,"warning");
+    notify("Session report "+decision+"."+financeText,"success");
+    // The decision is already saved, so the email is sent without keeping the administrator waiting.
+    sendSessionReportDecisionEmail(report,null,decision)
+      .catch(error=>({sent:false,reason:error.message}))
+      .then(email=>notify("Session report "+decision+"."+financeText+(email.sent?" Student notified.":" Email not sent: "+email.reason),email.sent?"success":"warning"));
+    if(confirmUser)await loadSessionReportsAdmin();
     return true;
   }
   async function editSessionReport(id) {
@@ -305,8 +321,9 @@
     if(!button)return;
     const id=button.dataset.id, decision=button.dataset.sessionReportAction;
     if(!id||!["approved","rejected"].includes(decision))return;
+    const label=button.innerHTML;
     button.disabled=true; button.textContent=decision==="approved"?"Approving…":"Rejecting…";
-    decideReport(id,decision).catch(error=>notify(error.message,"error")).finally(()=>{button.disabled=false;});
+    decideReport(id,decision).catch(error=>notify(error.message,"error")).finally(()=>{button.disabled=false;button.innerHTML=label;});
   });
   $("smSelectAllSessionReports")?.addEventListener("change",event=>{
     const checked=event.target.checked;
@@ -331,8 +348,8 @@
   });
   window.approveSessionReportAdmin=(id)=>decideReport(id,"approved").catch(e=>notify(e.message,"error"));
   window.rejectSessionReportAdmin=(id)=>decideReport(id,"rejected").catch(e=>notify(e.message,"error"));
-  window.bulkApproveSessionReports=async()=>{const ids=selected("session-reports");if(!ids.length)return notify("Select at least one session report.","warning");if(!confirm("Approve "+ids.length+" selected session reports?"))return;let ok=0;for(const id of ids){try{if(await decideReport(id,"approved",false))ok++;}catch(e){console.error(e);}}notify(ok+" of "+ids.length+" reports approved.");await loadSessionReportsAdmin();};
-  window.bulkRejectSessionReports=async()=>{const ids=selected("session-reports");if(!ids.length)return notify("Select at least one session report.","warning");if(!confirm("Reject "+ids.length+" selected session reports?"))return;let ok=0;for(const id of ids){try{if(await decideReport(id,"rejected",false))ok++;}catch(e){console.error(e);}}notify(ok+" of "+ids.length+" reports rejected.");await loadSessionReportsAdmin();};
+  window.bulkApproveSessionReports=async()=>{const ids=selected("session-reports");if(!ids.length)return notify("Select at least one session report.","warning");if(!confirm("Approve "+ids.length+" selected session reports?"))return;let ok=0,why="";for(const id of ids){try{if(await decideReport(id,"approved",false))ok++;}catch(e){console.error(e);why=why||e.message;}}notify(ok+" of "+ids.length+" reports approved."+(why?" "+why:""),why?"error":"success");await loadSessionReportsAdmin();};
+  window.bulkRejectSessionReports=async()=>{const ids=selected("session-reports");if(!ids.length)return notify("Select at least one session report.","warning");if(!confirm("Reject "+ids.length+" selected session reports?"))return;let ok=0,why="";for(const id of ids){try{if(await decideReport(id,"rejected",false))ok++;}catch(e){console.error(e);why=why||e.message;}}notify(ok+" of "+ids.length+" reports rejected."+(why?" "+why:""),why?"error":"success");await loadSessionReportsAdmin();};
   async function setAdmissionStatus(id,status){const r=await db().rpc("review_institution_student_admission",{p_user_id:id,p_decision:status});if(r.error)throw r.error;if(!r.data?.success)throw new Error("The admission decision was not confirmed.");await loadAdmissions();notify("Application marked "+status+".");}
   $("smAdmissionsBody")?.addEventListener("click",event=>{const button=event.target.closest("[data-admission-action]");if(button)setAdmissionStatus(button.dataset.id,button.dataset.admissionAction).catch(e=>notify(e.message,"error"));});
   async function updateSelected(type,status){
