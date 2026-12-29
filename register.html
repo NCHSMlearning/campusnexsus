@@ -31,7 +31,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
     <!-- External CSS -->
-    <link rel="stylesheet" href="registration.css?v=20261229-desktop-v1">
+    <link rel="stylesheet" href="registration.css?v=20261229-gofix-v1">
 <link rel="stylesheet" href="/css/campus-nexus-buttons.css?v=20261204-global-buttons-v1">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261229-nohas-v1">
 <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3"></script>
@@ -506,8 +506,8 @@
         <p class="modal-subtitle" id="validationModalSubtitle">Please fix the following issues before continuing:</p>
         <ul class="error-list" id="validationErrorList"></ul>
         <div class="modal-actions">
-            <button class="btn-primary" onclick="closeValidationModal()">Go Back & Fix</button>
-            <button class="btn-secondary" onclick="closeValidationModal()">Cancel</button>
+            <button type="button" class="btn-primary" onclick="fixValidationError()">Go Back & Fix</button>
+            <button type="button" class="btn-secondary" onclick="closeValidationModal()">Cancel</button>
         </div>
     </div>
 </div>
@@ -519,7 +519,7 @@
     <div class="terms-modal-content">
         <div class="modal-header">
             <h2>📋 Terms & Conditions</h2>
-            <button class="modal-close" onclick="closeTermsModal()">&times;</button>
+            <button type="button" class="modal-close" onclick="closeTermsModal()">&times;</button>
         </div>
         <div class="terms-body">
             <p style="color:#64748B;margin-bottom:12px;"><strong>Last Updated:</strong> November 2026</p>
@@ -552,7 +552,7 @@
             <p>Email: Contact your institution using its officially published contact details.</p>
         </div>
         <div class="modal-footer">
-            <button onclick="acceptTerms()">I Agree to Terms</button>
+            <button type="button" onclick="acceptTerms()">I Agree to Terms</button>
         </div>
     </div>
 </div>
@@ -582,7 +582,7 @@
 <!-- JAVASCRIPT - registration.js -->
 <!-- ============================================ -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=cnRegistrationTurnstileOnload" async defer></script>
-<script src="registration.js?v=20261229-admissions-v2"></script>
+<script src="registration.js?v=20261229-gofix-v1"></script>
 <script src="code-protection.js"></script>
 
 <style id="cn-register-split-transition-v2">

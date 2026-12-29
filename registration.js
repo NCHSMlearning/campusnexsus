@@ -287,7 +287,10 @@ function stepErrors(step) {
     return errors;
 }
 
+let validationErrors = [];
+
 function showValidationModal(errors) {
+    validationErrors = errors;
     const list = $('validationErrorList');
     list.replaceChildren(...errors.map(error => {
         const item = document.createElement('li');
@@ -295,6 +298,10 @@ function showValidationModal(errors) {
         field.className = 'error-field';
         field.textContent = error.field + ': ';
         item.append(field, document.createTextNode(error.message));
+        item.tabIndex = 0;
+        item.setAttribute('role', 'button');
+        item.onclick = () => fixValidationError(error);
+        item.onkeydown = event => { if (event.key === 'Enter') fixValidationError(error); };
         return item;
     }));
     $('validationModal').classList.add('show');
@@ -302,6 +309,31 @@ function showValidationModal(errors) {
 
 function closeValidationModal() {
     $('validationModal').classList.remove('show');
+}
+
+// The part of a field the applicant can see: file inputs are hidden inside a card.
+function fieldBox(id) {
+    const node = $(id);
+    return node?.closest('.doc-card, .photo-upload-container, .form-group') || node;
+}
+
+function clearFieldError(event) {
+    event.target.closest('.field-error')?.classList.remove('field-error');
+}
+
+// Closes the popup, marks every problem and takes the applicant to the chosen one.
+function fixValidationError(chosen = validationErrors[0]) {
+    closeValidationModal();
+    validationErrors.forEach(error => fieldBox(error.id)?.classList.add('field-error'));
+    const box = chosen && fieldBox(chosen.id);
+    if (!box) return;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    let target = $(chosen.id);
+    if (target.type === 'file' || !target.getClientRects().length) {
+        target = box;
+        box.tabIndex = -1;
+    }
+    target.focus({ preventScroll: true });
 }
 
 function showStep(step) {
@@ -324,7 +356,6 @@ function goToStep(step) {
         if (errors.length) {
             showStep(earlier);
             showValidationModal(errors);
-            $(errors[0].id)?.focus();
             return false;
         }
     }
@@ -781,6 +812,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); node.click(); }
         });
     });
+    document.addEventListener('input', clearFieldError);
+    document.addEventListener('change', clearFieldError);
     ['termsModal', 'validationModal'].forEach(id => $(id).addEventListener('click', event => {
         if (event.target === $(id)) $(id).classList.remove('show');
     }));

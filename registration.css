@@ -1320,6 +1320,17 @@ button:disabled {
     color: var(--gray-700);
 }
 
+.validation-modal-content .error-list li[role="button"] {
+    cursor: pointer;
+}
+
+/* The field "Go Back & Fix" takes the applicant to. Cleared once they change it. */
+.field-error {
+    outline: 2px solid var(--danger-600) !important;
+    outline-offset: 3px;
+    border-radius: var(--radius-md);
+}
+
 .validation-modal-content .error-list li .error-icon {
     font-size: 18px;
     flex-shrink: 0;
