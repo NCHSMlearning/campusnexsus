@@ -15,6 +15,7 @@
 .cn-adm-sub, .cn-adm-note { color: var(--ia-muted, #64748b); font-size: .82rem; }
 .cn-adm-pack { padding: 18px; }
 .cn-adm-pack form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#cnAdmFormat { flex: 1 1 260px; font-family: ui-monospace, Consolas, monospace; }
 .cn-adm-file { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--ia-border, #dbe3ee); }
 .cn-adm-file small { color: var(--ia-muted, #64748b); }
 .cn-adm-manual { margin-top: 6px !important; }

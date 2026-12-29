@@ -314,6 +314,36 @@
     }
   }
 
+  // ------------------------------------------------- Admission number structure
+  const exampleOf = format => String(format || '').toUpperCase()
+    .replaceAll('{PROG}', 'NUR').replaceAll('{YYYY}', String(new Date().getFullYear()))
+    .replaceAll('{YY}', String(new Date().getFullYear()).slice(2)).replaceAll('{TERM}', 'S')
+    .replace(/#+/, marks => '1'.padStart(marks.length, '0'));
+
+  function showExample(format) {
+    const node = document.getElementById('cnAdmFormatExample');
+    if (node) node.textContent = format ? 'Example: ' + exampleOf(format) : 'Not set yet.';
+  }
+
+  async function loadFormat() {
+    const input = document.getElementById('cnAdmFormat');
+    if (!input) return;
+    const { data, error } = await db().rpc('get_admission_number_format', { p_institution_id: institutionId() });
+    if (error) { document.getElementById('cnAdmFormatExample').textContent = error.message; return; }
+    input.value = data || '';
+    showExample(data);
+  }
+
+  async function saveFormat(event) {
+    event.preventDefault();
+    const input = event.target.elements.format;
+    const { data, error } = await db().rpc('set_admission_number_format', { p_institution_id: institutionId(), p_format: input.value });
+    if (error) return message(error.message, true);
+    input.value = data;
+    showExample(data);
+    message('Admission number structure saved.');
+  }
+
   // ---------------------------------------------------------- Admission pack
   async function loadPack() {
     const list = document.getElementById('cnAdmPackList');
@@ -381,12 +411,19 @@
         el('div', { class: 'cn-adm-toolbar' },
           el('h2', {}, 'Online applications'), tabs,
           el('input', { type: 'search', placeholder: 'Search applicants…', 'aria-label': 'Search applicants', oninput: e => { state.query = e.target.value; draw(); } }),
-          el('button', { type: 'button', class: 'ia-secondary-btn', onclick: () => { load(); loadPack(); } }, 'Refresh')),
+          el('button', { type: 'button', class: 'ia-secondary-btn', onclick: () => { load(); loadPack(); loadFormat(); } }, 'Refresh')),
         el('p', { id: 'cnAdmCount', class: 'cn-adm-msg', role: 'status' }),
         el('p', { id: 'cnAdmMessage', class: 'cn-adm-msg', role: 'status' }),
         el('div', { class: 'ia-table-scroll' }, el('table', {},
           el('thead', {}, el('tr', {}, ['Applicant', 'Programme', 'Intake', 'Mean grade', 'Applied', ''].map(h => el('th', {}, h)))),
           el('tbody', { id: 'cnAdmRows' })))),
+      el('div', { class: 'ia-panel cn-adm-pack' },
+        el('h2', {}, 'Admission number structure'),
+        el('p', {}, 'Generate continues from the last number already issued in the same series. Use {PROG} for the programme, {YY} or {YYYY} for the intake year, {TERM} for M or S, and ### for the running number.'),
+        el('form', { onsubmit: saveFormat },
+          el('input', { id: 'cnAdmFormat', name: 'format', placeholder: 'e.g. ABC/{PROG}/S{YY}/###', 'aria-label': 'Admission number structure', maxlength: 60, autocomplete: 'off', oninput: e => showExample(e.target.value) }),
+          el('button', { type: 'submit', class: 'ia-primary-btn' }, 'Save structure')),
+        el('p', { id: 'cnAdmFormatExample', class: 'cn-adm-sub' })),
       el('div', { class: 'ia-panel cn-adm-pack' },
         el('h2', {}, 'Admission pack'),
         el('p', {}, 'These files are sent to each student with the approval email: fee structure, admission form and anything else they need.'),
@@ -405,6 +442,7 @@
     mount();
     load();
     loadPack();
+    loadFormat();
   }
 
   document.addEventListener('click', event => {
