@@ -204,6 +204,7 @@ const LecturerSessions = {
         await this.resolveLecturerId();
         await this.loadAssignedUnits();
         await this.loadSessions();
+        this.startCheckInRefresh();
         this.populateSessionForm();
         this.setupEventListeners();
         this.updateStats();
@@ -392,32 +393,7 @@ const LecturerSessions = {
             return;
         }
 
-        // Fetch attendee counts
-        let attendeeCounts = {};
-        try {
-            const supabase = window.lecturerDB?.supabase;
-            if (supabase) {
-                const ids = sessions.map(s => s.id);
-                const { data } = await supabase
-                    .from('geo_attendance_logs')
-                    .select('session_id,user_id,student_id,registration_number,role')
-                    .in('session_id', ids)
-                    .neq('role', 'lecturer');
-
-                const uniqueBySessionStudent = new Set();
-                (data || []).forEach(r => {
-                    if (!r.session_id) return;
-                    const studentKey = r.user_id || r.student_id || r.registration_number;
-                    if (!studentKey) return;
-                    const key = `${r.session_id}:${studentKey}`;
-                    if (uniqueBySessionStudent.has(key)) return;
-                    uniqueBySessionStudent.add(key);
-                    attendeeCounts[r.session_id] = (attendeeCounts[r.session_id] || 0) + 1;
-                });
-            }
-        } catch (e) {
-            console.warn('⚠️ Could not fetch attendee counts:', e);
-        }
+        const attendeeCounts = await this.fetchAttendeeCounts(sessions.map(s => s.id)) || {};
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -469,9 +445,7 @@ const LecturerSessions = {
                 : `<span title="No target coordinates — will fall back to campus center" style="font-size:12.5px;background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:8px;margin-left:6px;">⚠ no geo</span>`;
 
             const attendeeCount = attendeeCounts[session.id] || 0;
-            const attendeeBadge = attendeeCount === 0
-                ? `<span style="background:#f1f5f9;color:#64748b;padding:4px 12px;border-radius:12px;font-size:13.5px;font-weight:500;">0 checked in</span>`
-                : `<span style="background:#d1fae5;color:#065f46;padding:4px 12px;border-radius:12px;font-size:13.5px;font-weight:600;"><i class="fas fa-users"></i> ${attendeeCount} checked in</span>`;
+            const attendeeBadge = this.attendeeBadge(attendeeCount);
 
             let sessionControls = '';
             if (isActive) {
@@ -520,7 +494,7 @@ const LecturerSessions = {
                         <div style="font-size: 13px; color: #94a3b8;">${blockDisplay} • Intake ${session.intake_year || 'N/A'}</div>
                     </td>
                     <td style="padding: 14px 18px; text-align: center;">
-                        ${attendeeBadge}
+                        <span data-checkin-count="${session.id}">${attendeeBadge}</span>
                     </td>
                     <td style="padding: 14px 18px; text-align: center;">
                         <button onclick="LecturerSessions.viewAttendees('${session.id}')" 
@@ -1067,6 +1041,104 @@ const LecturerSessions = {
     },
 
     // ============================================
+    // CHECK-IN COUNTS
+    // ============================================
+    // A check-in is a student record with a time. Absences typed in by hand are
+    // not check-ins. Closing a session keeps the records, so the count stays.
+    async fetchAttendeeCounts(ids) {
+        const supabase = window.lecturerDB?.supabase;
+        if (!supabase || !ids.length) return null;
+        try {
+            const { data, error } = await supabase
+                .from('geo_attendance_logs')
+                .select('session_id,user_id,student_id,registration_number,check_in_time,attendance_status,is_manual_entry')
+                .in('session_id', ids)
+                // neq alone would also drop rows whose role is NULL.
+                .or('role.is.null,role.neq.lecturer');
+            if (error) throw error;
+            const students = {};
+            (data || []).forEach(r => {
+                const key = r.user_id || r.student_id || r.registration_number;
+                const manualAbsence = r.is_manual_entry && String(r.attendance_status || '').toLowerCase() === 'absent';
+                if (!r.session_id || !key || !r.check_in_time || manualAbsence) return;
+                (students[r.session_id] ||= new Set()).add(String(key));
+            });
+            return Object.fromEntries(Object.entries(students).map(([id, set]) => [id, set.size]));
+        } catch (e) {
+            console.warn('⚠️ Could not fetch attendee counts:', e);
+            return null;
+        }
+    },
+
+    attendeeBadge(count) {
+        return count
+            ? `<span style="background:#d1fae5;color:#065f46;padding:4px 12px;border-radius:12px;font-size:13.5px;font-weight:600;"><i class="fas fa-users"></i> ${count} checked in</span>`
+            : '<span style="background:#f1f5f9;color:#64748b;padding:4px 12px;border-radius:12px;font-size:13.5px;font-weight:500;">0 checked in</span>';
+    },
+
+    // Update the counts while the table is on screen, without redrawing it.
+    startCheckInRefresh() {
+        if (this.checkInTimer) return;
+        this.checkInTimer = setInterval(async () => {
+            if (document.hidden) return;
+            const cells = [...document.querySelectorAll('[data-checkin-count]')]
+                .filter(cell => cell.getClientRects().length);
+            const counts = await this.fetchAttendeeCounts(cells.map(cell => cell.dataset.checkinCount));
+            if (!counts) return;
+            cells.forEach(cell => { cell.innerHTML = this.attendeeBadge(counts[cell.dataset.checkinCount] || 0); });
+        }, 15000);
+    },
+
+    // Profile photos for the attendee list. A photo the viewer may not read is
+    // skipped, and the initials stay in its place.
+    async showAttendeePhotos(container) {
+        const supabase = window.lecturerDB?.supabase;
+        const slots = [...container.querySelectorAll('[data-photo-user]')].filter(slot => slot.dataset.photoUser);
+        if (!supabase || !slots.length) return;
+        try {
+            const { data, error } = await supabase.from('consolidated_user_profiles_table')
+                .select('user_id,profile_photo_url,passport_url')
+                .in('user_id', slots.map(slot => slot.dataset.photoUser));
+            if (error) throw error;
+            const profiles = new Map((data || []).map(row => [String(row.user_id), row]));
+            await Promise.all(slots.map(async slot => {
+                const url = await this.resolvePhotoUrl(profiles.get(slot.dataset.photoUser));
+                if (!url) return;
+                const img = new Image();
+                img.alt = '';
+                img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+                img.onload = () => slot.replaceChildren(img);
+                img.src = url;
+            }));
+        } catch (e) {
+            console.warn('⚠️ Could not load attendee photos:', e);
+        }
+    },
+
+    async resolvePhotoUrl(profile) {
+        const value = String(profile?.profile_photo_url || profile?.passport_url || '').trim();
+        if (!value) return null;
+        let bucket = profile.profile_photo_url ? 'user-documents' : 'passports';
+        let path = value;
+        const stored = value.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+?)(?:\?.*)?$/);
+        if (stored) {
+            bucket = decodeURIComponent(stored[1]);
+            path = decodeURIComponent(stored[2]);
+        } else if (/^https?:\/\//i.test(value)) {
+            return value;
+        } else if (/^(user-documents|passports)\//.test(value)) {
+            bucket = value.split('/')[0];
+            path = value.slice(bucket.length + 1);
+        } else if (/^(profiles|documents)\//.test(value)) {
+            bucket = 'user-documents';
+        } else if (profile.profile_photo_url) {
+            path = `profiles/${profile.user_id}/${value}`;
+        }
+        const { data } = await window.lecturerDB.supabase.storage.from(bucket).createSignedUrl(path, 600);
+        return data?.signedUrl || null;
+    },
+
+    // ============================================
     // VIEW ATTENDEES
     // ============================================
     async viewAttendees(sessionId) {
@@ -1093,7 +1165,16 @@ const LecturerSessions = {
                     summary:{total:logs.length,present:logs.filter(a=>['present','verified'].includes(String(a.attendance_status||'').toLowerCase())).length,absent:logs.filter(a=>String(a.attendance_status||'').toLowerCase()==='absent').length,pending:logs.filter(a=>String(a.attendance_status||'').toLowerCase()==='pending').length} };
             }
 
-            const rows = register.rows || [], summary = register.summary || {};
+            const rows = [...(register.rows || [])], summary = { ...(register.summary || {}) };
+            // Show anyone who checked in but is not on this unit's roster, so the
+            // list never has fewer people than the checked-in count.
+            const listed = new Set(rows.flatMap(row => [row.student?.user_id, row.student?.student_id, row.log?.user_id, row.log?.student_id]).filter(Boolean).map(String));
+            (register.logs || []).forEach(log => {
+                const keys = [log.user_id, log.student_id, log.registration_number].filter(Boolean).map(String);
+                if (!keys.length || keys.some(key => listed.has(key))) return;
+                keys.forEach(key => listed.add(key));
+                rows.push({ student: { user_id: log.user_id, name: log.student_name, student_id: log.registration_number || log.student_id }, log, status: log.attendance_status || 'Pending' });
+            });
             const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
             const dateLabel = session.session_date ? new Date(session.session_date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Africa/Nairobi'}) : 'Date not set';
             const statusStyle = status => { const key=String(status||'').toLowerCase(); return key==='present'?'background:#dcfce7;color:#166534':(['absent','not checked in'].includes(key)?'background:#fee2e2;color:#991b1b':'background:#fef3c7;color:#92400e'); };
@@ -1114,12 +1195,13 @@ const LecturerSessions = {
                         <div style="padding:14px;border:1px solid #fde68a;border-radius:13px;background:#fffbeb;"><div style="font-size:13.5px;color:#92400e;">Pending review</div><strong style="font-size:25px;color:#92400e;">${Number(summary.pending||0)}</strong></div>
                       </div>
                       <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:16px;">Student register <span style="font-size:14.5px;font-weight:500;color:#64748b;">(${rows.length} students)</span></strong><input id="sessionAttendeesSearch" type="search" placeholder="Search name or admission number…" style="width:min(320px,100%);padding:10px 13px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;"></div>
-                      <div style="overflow:auto;border:1px solid #e2e8f0;border-radius:12px;"><table style="width:100%;border-collapse:collapse;min-width:620px;font-size:15px;"><thead style="background:#f8fafc;"><tr><th style="padding:12px;text-align:left;"># / Student</th><th style="padding:12px;text-align:left;">Admission No.</th><th style="padding:12px;text-align:left;">Check-in</th><th style="padding:12px;text-align:left;">Distance</th><th style="padding:12px;text-align:left;">Status</th></tr></thead><tbody>${rows.map((row,index)=>{const student=row.student||{},log=row.log||{},name=student.name||log.student_name||'Unknown student',reg=student.registration_number||student.student_id||log.registration_number||log.student_id||'—',time=log.check_in_time?new Date(log.check_in_time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}):'—',distance=log.distance_meters!==null&&log.distance_meters!==undefined?Math.round(Number(log.distance_meters))+' m':'—',status=row.status||'Not Checked In';return `<tr data-attendee-row data-search="${esc(name+' '+reg).toLowerCase()}" style="border-top:1px solid #eef2f7;"><td style="padding:12px;"><strong>${index+1}. ${esc(name)}</strong></td><td style="padding:12px;color:#64748b;">${esc(reg)}</td><td style="padding:12px;">${time}</td><td style="padding:12px;">${esc(distance)}</td><td style="padding:12px;"><span style="display:inline-flex;padding:5px 9px;border-radius:999px;font-size:13.5px;font-weight:700;${statusStyle(status)};">${esc(status)}</span>${log.is_verified===false&&String(status).toLowerCase()==='present'?'<div style="font-size:13px;color:#a16207;margin-top:4px;">GPS verification pending</div>':''}</td></tr>`;}).join('')}</tbody></table></div>
+                      <div style="overflow:auto;border:1px solid #e2e8f0;border-radius:12px;"><table style="width:100%;border-collapse:collapse;min-width:620px;font-size:15px;"><thead style="background:#f8fafc;"><tr><th style="padding:12px;text-align:left;width:64px;">Photo</th><th style="padding:12px;text-align:left;"># / Student</th><th style="padding:12px;text-align:left;">Admission No.</th><th style="padding:12px;text-align:left;">Check-in</th><th style="padding:12px;text-align:left;">Distance</th><th style="padding:12px;text-align:left;">Status</th></tr></thead><tbody>${rows.map((row,index)=>{const student=row.student||{},log=row.log||{},name=student.name||log.student_name||'Unknown student',reg=student.registration_number||student.student_id||log.registration_number||log.student_id||'—',time=log.check_in_time?new Date(log.check_in_time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}):'—',distance=log.distance_meters!==null&&log.distance_meters!==undefined?Math.round(Number(log.distance_meters))+' m':'—',status=row.status||'Not Checked In';return `<tr data-attendee-row data-search="${esc(name+' '+reg).toLowerCase()}" style="border-top:1px solid #eef2f7;"><td style="padding:8px 12px;"><span data-photo-user="${esc(student.user_id||log.user_id||'')}" title="Profile photo" style="display:flex;width:42px;height:42px;border-radius:50%;overflow:hidden;background:#e2e8f0;color:#475569;align-items:center;justify-content:center;font-weight:700;font-size:13.5px;">${esc(name.split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase())}</span></td><td style="padding:12px;"><strong>${index+1}. ${esc(name)}</strong></td><td style="padding:12px;color:#64748b;">${esc(reg)}</td><td style="padding:12px;">${time}</td><td style="padding:12px;">${esc(distance)}</td><td style="padding:12px;"><span style="display:inline-flex;padding:5px 9px;border-radius:999px;font-size:13.5px;font-weight:700;${statusStyle(status)};">${esc(status)}</span>${log.is_verified===false&&String(status).toLowerCase()==='present'?'<div style="font-size:13px;color:#a16207;margin-top:4px;">GPS verification pending</div>':''}</td></tr>`;}).join('')}</tbody></table></div>
                     </div>
                     <footer style="padding:14px 24px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#f8fafc;"><span style="font-size:13.5px;color:#64748b;">Read-only attendance overview.</span><button type="button" data-close-attendees style="padding:10px 18px;background:#123b50;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer;">Close</button></footer>
                   </section>
                 </div>`;
             document.body.appendChild(modal);
+            this.showAttendeePhotos(modal);
             const close=()=>{modal.remove();document.removeEventListener('keydown',onKey);};
             const onKey=event=>{if(event.key==='Escape')close();};
             modal.querySelectorAll('[data-close-attendees]').forEach(button=>button.addEventListener('click',close));
