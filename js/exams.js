@@ -62,19 +62,14 @@
     function getNursingGrade(score) {
         const value = Number(score);
         if (!Number.isFinite(value)) return { grade: '', rating: 'Not Graded', points: 0.0 };
-        if (value >= 85) return { grade: 'A', rating: 'Distinction', points: 4.0 };
-        if (value >= 75) return { grade: 'B', rating: 'Credit', points: 3.0 };
-        if (value >= 60) return { grade: 'C', rating: 'Pass', points: 2.0 };
-        return { grade: 'D', rating: 'Fail', points: 0.0 };
+        const band = window.CampusGrading.band(value, false);
+        return { grade: band.grade, rating: band.remark, points: band.points };
     }
 
     function getTVETGrade(score) {
         const value = Number(score);
-        if (!Number.isFinite(value) || value <= 0) return { grade: 'E', rating: 'NOT YET COMPETENT', points: 0.0 };
-        if (value >= 80) return { grade: 'A', rating: 'MASTERY', points: 4.0 };
-        if (value >= 65) return { grade: 'B', rating: 'PROFICIENT', points: 3.0 };
-        if (value >= 50) return { grade: 'C', rating: 'COMPETENT', points: 2.0 };
-        return { grade: 'E', rating: 'NOT YET COMPETENT', points: 0.0 };
+        const band = window.CampusGrading.band(Number.isFinite(value) ? value : 0, true);
+        return { grade: band.grade, rating: band.remark.toUpperCase(), points: band.points };
     }
 
     function getAssessmentGrade(score, isTVET) {
@@ -497,7 +492,7 @@ applyDataFilter() {
         // ============================================
         // 📥 LOAD EXAMS
         // ============================================
-        async loadExams() {
+        async loadExams() { await window.CampusGrading.load();
             console.log('📥 Loading exams...');
             this.showLoading();
             
@@ -1656,7 +1651,7 @@ applyDataFilter() {
             const currentCount = this.currentExams.length;
             const completedCount = this.completedExams.length;
             const releasedCount = this.completedExams.filter(exam => exam.isReleased && exam.totalPercentage !== null).length;
-            const passedCount = this.completedExams.filter(exam => exam.isReleased && Number(exam.totalPercentage) >= 60).length;
+            const passedCount = this.completedExams.filter(exam => exam.isReleased && Number(exam.totalPercentage) >= window.CampusGrading.passMark(!!exam.isTVET)).length;
             
             if (this.currentCount) {
                 this.currentCount.textContent = `${currentCount} pending`;
@@ -1690,7 +1685,7 @@ applyDataFilter() {
                 }
                 const passRateDisplay = document.getElementById('pass-rate-display');
                 if (passRateDisplay) {
-                    const passed = scoredExams.filter(exam => Number(exam.totalPercentage) >= 60).length;
+                    const passed = scoredExams.filter(exam => Number(exam.totalPercentage) >= window.CampusGrading.passMark(!!exam.isTVET)).length;
                     passRateDisplay.textContent = `${Math.round((passed / scoredExams.length) * 100)}%`;
                 }
             } else {

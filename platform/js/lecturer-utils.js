@@ -284,47 +284,9 @@ const LecturerUtils = {
     // ==========================================
     
     calculateGrade(score, programType = 'KRCHN') {
-        if (score === null || score === undefined || isNaN(score)) {
-            return { grade: '-', gradePoint: 0, status: 'N/A' };
-        }
-        
-        const numScore = parseFloat(score);
-        
-        if (programType === 'TVET') {
-            // ============ TVET GRADING ============
-            // A (80-100%) = 4.0
-            // B (65-79%) = 3.0
-            // C (50-64%) = 2.0
-            // E (0-49%) = 0.0
-            // PASS = 50%
-            
-            if (numScore >= 80) {
-                return { grade: 'A', gradePoint: 4.0, status: 'PASS' };
-            } else if (numScore >= 65) {
-                return { grade: 'B', gradePoint: 3.0, status: 'PASS' };
-            } else if (numScore >= 50) {
-                return { grade: 'C', gradePoint: 2.0, status: 'PASS' };
-            } else {
-                return { grade: 'E', gradePoint: 0.0, status: 'FAIL' };
-            }
-        } else {
-            // ============ KRCHN NURSING GRADING ============
-            // A (75-100%) = 4.0
-            // B (65-74%) = 3.0
-            // C (60-64%) = 2.0
-            // D (0-59%) = 0.0
-            // PASS = 60%
-            
-            if (numScore >= 75) {
-                return { grade: 'A', gradePoint: 4.0, status: 'PASS' };
-            } else if (numScore >= 65) {
-                return { grade: 'B', gradePoint: 3.0, status: 'PASS' };
-            } else if (numScore >= 60) {
-                return { grade: 'C', gradePoint: 2.0, status: 'PASS' };
-            } else {
-                return { grade: 'D', gradePoint: 0.0, status: 'FAIL' };
-            }
-        }
+        if (score === null || score === undefined || isNaN(score)) return { grade: '-', gradePoint: 0, status: 'N/A' };
+        const band = window.CampusGrading.band(parseFloat(score), programType === 'TVET');
+        return { grade: band.grade, gradePoint: band.points, status: band.points > 0 ? 'PASS' : 'FAIL' };
     },
     
     // Simplified grade letter (for display)
@@ -341,8 +303,7 @@ const LecturerUtils = {
     
     // Get passing threshold for program
     getPassingThreshold(programType = 'KRCHN') {
-        if (programType === 'TVET') return 50;
-        return 60; // Nursing
+        return window.CampusGrading.passMark(programType === 'TVET');
     },
     
     // Get grade status (PASS/FAIL)

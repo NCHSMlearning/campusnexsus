@@ -42,36 +42,21 @@ window.analyticsChartInstances = {
 // ============================================================
 
 window.getGradeInfo = function(score) {
-    // Ensure score is a valid number
-    const numScore = parseFloat(score);
-    if (!Number.isFinite(numScore) || numScore < 0) {
-        return { grade: 'N/A', points: 0, label: 'PENDING', color: '#94a3b8' };
-    }
-    if (numScore >= 75 && numScore <= 100) {
-        return { grade: 'A', points: 4, label: 'DISTINCTION', color: '#10b981' };
-    } else if (numScore >= 65 && numScore <= 74.99) {
-        return { grade: 'B', points: 3, label: 'CREDIT', color: '#3b82f6' };
-    } else if (numScore >= 60 && numScore <= 64.99) {
-        return { grade: 'C', points: 2, label: 'PASS', color: '#f59e0b' };
-    } else if (numScore >= 0 && numScore <= 59.99) {
-        return { grade: 'FAIL', points: 0, label: 'FAIL', color: '#ef4444' };
-    } else {
-        return { grade: 'N/A', points: 0, label: 'PENDING', color: '#94a3b8' };
-    }
+    const n = parseFloat(score);
+    if (!Number.isFinite(n) || n < 0 || n > 100) return { grade: 'N/A', points: 0, label: 'PENDING', color: '#94a3b8' };
+    const band = window.CampusGrading.band(n, false);
+    return { grade: band.points > 0 ? band.grade : 'FAIL', points: band.points, label: band.remark.toUpperCase(),
+        color: band.points >= 4 ? '#10b981' : band.points >= 3 ? '#3b82f6' : band.points > 0 ? '#f59e0b' : '#ef4444' };
 };
 
 window.calculateGrade = function(score) {
     const value = Number(score);
     if (score === null || score === undefined || String(score).trim() === '' || !Number.isFinite(value) || value < 0) return 'N/A';
-    if (value >= 75) return 'A';
-    if (value >= 65) return 'B';
-    if (value >= 60) return 'C';
-    return 'FAIL';
+    return window.getGradeInfo(value).grade;
 };
 
 window.calculateGradePoints = function(grade) {
-    const points = { 'A': 4, 'B': 3, 'C': 2, 'FAIL': 0 };
-    return points[grade] || 0;
+    return window.CampusGrading.points(grade, false);
 };
 
 // Canonical analytics score: a passed retake replaces the original score.
@@ -627,9 +612,9 @@ const client = window.CampusInstitutionAdmin?.db || window.getInstitutionAnalyti
             if (score === null) return;
             const gradeInfo = window.getGradeInfo(score);
             totalScore += score; scoredCount++; totalPoints += gradeInfo.points;
-            if (score >= 60) passedCount++;
+            if (score>=window.CampusGrading.passMark(false)) passedCount++;
             else atRiskCount++;
-            if (score >= 75) aCount++; else if (score >= 65) bCount++; else if (score >= 60) cCount++; else failCount++;
+            if (score>=window.CampusGrading.min(0,false)) aCount++; else if (score>=window.CampusGrading.min(1,false)) bCount++; else if (score>=window.CampusGrading.passMark(false)) cCount++; else failCount++;
         });
         
         const avgScore = scoredCount > 0 ? Math.round((totalScore / scoredCount) * 10) / 10 : null;
@@ -652,7 +637,7 @@ const client = window.CampusInstitutionAdmin?.db || window.getInstitutionAnalyti
             if (!unitPerformance.has(key)) unitPerformance.set(key, { count:0, passed:0 });
             const item = unitPerformance.get(key);
             item.count++;
-            if (score >= 60) item.passed++;
+            if (score>=window.CampusGrading.passMark(false)) item.passed++;
         });
         const failingUnits = [...unitPerformance.values()].filter(item => item.count && (item.passed / item.count) < 0.5).length;
         document.getElementById('analytics_failing_units').textContent = unitPerformance.size === 0 ? '—' : failingUnits;
@@ -851,9 +836,9 @@ window.renderGradeDistributionChart = function(marks) {
     marks?.forEach(m => {
         const score = window.getAnalyticsEffectiveScore(m);
         if (score !== null) {
-            if (score >= 75) grades.A++;
-            else if (score >= 65) grades.B++;
-            else if (score >= 60) grades.C++;
+            if (score>=window.CampusGrading.min(0,false)) grades.A++;
+            else if (score>=window.CampusGrading.min(1,false)) grades.B++;
+            else if (score>=window.CampusGrading.passMark(false)) grades.C++;
             else grades.FAIL++;
         }
     });
@@ -901,7 +886,7 @@ window.renderSubjectPerformanceChart = function(marks) {
         if (score !== null) {
             subjectData[subject].total += score;
             subjectData[subject].count++;
-            if (score >= 60) subjectData[subject].pass++;
+            if (score>=window.CampusGrading.passMark(false)) subjectData[subject].pass++;
         }
     });
     
@@ -943,7 +928,7 @@ window.renderBlockPerformanceChart = function(students, marks) {
         const score = window.getAnalyticsEffectiveScore(mark);
         if (score === null) return;
         if (!blockData.has(block)) blockData.set(block,{total:0,count:0,pass:0,learners:new Set()});
-        const item=blockData.get(block); item.total+=score; item.count++; if(score>=60)item.pass++;
+        const item=blockData.get(block); item.total+=score; item.count++; if(score>=window.CampusGrading.passMark(false))item.pass++;
         const learner=window.getAnalyticsStudentIdentifiers(mark)[0]; if(learner)item.learners.add(learner);
     });
     const order = value => { const label=String(value||'').toLowerCase(); if(label.includes('intro'))return 0; if(label.includes('final'))return 99; const match=label.match(/(?:block|term)\s*(\d+)/); return match?Number(match[1]):50; };
@@ -982,7 +967,7 @@ window.renderProgramComparisonChart = function(students, marks) {
         if (programData[program] && score !== null) {
             programData[program].total += score;
             programData[program].count++;
-            if (score >= 60) programData[program].pass++;
+            if (score>=window.CampusGrading.passMark(false)) programData[program].pass++;
         }
     });
     
@@ -1024,14 +1009,14 @@ window.renderUnitRankingChart = function(marks) {
         const score=window.getAnalyticsEffectiveScore(mark); if(score===null)return;
         const key=[program.toLowerCase(),block.toLowerCase(),name.toLowerCase()].join('|');
         if(!unitData.has(key))unitData.set(key,{name,program,block,total:0,count:0,pass:0,learners:new Set()});
-        const item=unitData.get(key);item.total+=score;item.count++;if(score>=60)item.pass++;
+        const item=unitData.get(key);item.total+=score;item.count++;if(score>=window.CampusGrading.passMark(false))item.pass++;
         const learner=window.getAnalyticsStudentIdentifiers(mark)[0];if(learner)item.learners.add(learner);
     });
     const sorted=[...unitData.values()].map(item=>({...item,avg:Math.round(item.total/item.count),passRate:Math.round(item.pass/item.count*100)}))
         .sort((a,b)=>b.avg-a.avg||a.name.localeCompare(b.name)).slice(0,15);
     const labels=sorted.map(item=>{const label=[item.name,item.program,item.block].filter(Boolean).join(' · ');return label.length>28?label.slice(0,25)+'…':label;});
     const avgData=sorted.map(item=>item.avg),passData=sorted.map(item=>item.passRate);
-    const colors=avgData.map(avg=>avg>=75?'rgba(16,185,129,0.8)':avg>=65?'rgba(59,130,246,0.8)':avg>=60?'rgba(245,158,11,0.8)':'rgba(239,68,68,0.8)');
+    const colors=avgData.map(avg=>avg>=window.CampusGrading.min(0,false)?'rgba(16,185,129,0.8)':avg>=window.CampusGrading.min(1,false)?'rgba(59,130,246,0.8)':avg>=window.CampusGrading.passMark(false)?'rgba(245,158,11,0.8)':'rgba(239,68,68,0.8)');
     window.analyticsChartInstances.unitRankingChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[
         {label:'Average Score (%)',data:avgData,backgroundColor:colors,borderColor:colors.map(color=>color.replace('0.8','1')),borderWidth:1,borderRadius:4},
         {label:'Pass Rate (%)',data:passData,backgroundColor:'rgba(139,92,246,0.5)',borderColor:'#8b5cf6',borderWidth:1,borderRadius:4}
@@ -1135,9 +1120,9 @@ window.renderGradeByExamChart = function(marks) {
             const score = m[field] || 0;
             const key = ['CAT1', 'CAT2', 'EXAM'][idx];
             if (score !== null) {
-                if (score >= 75) grades[key].A++;
-                else if (score >= 65) grades[key].B++;
-                else if (score >= 60) grades[key].C++;
+                if (score>=window.CampusGrading.min(0,false)) grades[key].A++;
+                else if (score>=window.CampusGrading.min(1,false)) grades[key].B++;
+                else if (score>=window.CampusGrading.passMark(false)) grades[key].C++;
                 else grades[key].FAIL++;
             }
         });
@@ -1197,12 +1182,12 @@ window.renderDifficultyHeatmap = function(marks) {
     let html = '';
     sorted.forEach(item => {
         let color, label;
-        if (item.avg >= 75) { color = '#dcfce7'; label = '🟢 Easy'; }
-        else if (item.avg >= 65) { color = '#fef3c7'; label = '🟡 Medium'; }
-        else if (item.avg >= 60) { color = '#fed7aa'; label = '🟠 Moderate'; }
+        if (item.avg>=window.CampusGrading.min(0,false)) { color = '#dcfce7'; label = '🟢 Easy'; }
+        else if (item.avg>=window.CampusGrading.min(1,false)) { color = '#fef3c7'; label = '🟡 Medium'; }
+        else if (item.avg>=window.CampusGrading.passMark(false)) { color = '#fed7aa'; label = '🟠 Moderate'; }
         else { color = '#fee2e2'; label = '🔴 Hard'; }
         
-        const textColor = item.avg >= 75 ? '#166534' : item.avg >= 65 ? '#92400e' : item.avg >= 60 ? '#9a3412' : '#991b1b';
+        const textColor = item.avg>=window.CampusGrading.min(0,false) ? '#166534' : item.avg>=window.CampusGrading.min(1,false) ? '#92400e' : item.avg>=window.CampusGrading.passMark(false) ? '#9a3412' : '#991b1b';
         
         html += `
             <div style="background: ${color}; border-radius: 8px; padding: 12px 16px; text-align: center; border: 1px solid ${textColor}33;">
@@ -1333,11 +1318,11 @@ window.renderProgressionTable = function(students, marks) {
         const blockCells = blockAverages.map(value => {
             if (value === null) return '<td style="padding:9px 10px;text-align:center;color:#94a3b8;">—</td>';
             const rounded = Math.round(value * 10) / 10;
-            const color = rounded >= 60 ? '#059669' : '#dc2626';
+            const color = rounded>=window.CampusGrading.passMark(false) ? '#059669' : '#dc2626';
             return '<td style="padding:9px 10px;text-align:center;font-weight:600;color:' + color + ';">' + rounded.toFixed(1) + '</td>';
         }).join('');
         const overall = average === null ? 'No published results' : (Math.round(average * 10) / 10).toFixed(1) + '%';
-        const overallColor = average === null ? '#64748b' : average >= 60 ? '#059669' : '#dc2626';
+        const overallColor = average === null ? '#64748b' : average>=window.CampusGrading.passMark(false) ? '#059669' : '#dc2626';
         return '<tr style="border-bottom:1px solid #e5e7eb;">' +
             '<td style="padding:9px 10px;font-weight:500;">' + window.escapeHtml(student.full_name || student.name || student.admission_number || student.student_id || 'Unknown') + '</td>' +
             blockCells +
@@ -1395,13 +1380,13 @@ window.renderAnalyticsLecturerTable = async function(marks, program, block, year
         const rows=[...aggregate.values()].map(item=>{
             const scores=[...item.learnerScores.values()];
             const avg=scores.length?scores.reduce((sum,value)=>sum+value,0)/scores.length:null;
-            const pass=scores.length?scores.filter(value=>value>=60).length/scores.length*100:null;
+            const pass=scores.length?scores.filter(value=>value>=window.CampusGrading.passMark(false)).length/scores.length*100:null;
             const learners=new Set([...item.learnerScores.keys()].map(key=>key.slice(key.lastIndexOf('|')+1))).size;
             return {...item,avg,pass,learners};
         }).sort((a,b)=>(b.avg===null?-1:b.avg)-(a.avg===null?-1:a.avg)||a.name.localeCompare(b.name));
         tbody.innerHTML=rows.map(item=>{
-            const color=item.avg===null?'#94a3b8':item.avg>=75?'#059669':item.avg>=60?'#2563eb':'#dc2626';
-            const label=item.avg===null?'No published marks':item.avg>=75?'Strong':item.avg>=60?'Satisfactory':'Needs review';
+            const color=item.avg===null?'#94a3b8':item.avg>=window.CampusGrading.min(0,false)?'#059669':item.avg>=window.CampusGrading.passMark(false)?'#2563eb':'#dc2626';
+            const label=item.avg===null?'No published marks':item.avg>=window.CampusGrading.min(0,false)?'Strong':item.avg>=window.CampusGrading.passMark(false)?'Satisfactory':'Needs review';
             return '<tr style="border-bottom:1px solid #e5e7eb;">' +
                 '<td style="padding:10px 12px;font-weight:600;">'+window.escapeHtml(item.name)+'</td>' +
                 '<td style="padding:10px 12px;text-align:center;">'+item.units.size+'</td>' +
@@ -1467,10 +1452,10 @@ window.renderAnalyticsSubjectTable = async function(marks, students, program, bl
         if (score === null) return;
         item.total += score;
         item.scoredCount++;
-        if (score >= 60) item.passCount++;
-        if (score >= 75) item.aCount++;
-        else if (score >= 65) item.bCount++;
-        else if (score >= 60) item.cCount++;
+        if (score>=window.CampusGrading.passMark(false)) item.passCount++;
+        if (score>=window.CampusGrading.min(0,false)) item.aCount++;
+        else if (score>=window.CampusGrading.min(1,false)) item.bCount++;
+        else if (score>=window.CampusGrading.passMark(false)) item.cCount++;
         else item.failCount++;
     });
 
@@ -1499,9 +1484,9 @@ window.renderAnalyticsSubjectTable = async function(marks, students, program, bl
             grade: gradeInfo.grade,
             points: gradeInfo.points,
             color: gradeInfo.color,
-            status: item.scoredCount === 0 ? '⏳ No Scores' : avg >= 60 ? '✅ Passing' : '⚠️ At Risk',
-            statusColor: item.scoredCount === 0 ? '#94a3b8' : avg >= 60 ? '#10b981' : '#ef4444',
-            difficulty: item.scoredCount === 0 ? '—' : avg >= 75 ? '🟢 Easy' : avg >= 65 ? '🟡 Medium' : avg >= 60 ? '🟠 Moderate' : '🔴 Hard',
+            status: item.scoredCount === 0 ? '⏳ No Scores' : avg>=window.CampusGrading.passMark(false) ? '✅ Passing' : '⚠️ At Risk',
+            statusColor: item.scoredCount === 0 ? '#94a3b8' : avg>=window.CampusGrading.passMark(false) ? '#10b981' : '#ef4444',
+            difficulty: item.scoredCount === 0 ? '—' : avg>=window.CampusGrading.min(0,false) ? '🟢 Easy' : avg>=window.CampusGrading.min(1,false) ? '🟡 Medium' : avg>=window.CampusGrading.passMark(false) ? '🟠 Moderate' : '🔴 Hard',
             block: item.block
         };
     }).sort((a, b) => b.avg - a.avg || a.name.localeCompare(b.name));
@@ -1556,10 +1541,10 @@ window.renderAnalyticsStudentTable = function(students, marks) {
         const hasScores = marksData.count > 0;
         const avg = hasScores ? Math.round((marksData.total / marksData.count) * 10) / 10 : null;
         const gradeInfo = window.getGradeInfo(avg);
-        const status = !hasScores ? '⏳ No Data' : avg >= 60 ? '✅ Passing' : '⚠️ At Risk';
-        const statusColor = !hasScores ? '#94a3b8' : avg >= 60 ? '#10b981' : '#ef4444';
-        const riskLevel = !hasScores ? '⚪ N/A' : avg >= 60 ? '🟢 Low' : avg >= 50 ? '🟡 Medium' : '🔴 High';
-        const riskColor = !hasScores ? '#94a3b8' : avg >= 60 ? '#10b981' : avg >= 50 ? '#f59e0b' : '#ef4444';
+        const status = !hasScores ? '⏳ No Data' : avg>=window.CampusGrading.passMark(false) ? '✅ Passing' : '⚠️ At Risk';
+        const statusColor = !hasScores ? '#94a3b8' : avg>=window.CampusGrading.passMark(false) ? '#10b981' : '#ef4444';
+        const riskLevel = !hasScores ? '⚪ N/A' : avg>=window.CampusGrading.passMark(false) ? '🟢 Low' : avg >= 50 ? '🟡 Medium' : '🔴 High';
+        const riskColor = !hasScores ? '#94a3b8' : avg>=window.CampusGrading.passMark(false) ? '#10b981' : avg >= 50 ? '#f59e0b' : '#ef4444';
         
         html += `
             <tr style="border-bottom:1px solid #e5e7eb;">
@@ -1595,7 +1580,7 @@ window.renderAnalyticsBlockTable = function(students, marks, selectedBlock) {
         const learner = window.getAnalyticsStudentIdentifiers(mark)[0] || String(mark.student_name || '').trim().toLowerCase();
         if (learner) item.learners.add(learner);
         item.total += score; item.count++;
-        if (score >= 60) item.passed++; else item.atRisk++;
+        if (score>=window.CampusGrading.passMark(false)) item.passed++; else item.atRisk++;
         if (score > item.topScore) { item.topScore = score; item.topStudent = mark.student_name || mark.admission_number || mark.student_id || 'N/A'; }
     });
     const order = value => {
@@ -1640,7 +1625,7 @@ window.renderAnalyticsProgramTable = function(students, marks) {
         if (programData[program] && score !== null) {
             programData[program].total += score;
             programData[program].count++;
-            if (score >= 60) programData[program].pass++;
+            if (score>=window.CampusGrading.passMark(false)) programData[program].pass++;
         }
     });
     
@@ -1657,7 +1642,7 @@ window.renderAnalyticsProgramTable = function(students, marks) {
         const passRate = data.count > 0 ? Math.round((data.pass / data.count) * 100) : null;
         const programType = program === 'KRCHN' ? 'KRCHN' : 'TVET';
         const level = program.startsWith('D') ? 'Diploma' : program.startsWith('C') ? 'Certificate' : program.startsWith('A') ? 'Artisan' : 'Other';
-        const perfColor = avg === null ? '#94a3b8' : avg >= 60 ? '#10b981' : '#ef4444';
+        const perfColor = avg === null ? '#94a3b8' : avg>=window.CampusGrading.passMark(false) ? '#10b981' : '#ef4444';
         
         html += `
             <tr style="border-bottom:1px solid #e5e7eb;">
@@ -1692,7 +1677,7 @@ window.renderAnalyticsTrendsTable = function(students, marks) {
         const score = window.getAnalyticsEffectiveScore(mark);
         if (!year || score === null) return;
         if (!yearData.has(year)) yearData.set(year,{total:0,count:0,passed:0,learners:new Set()});
-        const item=yearData.get(year); item.total+=score; item.count++; if(score>=60)item.passed++;
+        const item=yearData.get(year); item.total+=score; item.count++; if(score>=window.CampusGrading.passMark(false))item.passed++;
         const learner=window.getAnalyticsStudentIdentifiers(mark)[0]; if(learner)item.learners.add(learner);
     });
         const yearNumber=value=>Number((String(value).match(/(?:19|20)\d{2}/)||[])[0]||0);
@@ -1732,8 +1717,8 @@ window.renderAnalyticsExamDetails = function(marks, students) {
         const total = window.getAnalyticsEffectiveScore(m);
         const hasScore = total !== null;
         const gradeInfo = window.getGradeInfo(total);
-        const status = !hasScore ? '⏳ Pending' : total >= 60 ? '✅ Pass' : '❌ Fail';
-        const statusColor = !hasScore ? '#f59e0b' : total >= 60 ? '#10b981' : '#ef4444';
+        const status = !hasScore ? '⏳ Pending' : total>=window.CampusGrading.passMark(false) ? '✅ Pass' : '❌ Fail';
+        const statusColor = !hasScore ? '#f59e0b' : total>=window.CampusGrading.passMark(false) ? '#10b981' : '#ef4444';
         html += `
             <tr style="border-bottom:1px solid #e5e7eb;">
                 <td style="padding:10px 12px;">${index + 1}</td>
@@ -1770,7 +1755,7 @@ window.renderUnitRankings = function(marks, students, program, block) {
         const score=window.getAnalyticsEffectiveScore(mark);if(score===null)return;
         const key=[programCode.toLowerCase(),period.toLowerCase(),name.toLowerCase()].join('|');
         if(!unitData.has(key))unitData.set(key,{name,program:programCode,block:period,total:0,count:0,pass:0,learners:new Set(),scores:[]});
-        const item=unitData.get(key);item.total+=score;item.count++;item.scores.push(score);if(score>=60)item.pass++;
+        const item=unitData.get(key);item.total+=score;item.count++;item.scores.push(score);if(score>=window.CampusGrading.passMark(false))item.pass++;
         const learner=window.getAnalyticsStudentIdentifiers(mark)[0];if(learner)item.learners.add(learner);
     });
     const sorted=[...unitData.values()].map(item=>({...item,avg:Math.round(item.total/item.count*10)/10,passRate:Math.round(item.pass/item.count*100),highest:Math.max(...item.scores),lowest:Math.min(...item.scores)}))
@@ -1780,9 +1765,9 @@ window.renderUnitRankings = function(marks, students, program, block) {
         '<th style="padding:10px 12px;text-align:left;">Rank</th><th style="padding:10px 12px;text-align:left;">Unit / Programme / Block</th><th style="padding:10px 12px;text-align:center;">Learners</th><th style="padding:10px 12px;text-align:center;">Avg Score</th><th style="padding:10px 12px;text-align:center;">Pass Rate</th><th style="padding:10px 12px;text-align:center;">Highest</th><th style="padding:10px 12px;text-align:center;">Lowest</th><th style="padding:10px 12px;text-align:center;">Performance</th></tr></thead><tbody>';
     sorted.slice(0,15).forEach((item,index)=>{
         const rank=index+1,medal=rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':'#'+rank;
-        const color=item.avg>=75?'#10b981':item.avg>=65?'#3b82f6':item.avg>=60?'#f59e0b':'#ef4444';
+        const color=item.avg>=window.CampusGrading.min(0,false)?'#10b981':item.avg>=window.CampusGrading.min(1,false)?'#3b82f6':item.avg>=window.CampusGrading.passMark(false)?'#f59e0b':'#ef4444';
         const metadata=[item.program,item.block].filter(Boolean).join(' · ');
-        const performance=item.avg>=75?'Distinction':item.avg>=65?'Credit':item.avg>=60?'Pass':'Fail';
+        const performance=item.avg>=window.CampusGrading.min(0,false)?'Distinction':item.avg>=window.CampusGrading.min(1,false)?'Credit':item.avg>=window.CampusGrading.passMark(false)?'Pass':'Fail';
         html+='<tr style="border-bottom:1px solid #e5e7eb;'+(index%2===0?'background:#f8fafc;':'')+'">' +
             '<td style="padding:10px 12px;font-weight:700;text-align:center;">'+medal+'</td>' +
             '<td style="padding:10px 12px;font-weight:500;">'+window.escapeHtml(item.name)+'<small style="display:block;color:#64748b;margin-top:3px;">'+window.escapeHtml(metadata)+'</small></td>' +
@@ -1912,7 +1897,7 @@ window.renderWeakStudents = function(students, marks) {
         const data = window.getAnalyticsStudentIdentifiers(s).map(id => studentAverages[id]).find(Boolean);
         if (data && data.count > 0) {
             const avg = Math.round((data.total / data.count) * 10) / 10;
-            if (avg < 60) {
+            if (avg<window.CampusGrading.passMark(false)) {
                 studentData.push({
                     student: s,
                     avg: avg,
@@ -2009,7 +1994,7 @@ window.renderBlockFilterStats = function(students, marks, selectedBlock) {
             if (score !== null) {
                 blockStats[block].totalScore += score;
                 blockStats[block].scoredCount++;
-                if (score >= 60) blockStats[block].pass++;
+                if (score>=window.CampusGrading.passMark(false)) blockStats[block].pass++;
                 else blockStats[block].fail++;
             } else {
                 blockStats[block].pending++;
@@ -2031,10 +2016,10 @@ window.renderBlockFilterStats = function(students, marks, selectedBlock) {
     let html = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">`;
     displayBlocks.forEach(block => {
         const data = blockStats[block];
-        const statusColor = data.avg >= 60 ? '#10b981' : (data.avg > 0 ? '#dc2626' : '#f59e0b');
+        const statusColor = data.avg>=window.CampusGrading.passMark(false) ? '#10b981' : (data.avg > 0 ? '#dc2626' : '#f59e0b');
         const passRate = data.scoredCount > 0 ? Math.round((data.pass / data.scoredCount) * 100) : 0;
         html += `
-            <div style="background:${data.avg >= 60 ? '#f0fdf4' : data.avg > 0 ? '#fef2f2' : '#fefce8'};border:2px solid ${statusColor};border-radius:12px;padding:16px;text-align:center;">
+            <div style="background:${data.avg>=window.CampusGrading.passMark(false) ? '#f0fdf4' : data.avg > 0 ? '#fef2f2' : '#fefce8'};border:2px solid ${statusColor};border-radius:12px;padding:16px;text-align:center;">
                 <div style="font-weight:700;font-size:14px;color:#1e293b;">${block}</div>
                 <div style="font-size:11px;color:#64748b;">${data.total} learners</div>
                 <div style="font-size:24px;font-weight:700;color:${statusColor};margin:8px 0;">${data.avg}%</div>
@@ -2185,12 +2170,12 @@ window.renderConsolidatedMarksheet = function() {
             if (previous !== undefined) {
                 record.total -= previous;
                 record.count--;
-                if (previous >= 60) record.passed--;
+                if (previous>=window.CampusGrading.passMark(false)) record.passed--;
             }
             record.units[unit] = score;
             record.total += score;
             record.count++;
-            if (score >= 60) record.passed++;
+            if (score>=window.CampusGrading.passMark(false)) record.passed++;
         }
     });
     
@@ -2202,9 +2187,9 @@ window.renderConsolidatedMarksheet = function() {
         // Fix: Ensure points are correct even if grade is N/A
         let points = gradeInfo.points;
         if (gradeInfo.grade === 'N/A' && avg > 0) {
-            if (avg >= 75) points = 4;
-            else if (avg >= 65) points = 3;
-            else if (avg >= 60) points = 2;
+            if (avg>=window.CampusGrading.min(0,false)) points = 4;
+            else if (avg>=window.CampusGrading.min(1,false)) points = 3;
+            else if (avg>=window.CampusGrading.passMark(false)) points = 2;
             else points = 0;
         }
         
@@ -2217,8 +2202,8 @@ window.renderConsolidatedMarksheet = function() {
             points: points,
             gradeColor: gradeInfo.color,
             passRate: passRate,
-            status: data.count === 0 ? '⏳ Pending' : (avg >= 60 ? '✅ Pass' : '❌ Fail'),
-            statusColor: data.count === 0 ? '#f59e0b' : (avg >= 60 ? '#10b981' : '#ef4444')
+            status: data.count === 0 ? '⏳ Pending' : (avg>=window.CampusGrading.passMark(false) ? '✅ Pass' : '❌ Fail'),
+            statusColor: data.count === 0 ? '#f59e0b' : (avg>=window.CampusGrading.passMark(false) ? '#10b981' : '#ef4444')
         };
     });
     
@@ -2303,7 +2288,7 @@ window.renderConsolidatedMarksheet = function() {
                 topScore = avg;
                 topPerformer = student.full_name || 'Unknown';
             }
-            if (avg >= 60) totalPassed++;
+            if (avg>=window.CampusGrading.passMark(false)) totalPassed++;
         }
         
         html += `<tr style="border-bottom: 1px solid #e5e7eb; ${index % 2 === 0 ? 'background: #f8fafc;' : ''}">`;
@@ -2315,7 +2300,7 @@ window.renderConsolidatedMarksheet = function() {
         units.forEach(unit => {
             const score = data.units[unit];
             const displayScore = (score !== undefined && score !== null) ? score : '__';
-            const isPass = score !== undefined && score !== null && score >= 60;
+            const isPass = score !== undefined && score !== null && score>=window.CampusGrading.passMark(false);
             const color = (score !== undefined && score !== null) ? (isPass ? '#10b981' : '#ef4444') : '#94a3b8';
             html += `<td style="padding: 4px 6px; text-align: center; font-weight: 600; color: ${color}; font-size: 12px;">${displayScore}</td>`;
         });

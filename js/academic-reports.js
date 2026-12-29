@@ -91,7 +91,7 @@
         canProceed: function(marks, programCode) {
             if (!marks || marks.length === 0) return false;
             const isTVET = this.isTVET(programCode);
-            const passThreshold = isTVET ? 50 : 60;
+            const passThreshold = window.CampusGrading.passMark(isTVET);
             
             // Check if all marks are passing
             const allPassed = marks.every(m => {
@@ -396,29 +396,17 @@
     // ============================================================
     function calculateTVETGrade(score) {
         if (score === null || score === undefined || score === '') return 'PENDING';
-        if (score >= 75) return 'A';
-        if (score >= 65) return 'B';
-        if (score >= 50) return 'C';
-        return 'FAIL';
+        return window.CampusGrading.letter(score, true);
     }
 
     function calculateTVETPoints(grade) {
         if (!grade) return 0;
-        const points = {
-            'A': 4.0,
-            'B': 3.0,
-            'C': 2.0,
-            'FAIL': 0.0
-        };
-        return points[grade] || 0;
+        return window.CampusGrading.points(grade, true);
     }
 
     function getTVETStatus(score) {
         if (score === null || score === undefined || score === '') return 'PENDING';
-        if (score >= 75) return 'EXCELLENT';
-        if (score >= 65) return 'GOOD';
-        if (score >= 50) return 'SATISFACTORY';
-        return 'FAIL';
+        return window.CampusGrading.scoreRemark(score, true).toUpperCase();
     }
 
     // ============================================================
@@ -426,29 +414,17 @@
     // ============================================================
     function calculateNursingGrade(score) {
         if (score === null || score === undefined || score === '') return 'PENDING';
-        if (score >= 75) return 'A';
-        if (score >= 65) return 'B';
-        if (score >= 60) return 'C';
-        return 'D';
+        return window.CampusGrading.letter(score, false);
     }
 
     function calculateNursingPoints(grade) {
         if (!grade) return 0;
-        const points = {
-            'A': 4.0,
-            'B': 3.0,
-            'C': 2.0,
-            'D': 0.0
-        };
-        return points[grade] || 0;
+        return window.CampusGrading.points(grade, false);
     }
 
     function getNursingStatus(score) {
         if (score === null || score === undefined || score === '') return 'PENDING';
-        if (score >= 75) return 'DISTINCTION';
-        if (score >= 65) return 'CREDIT';
-        if (score >= 60) return 'PASS';
-        return 'FAIL';
+        return window.CampusGrading.scoreRemark(score, false).toUpperCase();
     }
 
     // ============================================================
@@ -617,17 +593,13 @@
     // 10. GET GRADE FROM GPA
     // ============================================================
     function getGradeFromGPA(gpa) {
-        if (gpa >= 3.75) return 'A';
-        if (gpa >= 3.0) return 'B';
-        if (gpa >= 2.0) return 'C';
-        return 'D';
+        const bands = window.CampusGrading.bands(false);
+        return (bands.find((b, i) => gpa >= (i ? b.points : b.points - 0.25)) || bands[bands.length - 1]).grade;
     }
 
     function getGradeFromGPATVET(gpa) {
-        if (gpa >= 3.75) return 'A';
-        if (gpa >= 3.0) return 'B';
-        if (gpa >= 2.0) return 'C';
-        return 'FAIL';
+        const bands = window.CampusGrading.bands(true);
+        return (bands.find((b, i) => gpa >= (i ? b.points : b.points - 0.25)) || bands[bands.length - 1]).grade;
     }
 
     // ============================================================
@@ -639,7 +611,7 @@
     // ============================================================
     // 12. LOAD MY MARKS WITH HOLLOW STAR SUPPORT - NO DEMO DATA
     // ============================================================
-    async function loadMyMarks() {
+    async function loadMyMarks() { await window.CampusGrading.load();
         if (window.waitForStudentPortalContext) await window.waitForStudentPortalContext();
         const tbody = document.getElementById('my_marks_table_body');
         if (!tbody) return;
@@ -1023,7 +995,7 @@
         const user = window.currentUserProfile || {};
         const userProgram = user.program || '';
         const isTVET = PROGRAM.isTVET(userProgram);
-        const threshold = isTVET ? 50 : 60;
+        const threshold = window.CampusGrading.passMark(isTVET);
         
         const ctx1 = document.getElementById('myMarksGradeChart');
         if (ctx1) {
@@ -1130,7 +1102,7 @@
                 
                 const labels = sortedMarks.map(m => m.unit_code || getUnitCode(m.subject_name) || 'N/A');
                 const scoresData = sortedMarks.map(m => m.final_score || 0);
-                const passThreshold = isTVET ? 50 : 60;
+                const passThreshold = window.CampusGrading.passMark(isTVET);
                 const thresholdLine = scoresData.map(() => passThreshold);
                 const averageScore = scoresData.reduce((a, b) => a + b, 0) / scoresData.length || 0;
                 const avgLine = scoresData.map(() => averageScore);
@@ -1230,7 +1202,7 @@
     let gradeChart = null;
     let currentGrades = [];
 
-    async function loadSemesterReport() {
+    async function loadSemesterReport() { await window.CampusGrading.load();
         const tbody = document.getElementById('grades-table-body');
         if (!tbody) return;
         tbody.innerHTML = `<tr><td colspan="9" style="padding:40px;text-align:center;color:#94a3b8;"><div class="loading-spinner"></div> Loading academic results...</td></tr>`;
@@ -1438,7 +1410,7 @@
     // ============================================================
     // 16. YEARLY REPORT
     // ============================================================
-    async function loadYearlyReport() {
+    async function loadYearlyReport() { await window.CampusGrading.load();
         const user = window.currentUserProfile || window.db?.currentUserProfile || {};
         const program = user.program || user.program_code || user.program_type || '';
         await ensureAcademicStructure(user);
@@ -1479,7 +1451,7 @@
             });
         }
 
-        const passMark = PROGRAM.isTVET(program) ? 50 : 60;
+        const passMark = window.CampusGrading.passMark(PROGRAM.isTVET(program));
         const credits = grades.filter(g => Number(g.final_score) >= passMark)
             .reduce((sum, g) => sum + (Number(g.credits) || 3), 0);
         const gpa = calculateGPA(grades);
@@ -1506,7 +1478,7 @@
     // 17. FULL TRANSCRIPT WITH "PROCEED TO NEXT BLOCK" MESSAGE
 // Message appears AFTER academic period summary (at bottom of each period)
 // ============================================================
-async function loadTranscript() {
+async function loadTranscript() { await window.CampusGrading.load();
     const tbody = document.getElementById('transcript-table-body');
     if (!tbody) return;
 
@@ -1568,7 +1540,7 @@ async function loadTranscript() {
     let pendingCourses = 0;
     
     const isTVET = PROGRAM.isTVET(userProgram);
-    const passThreshold = isTVET ? 50 : 60;
+    const passThreshold = window.CampusGrading.passMark(isTVET);
     
     // ✅ Build transcript HTML
     let html = '';
@@ -2003,7 +1975,7 @@ function updateTranscriptSummary(attempted, earned, courses, cgpa) {
                     totalCredits += credits;
                 }
                 totalUnits++;
-                const threshold = isTVET ? 50 : 60;
+                const threshold = window.CampusGrading.passMark(isTVET);
                 const score = m.final_score || 0;
                 if (score >= threshold) passed++;
                 else if (score > 0) failed++;
@@ -2043,7 +2015,7 @@ function updateTranscriptSummary(attempted, earned, courses, cgpa) {
                 if (!latest) return { mark, retaken: false };
 
                 const retakeScore = numericMark(latest, ['retake_score','total_score','exam_score','final_score','score','marks','mark']);
-                const threshold = PROGRAM.isTVET(userProgram) ? 50 : 60;
+                const threshold = window.CampusGrading.passMark(PROGRAM.isTVET(userProgram));
                 const statusValue = String(latest.retake_status || latest.status || latest.final_status || '').trim().toUpperCase();
                 if (retakeScore < threshold && !['PASS','PASSED'].includes(statusValue)) return { mark, retaken: false };
 
