@@ -4648,3 +4648,5 @@ html:not(#_#_#_#_) body #view-students>div:first-child button{background:rgba(25
 html:not(#_#_#_#_) body #view-students button.sm-tab-btn.active{background:var(--sm)!important;color:#fff!important;box-shadow:0 6px 14px color-mix(in srgb,var(--sm) 32%,transparent)!important}
 html:not(#_#_#_#_) body #view-students button.sm-tab-btn.active :is(i,span){color:#fff!important}
 html:not(#_#_#_#_) body #view-students .cn-adm-tabs button.is-active,html:not(#_#_#_#_) body #view-students .ia-primary-btn{background:var(--sm)!important;border-color:var(--sm)!important;color:#fff!important}
+html:not(#_#_#_#_) body #view-students button.sm-tab-btn.active,html:not(#_#_#_#_) body #view-students button.sm-tab-btn.active :is(i,span:not([id])),html:not(#_#_#_#_) body #view-students .cn-adm-tabs button.is-active,html:not(#_#_#_#_) body #view-students .ia-primary-btn{-webkit-text-fill-color:#fff!important}
+html:not(#_#_#_#_) body #view-students button.sm-tab-btn.active span[id]{-webkit-text-fill-color:#92400e!important;color:#92400e!important;background:#fef3c7!important}
