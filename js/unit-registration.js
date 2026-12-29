@@ -795,9 +795,9 @@
 
             let mode = 'blocked';
             let message = 'Your next academic period is not yet approved. Submit your Session Report and wait for institutional approval.';
-            // A new student stays open for their first period until a Session Report
-            // exists, so registering one batch of units does not lock out the rest.
-            if (!latestReport && hasInitialPlacement) {
+            // A new student stays open for their first period until a Session Report is
+            // approved: a pending or rejected one does not lock them out (same rule as the database).
+            if (!hasApproval && hasInitialPlacement) {
                 mode = 'initial';
                 message = 'Your initial academic placement is active. You can register units for your assigned first period.';
                 if (this.blockFilter) {
