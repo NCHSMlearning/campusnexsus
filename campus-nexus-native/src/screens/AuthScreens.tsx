@@ -12,11 +12,12 @@ import { describeError, UserError } from '../lib/errors';
 import { Button, Card, Field, Icon, Notice, s, Segments, Text } from '../ui/kit';
 import { openLink } from '../ui/links';
 import { useTheme } from '../ui/theme';
+import { Chip, faded, Feature, Glass, LOOKS, white } from '../ui/art';
 
 const emblem = require('../../assets/emblem.png');
 
 /** A coloured header with the logo, and the form on a raised card under it. */
-function Frame({ title, detail, logo, children }: { title: string; detail: string; logo?: string | null; children: React.ReactNode }) {
+function Frame({ title, detail, logo, extra, children }: { title: string; detail: string; logo?: string | null; extra?: React.ReactNode; children: React.ReactNode }) {
   const { c } = useTheme();
   const { notice } = useAuth();
   const [failed, setFailed] = useState(false);
@@ -36,6 +37,7 @@ function Frame({ title, detail, logo, children }: { title: string; detail: strin
               </View>
               <Text variant="title" color={c.onHero} style={s.center} accessibilityRole="header">{title}</Text>
               <Text variant="small" color={c.onHeroSoft} style={s.center}>{detail}</Text>
+              {extra}
             </View>
           </SafeAreaView>
         </LinearGradient>
@@ -69,11 +71,6 @@ function useSubmit(action: () => Promise<void>) {
 }
 
 type Area = 'start' | 'school' | 'nurseiq' | 'exams';
-const AREAS: { area: Area; title: string; detail: string; icon: React.ComponentProps<typeof Icon>['name'] }[] = [
-  { area: 'school', title: 'School LMS', detail: 'Students and staff of a college', icon: 'school' },
-  { area: 'nurseiq', title: 'NurseIQ', detail: 'NCLEX, FQE and NCK revision', icon: 'bulb' },
-  { area: 'exams', title: 'Examination module', detail: 'Sit an online exam', icon: 'create' },
-];
 type Mode = 'register' | 'signin';
 /** NurseIQ learners have their own accounts; no college code is needed. */
 function LearnerScreen({ back }: { back: React.ReactNode }) {
@@ -90,7 +87,11 @@ function LearnerScreen({ back }: { back: React.ReactNode }) {
     if (!(await learnerRegister(name.trim(), email.trim().toLowerCase(), password))) { setSent(true); setMode('signin'); }
   });
   return (
-    <Frame title="NurseIQ" detail="NCLEX, FQE and NCK revision. Create a free account to start.">
+    <Frame title="NurseIQ" detail="Practise questions, see why each answer is right, and track your progress." extra={(
+      <View style={a.programmes}>{(['nclex', 'fqe', 'nck'] as const).map(id => (
+        <View key={id} style={s.grow}><Feature look={LOOKS[id]} style={a.programme}><Icon name={LOOKS[id].icon} size={24} color={white} /><Text variant="strong" color={white}>{id.toUpperCase()}</Text></Feature></View>
+      ))}</View>
+    )}>
       <Segments<Mode> value={mode} onChange={v => { setMode(v); clear(); }} options={[{ value: 'register', label: 'New account' }, { value: 'signin', label: 'Sign in' }]} />
       <LoadingOverlay visible={busy} title={joining ? 'Creating your account' : 'Signing you in'} detail="NurseIQ" />
       {sent && <Notice tone="good" icon="mail">Open the confirmation link we emailed you, then sign in here.</Notice>}
@@ -104,10 +105,6 @@ function LearnerScreen({ back }: { back: React.ReactNode }) {
     </Frame>
   );
 }
-
-const TILES: Record<string, readonly [string, string]> = {
-  school: ['#1D4ED8', '#0B2A6F'], nurseiq: ['#F0A800', '#B45309'], exams: ['#0F9F7A', '#075E54'],
-};
 
 /** The first page: which part of Campus Nexus the person wants. */
 export function WelcomeScreen() {
@@ -139,24 +136,35 @@ export function WelcomeScreen() {
             <View style={a.brandBlock}>
               <View style={a.plate}><Image source={emblem} style={a.emblem} resizeMode="contain" accessibilityLabel="Campus Nexus" /></View>
               <Text variant="display" color={c.onHero} style={s.center} accessibilityRole="header">Welcome to Campus Nexus</Text>
-              <Text color={c.onHeroSoft} style={s.center}>What would you like to open?</Text>
+              <Text color={c.onHeroSoft} style={s.center}>Learn, revise and pass. Where to today?</Text>
             </View>
           </Enter>
         </SafeAreaView>
       </LinearGradient>
       <View style={a.choices}>
         {!!notice && <Notice tone="warn" icon="information-circle">{notice}</Notice>}
-        {AREAS.map((x, i) => (
-          <Enter key={x.area} order={i + 1}>
-            <Card label={x.title} onPress={() => setArea(x.area)} style={a.choice}>
-              <LinearGradient colors={TILES[x.area]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={a.tile}>
-                <Icon name={x.icon} size={28} color="#FFFFFF" />
-              </LinearGradient>
-              <View style={s.grow}><Text variant="heading">{x.title}</Text><Text variant="small" color={c.soft}>{x.detail}</Text></View>
-              <View style={[a.go, { backgroundColor: c.brandSoft }]}><Icon name="arrow-forward" size={18} color={c.brand} /></View>
-            </Card>
-          </Enter>
-        ))}
+        <Enter order={1}>
+          <Feature look={LOOKS.iq} label="NurseIQ" onPress={() => setArea('nurseiq')} style={a.featured}>
+            <View style={s.between}><Glass icon="bulb" size={58} /><Chip label="Free trial" /></View>
+            <Text variant="title" color={white}>NurseIQ</Text>
+            <Text color={faded}>Revise smarter and walk into your licensing exam ready.</Text>
+            <View style={a.chipRow}><Chip label="NCLEX" /><Chip label="FQE" /><Chip label="NCK" /><View style={s.grow} /><Icon name="arrow-forward-circle" size={34} color={white} /></View>
+          </Feature>
+        </Enter>
+        <Enter order={2}>
+          <View style={a.pair}>
+            <View style={s.grow}><Feature look={LOOKS.school} label="School LMS" onPress={() => setArea('school')}>
+              <Glass icon="school" />
+              <Text variant="heading" color={white}>School LMS</Text>
+              <Text variant="small" color={faded}>Students and staff of a college</Text>
+            </Feature></View>
+            <View style={s.grow}><Feature look={LOOKS.exams} label="Examination module" onPress={() => setArea('exams')}>
+              <Glass icon="create" />
+              <Text variant="heading" color={white}>Exams</Text>
+              <Text variant="small" color={faded}>Sit an online examination</Text>
+            </Feature></View>
+          </View>
+        </Enter>
       </View>
     </ScrollView>
   );
@@ -246,14 +254,16 @@ const a = StyleSheet.create({
   banner: { borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingBottom: 56 },
   bannerInner: { gap: 4, paddingHorizontal: 24, paddingTop: 10, width: '100%', maxWidth: 480, alignSelf: 'center' },
   choices: { gap: 14, paddingHorizontal: 18, marginTop: -32, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 20 },
+  featured: { paddingVertical: 22, paddingHorizontal: 20 },
+  pair: { flexDirection: 'row', gap: 14, alignItems: 'stretch' },
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  programmes: { flexDirection: 'row', gap: 10, alignSelf: 'stretch', marginTop: 8 },
+  programme: { alignItems: 'center', gap: 4, padding: 12, borderRadius: 18 },
   orb: { position: 'absolute', backgroundColor: '#FFFFFF12' },
   orbTop: { width: 220, height: 220, borderRadius: 110, right: -70, top: -60 },
   orbLow: { width: 160, height: 160, borderRadius: 80, left: -60, bottom: -30 },
   themeButton: { alignSelf: 'flex-end' },
   brandBlock: { alignItems: 'center', gap: 10 },
-  tile: { width: 58, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  go: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   form: { gap: 16, padding: 20, borderRadius: 28 },
   // The emblem has navy artwork, so it always sits on white.
   plate: { width: 104, height: 104, borderRadius: 28, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },

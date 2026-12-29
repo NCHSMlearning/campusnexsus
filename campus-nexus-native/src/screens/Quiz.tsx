@@ -10,6 +10,9 @@ import { useTheme } from '../ui/theme';
 
 type Unit = { id: string; name: string; questions: Question[] };
 type Round = { unit: Unit; at: number; again: boolean };
+/** A mixed round started from a course dashboard, in place of choosing a topic. */
+export type Mix = 'quick' | 'mistakes' | 'challenge';
+const MIXES: Record<Mix, { name: string; size: number }> = { quick: { name: 'Quick quiz', size: 10 }, mistakes: { name: 'Review mistakes', size: 50 }, challenge: { name: 'Mixed challenge', size: 50 } };
 
 function group(questions: Question[]): Unit[] {
   const units = new Map<string, Question[]>();
@@ -20,8 +23,8 @@ function group(questions: Question[]): Unit[] {
 }
 
 /** Units, saved progress and the questions themselves. */
-export function Practice({ questions, store, onFinished }: {
-  questions: Question[]; store: PracticeStore; onFinished?: (unit: { id: string; name: string }, correct: number, total: number) => Promise<void>;
+export function Practice({ questions, store, mix, onExit, onFinished }: {
+  questions: Question[]; store: PracticeStore; mix?: Mix; onExit?: () => void; onFinished?: (unit: { id: string; name: string }, correct: number, total: number) => Promise<void>;
 }) {
   const { c } = useTheme();
   const [answers, setAnswers] = useState<Answers | null>(null);
@@ -30,14 +33,22 @@ export function Practice({ questions, store, onFinished }: {
   const [open, setOpen] = useState('');
   const load = useCallback(() => {
     setFailed(false);
-    store.load().then(setAnswers).catch(() => setFailed(true));
-  }, [store]);
+    store.load().then(found => {
+      if (mix) {
+        const pool = mix === 'mistakes' ? questions.filter(q => found[q.id]?.answered && !found[q.id].correct) : questions;
+        setRound({ unit: { id: mix, name: MIXES[mix].name, questions: shuffle(pool).slice(0, MIXES[mix].size) }, at: 0, again: true });
+      }
+      setAnswers(found);
+    }).catch(() => setFailed(true));
+    // The round is drawn once, when it starts.
+  }, [store]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(load, [load]);
-  useBack(round ? () => setRound(null) : null);
+  const leave = () => (mix && onExit ? onExit() : setRound(null));
+  useBack(round ? leave : null);
 
   if (failed) return <Page><Notice tone="warn" icon="cloud-offline">Your saved progress could not be loaded. Check your connection.</Notice><Button label="Try again" onPress={load} /></Page>;
   if (!answers) return <View style={q.wait}><Spinner /><Text color={c.soft}>Loading your progress…</Text></View>;
-  if (round) return <Quiz {...round} answers={answers} store={store} onAnswers={setAnswers} onFinished={onFinished} onExit={() => setRound(null)} />;
+  if (round) return <Quiz {...round} answers={answers} store={store} onAnswers={setAnswers} onFinished={onFinished} onExit={leave} />;
 
   const units = group(questions);
   const total = unitProgress(questions, answers);
@@ -116,7 +127,7 @@ function Quiz({ unit, at: first, again, answers, store, onAnswers, onFinished, o
         {Object.keys(unsaved).length > 0
           ? <><Notice tone="warn" icon="cloud-offline">Some answers are not saved yet.</Notice><Button label="Save again" onPress={() => save(unsaved)} /></>
           : <Notice tone="good" icon="checkmark-circle">Your progress is saved.</Notice>}
-        <Button label="Back to units" onPress={onExit} />
+        <Button label="Done" onPress={onExit} />
       </Page>
     );
   }
