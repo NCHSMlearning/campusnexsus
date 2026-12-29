@@ -421,117 +421,67 @@
       {title:'Account & Access',sub:'Role, status and permissions',icon:'fa-shield-halved'},
       {title:'Academic History',sub:'Units, grades and attendance',icon:'fa-clock-rotate-left'}
     ];
-    const shell=document.createElement('div');shell.className='ia-users-edit-shell';
-    const sidebar=document.createElement('aside');sidebar.className='ia-users-edit-sidebar';
-    sidebar.innerHTML='<div class="ia-users-edit-brand"><span><i class="fa-solid fa-graduation-cap"></i></span><div><b>CAMPUS <em>NEXUS</em></b><small>USER PROFILE MANAGEMENT</small></div></div><div class="ia-users-edit-progress"><span id="iaUsersEditProgress"></span></div><nav class="ia-users-edit-nav" aria-label="Edit user sections"></nav><div class="ia-users-edit-sidebar-note"><i class="fa-solid fa-lock"></i><span>Changes are saved securely to this institution profile.</span></div>';
-    const workspace=document.createElement('div');workspace.className='ia-users-edit-workspace';
-    const mainHeading=document.createElement('div');mainHeading.className='ia-users-edit-main-heading';
-    mainHeading.innerHTML='<div><span class="ia-users-eyebrow">ACCOUNT MANAGEMENT</span><h3>Update user profile</h3><p>Review each section and save all changes when complete.</p></div><span class="ia-users-stage-indicator" id="iaUsersEditStageIndicator">01 / 06</span>';
-    const stageHost=document.createElement('div');stageHost.className='ia-users-edit-stage-host';
-    const stageNodes=[];
-    const allStageSections=[ordinarySections[0],ordinarySections[1],ordinarySections[2],ordinarySections[3],accessSection,historySection];
-    stageDefinitions.forEach((definition,index)=>{
-      const panel=document.createElement('section');panel.className='ia-users-edit-stage';panel.hidden=index!==0;
-      const section=allStageSections[index];
-      if(section){
-        section.classList.add('ia-users-edit-section');
-        panel.appendChild(section);
-      }else{
-        const empty=document.createElement('div');empty.className='ia-users-stage-empty';empty.textContent='No additional information is available for this section.';panel.appendChild(empty);
-      }
-      stageHost.appendChild(panel);stageNodes.push(panel);
-      const nav=document.createElement('button');nav.type='button';nav.className='ia-users-edit-nav-item';nav.dataset.stage=String(index);
-      nav.innerHTML='<span class="ia-users-edit-nav-icon"><i class="fa-solid '+definition.icon+'"></i></span><span><b>'+definition.title+'</b><small>'+definition.sub+'</small></span><i class="fa-solid fa-check ia-users-stage-check"></i>';
-      sidebar.querySelector('.ia-users-edit-nav').appendChild(nav);
+    const tabNames=['Personal','Guardian & contact','Academics','Documents','Account & access','History'];
+    const make=(tag,cls,text)=>{const node=document.createElement(tag);node.className=cls;if(text)node.textContent=text;return node;};
+    const hero=make('header','cnx-hero'),who=make('div','cnx-who'),tabs=make('nav','cnx-tabs'),stageHost=make('div','cnx-body'),foot=make('footer','cnx-foot');
+    const close=make('button','cnx-close','×');close.type='button';close.setAttribute('aria-label','Close');close.addEventListener('click',()=>dialog.close());
+    const avatar=make('div','cnx-avatar');
+    const initials=(u.full_name||u.email||'U').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+    avatar.textContent=initials;
+    const showPhoto=url=>{const image=document.createElement('img');image.alt='Profile photo';image.referrerPolicy='no-referrer';image.src=url;image.onerror=()=>{avatar.textContent=initials;};avatar.replaceChildren(image);};
+    resolveUserPhoto(u.profile_photo_url||u.passport_url,u.user_id).then(url=>{if(url)showPhoto(url);}).catch(()=>{});
+    const info=make('div','cnx-info');
+    info.append(make('h2','',u.full_name||u.email||'User'),make('p','',[u.admission_number||u.student_id||u.staff_id,u.email].filter(Boolean).join(' · ')));
+    const chips=make('div','cnx-chips');[label(u.role||'user'),label(u.status||'pending'),u.program||u.department].filter(Boolean).forEach(text=>chips.append(make('span','cnx-chip',text)));
+    const choosePhoto=make('button','cnx-photo','Change photo');choosePhoto.type='button';
+    const photoInput=document.createElement('input');photoInput.type='file';photoInput.accept='image/jpeg,image/png,image/webp';photoInput.hidden=true;photoInput.id='iaUsersProfilePhotoInput';
+    const photoStatus=make('small','cnx-photo-status');photoStatus.setAttribute('role','status');
+    choosePhoto.addEventListener('click',()=>photoInput.click());
+    photoInput.addEventListener('change',async()=>{
+      const file=photoInput.files?.[0];if(!file)return;
+      if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>2*1024*1024){photoStatus.textContent='Choose a JPG, PNG or WebP up to 2 MB.';photoInput.value='';return;}
+      choosePhoto.disabled=true;photoStatus.textContent='Uploading…';
+      try{const signed=await uploadUserProfilePhoto(file,u);if(signed)showPhoto(signed);photoStatus.textContent='Photo saved.';}
+      catch(error){photoStatus.textContent=error.message||'Photo upload failed.';}
+      finally{choosePhoto.disabled=false;photoInput.value='';}
+    });
+    chips.append(choosePhoto,photoInput,photoStatus);info.append(chips);who.append(avatar,info);hero.append(close,who);
+    const stageNodes=[],allStageSections=[ordinarySections[0],ordinarySections[1],ordinarySections[2],ordinarySections[3],accessSection,historySection];
+    let activeStage=0;
+    const renderStage=()=>{
+      stageNodes.forEach((panel,index)=>{panel.hidden=index!==activeStage;});
+      [...tabs.children].forEach((button,index)=>button.setAttribute('aria-selected',String(index===activeStage)));
+      stageHost.scrollTop=0;
+    };
+    tabNames.forEach((name,index)=>{
+      const panel=make('div','cnx-panel');
+      if(allStageSections[index])panel.append(allStageSections[index]);else panel.append(make('p','cnx-empty','Nothing recorded yet.'));
+      stageHost.append(panel);stageNodes.push(panel);
+      const tab=make('button','',name);tab.type='button';tab.setAttribute('role','tab');tab.addEventListener('click',()=>{activeStage=index;renderStage();});tabs.append(tab);
     });
     const controls=editForm.querySelector('.ia-users-edit-actions');
     const saveControl=controls?.querySelector('.ia-users-save-btn');
     const cancelControl=controls?.querySelector('#iaUsersEditCancel');
     const passwordReset=editForm.querySelector('.ia-users-password-reset');
     const feedbackNode=$('iaUsersEditFeedback');
-    const feedback=feedbackNode||document.createElement('p');
-    const formHero=editForm.querySelector('.ia-users-edit-hero');
-    if(formHero){
-      const photoCard=document.createElement('div');photoCard.className='ia-users-photo-editor';
-      const photoFrame=document.createElement('div');photoFrame.className='ia-users-photo-frame';
-      const photoInitials=(u.full_name||u.email||'U').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
-      photoFrame.textContent=photoInitials;
-      const photoImage=document.createElement('img');photoImage.alt='User profile photo';photoImage.hidden=true;
-      photoFrame.append(photoImage);
-      const photoInfo=document.createElement('div');photoInfo.className='ia-users-photo-info';
-      photoInfo.innerHTML='<strong>Profile photo</strong><small>Use a clear JPG, PNG or WebP image. Maximum size 2 MB.</small>';
-      const photoActions=document.createElement('div');photoActions.className='ia-users-photo-actions';
-      const choosePhoto=document.createElement('button');choosePhoto.type='button';choosePhoto.className='ia-users-photo-choose';choosePhoto.innerHTML='<i class="fa-solid fa-camera"></i> Change photo';
-      const photoInput=document.createElement('input');photoInput.type='file';photoInput.accept='image/jpeg,image/png,image/webp';photoInput.hidden=true;photoInput.id='iaUsersProfilePhotoInput';
-      const photoStatus=document.createElement('small');photoStatus.className='ia-users-photo-status';photoStatus.setAttribute('role','status');
-      choosePhoto.addEventListener('click',()=>photoInput.click());
-      photoInput.addEventListener('change',async()=>{
-        const file=photoInput.files?.[0];if(!file)return;
-        if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>2*1024*1024){photoStatus.textContent='Choose JPG, PNG or WebP up to 2 MB.';photoStatus.className='ia-users-photo-status error';photoInput.value='';return;}
-        const preview=URL.createObjectURL(file);photoImage.src=preview;photoImage.hidden=false;photoFrame.firstChild?.nodeType===3&&photoFrame.firstChild.remove();
-        choosePhoto.disabled=true;choosePhoto.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Uploading…';photoStatus.textContent='Uploading and saving profile photo…';
-        try{
-          const signed=await uploadUserProfilePhoto(file,u);
-          if(signed){photoImage.src=signed;photoImage.hidden=false;}
-          photoStatus.textContent='Profile photo updated successfully.';photoStatus.className='ia-users-photo-status success';
-        }catch(error){photoImage.hidden=true;photoImage.removeAttribute('src');photoFrame.textContent=photoInitials;photoStatus.textContent=error.message||'Photo upload failed.';photoStatus.className='ia-users-photo-status error';}
-        finally{choosePhoto.disabled=false;choosePhoto.innerHTML='<i class="fa-solid fa-camera"></i> Change photo';photoInput.value='';}
-      });
-      resolveUserPhoto(u.profile_photo_url||u.passport_url,u.user_id).then(url=>{if(url){photoImage.src=url;photoImage.hidden=false;photoFrame.childNodes.forEach(n=>{if(n.nodeType===3)n.remove();});}});
-      photoActions.append(choosePhoto,photoInput,photoStatus);photoInfo.append(photoActions);
-      photoCard.append(photoFrame,photoInfo);
-      workspace.append(photoCard,formHero);
-    }
-    workspace.append(mainHeading,stageHost);
-    const footer=document.createElement('div');footer.className='ia-users-edit-footer';
-    const previous=document.createElement('button');previous.type='button';previous.className='ia-users-edit-prev';previous.innerHTML='<i class="fa-solid fa-arrow-left"></i> Previous';
-    const next=document.createElement('button');next.type='button';next.className='ia-users-edit-next';next.innerHTML='Next section <i class="fa-solid fa-arrow-right"></i>';
-    const count=document.createElement('span');count.className='ia-users-edit-step-count';count.textContent='Section 1 of 6';
-    footer.append(previous,count,next);
-    if(cancelControl){cancelControl.classList.add('ia-users-edit-cancel');footer.append(cancelControl);}
+    if(passwordReset)stageNodes[4].append(passwordReset);
+    if(feedbackNode)foot.append(feedbackNode);
+    if(cancelControl){cancelControl.classList.add('ia-users-edit-cancel');foot.append(cancelControl);cancelControl.addEventListener('click',()=>dialog.close());}
     if(saveControl){
-      saveControl.classList.add('ia-users-edit-save');
-      saveControl.type='button';
+      saveControl.classList.add('ia-users-edit-save');saveControl.type='button';saveControl.textContent='Save changes';
       saveControl.addEventListener('click',event=>{
         event.preventDefault();
         if(saveControl.dataset.saving==='true')return;
         saveUserEdit({preventDefault(){},currentTarget:editForm},u);
       });
-      footer.append(saveControl);
+      foot.append(saveControl);
     }
-    if(controls)controls.replaceChildren(footer);
-    workspace.append(controls||footer);
-    if(passwordReset)workspace.append(passwordReset);
-    if(feedbackNode)workspace.append(feedbackNode);
-    shell.append(sidebar,workspace);
+    const shell=make('div','cnx-shell');shell.append(hero,tabs,stageHost,foot);
     editForm.replaceChildren(shell);
-    let activeStage=0;
-    const renderStage=()=>{
-      stageNodes.forEach((panel,index)=>{panel.hidden=index!==activeStage;});
-      sidebar.querySelectorAll('.ia-users-edit-nav-item').forEach((button,index)=>{
-        button.classList.toggle('is-active',index===activeStage);
-        button.classList.toggle('is-complete',index<activeStage);
-        button.setAttribute('aria-current',index===activeStage?'step':'false');
-      });
-      $('iaUsersEditProgress').style.width=((activeStage+1)/stageDefinitions.length*100)+'%';
-      $('iaUsersEditStageIndicator').textContent=String(activeStage+1).padStart(2,'0')+' / '+String(stageDefinitions.length).padStart(2,'0');
-      count.textContent='Section '+(activeStage+1)+' of '+stageDefinitions.length;
-      previous.disabled=activeStage===0;
-      next.innerHTML=activeStage===stageDefinitions.length-1?'Review & Save <i class="fa-solid fa-check"></i>':'Next section <i class="fa-solid fa-arrow-right"></i>';
-      next.classList.toggle('is-review',activeStage===stageDefinitions.length-1);
-      const firstInput=stageNodes[activeStage].querySelector('input,select,textarea');
-      if(firstInput)firstInput.focus({preventScroll:true});
-    };
-    const moveStage=index=>{if(index<0||index>=stageNodes.length)return;activeStage=index;renderStage();};
-    sidebar.querySelectorAll('.ia-users-edit-nav-item').forEach(button=>button.addEventListener('click',()=>moveStage(Number(button.dataset.stage))));
-    previous.addEventListener('click',()=>moveStage(activeStage-1));
-    next.addEventListener('click',()=>{
-      if(activeStage<stageNodes.length-1)moveStage(activeStage+1);
-      else {
-        if(saveControl)saveControl.click();
-        else saveUserEdit({preventDefault(){},currentTarget:editForm},u);
-      }
-    });
+    dialog.classList.add('cnx-edit');
+    dialog.addEventListener('close',()=>dialog.classList.remove('cnx-edit'),{once:true});
+    const brand=window.CampusInstitutionAdmin?.institution?.primary_color;
+    if(/^#[0-9a-f]{3,6}$/i.test(brand||''))dialog.style.setProperty('--cnx',brand);
     renderStage();
     // Academic dropdowns: use consistent programme, block/term and year choices.
     const currentYear=new Date().getFullYear();

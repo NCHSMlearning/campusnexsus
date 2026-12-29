@@ -482,7 +482,7 @@ document.querySelectorAll("[data-view='academic']").forEach(b=>b.addEventListene
 
 
 
-document.querySelectorAll("[data-view='admissions']").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>load("admissions"),100)));
+document.querySelectorAll("#iaNav [data-view='students'],[data-open-view='students'],#smTabAdmissions").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>load("admissions"),100)));
 document.querySelectorAll("[data-view='hr']").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>load("hr"),100)));
 document.querySelectorAll("[data-view='timetable']").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>load("timetable"),100)));
 document.querySelectorAll("[data-view='placements']").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>load("placements"),100)));

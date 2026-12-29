@@ -80,8 +80,7 @@
     };
     Object.entries(vals).forEach(([id,v])=>{if($(id))$(id).textContent=String(v);});
     if($("smSessionReportsBadge"))$("smSessionReportsBadge").textContent=String(pending);
-    if($("smAdmissionsBadge"))$("smAdmissionsBadge").textContent=String(state.admissions.length);
-    const admissionCounts={
+        const admissionCounts={
       new:state.admissions.filter(r=>admissionKind(r.student_type)==="new").length,
       continuing:state.admissions.filter(r=>admissionKind(r.student_type)==="continuing").length,
       all:state.admissions.length,
@@ -141,31 +140,12 @@
     state.admissionCategory=category;
     renderAdmissions();
   };
+  // Applications are listed by the admissions screen; here we only count those waiting.
   async function loadAdmissions() {
-    const body=$("smAdmissionsBody"); if(!body)return;
-    body.innerHTML='<tr><td colspan="8" style="padding:36px;text-align:center">Loading this institution\'s applications…</td></tr>';
-    try {
-      if(!db()||!tenant())throw new Error("Institution session is not ready.");
-      // Admissions are separate application records. Never count existing student
-      // profiles as applications: those profiles are already enrolled students.
-      const result=await db().from("institution_admissions")
-        .select("id,institution_id,applicant_name,email,phone,programme,intake,application_number,status,notes,created_by,created_at,updated_at")
-        .eq("institution_id",tenant())
-        .order("created_at",{ascending:false}).limit(2000);
-      if(result.error)throw result.error;
-      state.admissions=(result.data||[]).map(r=>({
-        ...r,
-        applicant_name:r.applicant_name||"Unnamed applicant",
-        programme:r.programme||"",
-        student_type:"new",
-        documents:[["Supporting documents",r.notes?"Notes recorded":"Not recorded"]]
-      }));
-      renderAdmissions();
-
-    } catch(e) {
-      console.error("[Institution Student Management] Admissions:",e);
-      body.innerHTML='<tr><td colspan="8" style="padding:35px;text-align:center;color:#b91c1c">Could not load institution admissions: '+esc(e.message)+'</td></tr>';
-    }
+    const badge=$("smAdmissionsBadge"); if(!badge||!db()||!tenant())return;
+    const result=await db().from("consolidated_user_profiles_table").select("user_id",{count:"exact",head:true})
+      .eq("institution_id",tenant()).eq("role","student").ilike("student_type","new").in("status",["pending","pending_application","submitted","awaiting_approval"]);
+    if(!result.error)badge.textContent=String(result.count||0);
   }
   async function loadRequests(kind) {
     const isChange=kind==="change_program", bodyId=isChange?"smChangeProgramBody":"smReadmissionBody", body=$(bodyId);
@@ -470,7 +450,7 @@
   window.filterSMRequests=type=>{const bodyId=type==="admissions"?"smAdmissionsBody":type==="change-program"?"smChangeProgramBody":type==="readmission"?"smReadmissionBody":"smSessionReportsBody";if(type==="admissions")loadAdmissions();else if(type==="change-program")loadRequests("change_program");else if(type==="readmission")loadRequests("readmission");else loadSessionReportsAdmin();};
   window.toggleAllSMCheckboxes=type=>{const suffix=type==="admissions"?"Admissions":type==="change-program"?"Change":type==="readmission"?"Readmission":"SessionReports";const master=$("smSelectAll"+suffix);const bodyId=type==="admissions"?"smAdmissionsBody":type==="change-program"?"smChangeProgramBody":type==="readmission"?"smReadmissionBody":"smSessionReportsBody";$(bodyId)?.querySelectorAll('input[type="checkbox"]').forEach(cb=>cb.checked=!!master?.checked);};
   window.refreshStudentDirectory=()=>{window.CampusInstitutionAdmin?.refresh?.();};
-  const bootStudentManagement=()=>{if($("smAdmissionsBody"))window.refreshStudentManagement().catch(e=>console.warn("[Student Management] Initial load deferred:",e.message));};
+  const bootStudentManagement=()=>{if($("smAdmissionsTab"))window.refreshStudentManagement().catch(e=>console.warn("[Student Management] Initial load deferred:",e.message));};
   document.querySelectorAll('#iaNav [data-view="students"],[data-open-view="students"]').forEach(link=>link.addEventListener("click",()=>{window.refreshStudentManagement().catch(e=>notify(e.message,"warning"));}));
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bootStudentManagement,{once:true});else bootStudentManagement();
 })();

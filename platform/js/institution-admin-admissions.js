@@ -7,7 +7,7 @@
   window.__cnAdmissionsReady = true;
 
   const PENDING = ['pending', 'pending_application', 'submitted', 'awaiting_approval'];
-  const STATUSES = { pending: PENDING, approved: ['approved', 'active'], rejected: ['rejected'] };
+  const STATUSES = { pending: PENDING, approved: ['approved', 'active'], rejected: ['rejected'], records: ['approved', 'active', 'inactive', 'blocked', 'graduated'] };
   const PHOTO_BUCKET = 'user-documents';
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const state = { tab: 'pending', rows: [], reviews: new Map(), programs: [], query: '', busy: false };
@@ -66,11 +66,13 @@
     if (!api()?.institutionId) return;
     listStatus('Loading applications…');
     try {
-      const [apps, programs] = await Promise.all([
-        db().from('consolidated_user_profiles_table')
+      let list = db().from('consolidated_user_profiles_table')
           .select('user_id,full_name,email,phone,alt_phone,program,status,student_type,student_id,admission_number,intake_year,intake_month,semester,current_block,date_of_birth,gender,national_id,address,guardian_name,guardian_phone,parent_email,profile_photo_url,created_at')
-          .eq('institution_id', institutionId()).eq('role', 'student').ilike('student_type', 'new')
-          .in('status', STATUSES[state.tab]).order('created_at', { ascending: state.tab === 'pending' }).limit(500),
+        .eq('institution_id', institutionId()).eq('role', 'student');
+      // All records covers every admitted student, not only new online applicants.
+      if (state.tab !== 'records') list = list.ilike('student_type', 'new');
+      const [apps, programs] = await Promise.all([
+        list.in('status', STATUSES[state.tab]).order('created_at', { ascending: state.tab === 'pending' }).limit(state.tab === 'records' ? 2000 : 500),
         db().from('programs').select('program_code,program_name').eq('institution_id', institutionId())
       ]);
       if (apps.error) throw apps.error;
@@ -83,7 +85,7 @@
         (reviews.data || []).forEach(r => state.reviews.set(r.user_id, r));
       }
       draw();
-      listStatus(`${state.rows.length} ${state.tab} application(s).`);
+      listStatus(state.tab === 'records' ? `${state.rows.length} admission record(s).` : `${state.rows.length} ${state.tab} application(s).`);
     } catch (error) {
       console.error('[Admissions]', error);
       state.rows = [];
@@ -104,12 +106,12 @@
     body.replaceChildren(...rows.map(row => {
       const results = resultsOf(state.reviews.get(row.user_id));
       return el('tr', {},
-        el('td', {}, el('strong', {}, row.full_name || '—'), el('div', { class: 'cn-adm-sub' }, row.email || '')),
+        el('td', {}, el('strong', {}, row.full_name || '—'), el('div', { class: 'cn-adm-sub' }, [row.admission_number, row.email].filter(Boolean).join(' · '))),
         el('td', {}, programName(row.program)),
         el('td', {}, intake(row)),
         el('td', {}, results?.mean_grade || '—'),
         el('td', {}, new Date(row.created_at).toLocaleDateString('en-KE')),
-        el('td', {}, el('button', { type: 'button', class: 'ia-primary-btn', onclick: () => open(row) }, state.tab === 'pending' ? 'Review' : 'View')));
+        el('td', {}, el('button', { type: 'button', class: 'ia-primary-btn', onclick: () => state.tab === 'records' && window.CampusUserProfile ? window.CampusUserProfile.open({ ...row, role: 'student' }) : open(row) }, state.tab === 'pending' ? 'Review' : 'View')));
     }));
   }
 
@@ -400,12 +402,12 @@
   function mount() {
     const view = document.getElementById('view-admissions');
     if (!view || document.getElementById('cnAdmPanel')) return;
-    const tabs = el('div', { class: 'cn-adm-tabs' }, ['pending', 'approved', 'rejected'].map(tab =>
+    const tabs = el('div', { class: 'cn-adm-tabs' }, ['pending', 'approved', 'rejected', 'records'].map(tab =>
       el('button', { type: 'button', class: tab === state.tab ? 'is-active' : '', onclick: event => {
         state.tab = tab;
         tabs.querySelectorAll('button').forEach(b => b.classList.toggle('is-active', b === event.target));
         load();
-      } }, tab[0].toUpperCase() + tab.slice(1))));
+      } }, tab === 'records' ? 'All records' : tab[0].toUpperCase() + tab.slice(1))));
     const panel = el('div', { id: 'cnAdmPanel' },
       el('div', { class: 'ia-panel ia-table-panel' },
         el('div', { class: 'cn-adm-toolbar' },
@@ -438,12 +440,12 @@
   }
 
   document.addEventListener('click', event => {
-    if (event.target.closest('[data-view="admissions"],[data-open-view="admissions"]')) setTimeout(show, 0);
+    if (event.target.closest('#iaNav [data-view="students"],[data-open-view="students"],#smTabAdmissions')) setTimeout(show, 0);
   });
   // The dashboard may restore the Admissions view on load, before any click.
   let tries = 0;
   const timer = setInterval(() => {
-    if (api()?.institutionId && document.getElementById('view-admissions')?.classList.contains('active')) { show(); clearInterval(timer); }
+    if (api()?.institutionId && document.getElementById('view-students')?.classList.contains('active')) { show(); clearInterval(timer); }
     else if (++tries > 40) clearInterval(timer);
   }, 500);
 })();
