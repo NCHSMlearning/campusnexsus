@@ -75,9 +75,11 @@ async function reload(){
   records=data;selected.clear();render();
  }catch(e){console.error("[Institution NCK]",e);status("NCK load failed: "+e.message,true);notify("NCK load failed: "+e.message,true);}
 }
+// A change of intake or sheet made while loading is run afterwards, not dropped.
+let loadAgain=false;
 async function load(){
- if(busy)return;setBusy(true);
- try{await reload();}finally{setBusy(false);}
+ if(busy){loadAgain=true;return;}setBusy(true);
+ try{do{loadAgain=false;await reload();}while(loadAgain);}finally{setBusy(false);}
 }
 async function resolveUserId(p){
  const candidate=String(p?.user_id||"").trim();if(UUID.test(candidate))return candidate;
