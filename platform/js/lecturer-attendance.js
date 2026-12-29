@@ -1944,7 +1944,7 @@ const LecturerAttendance = {
         };
 
         let sr = 1;
-        summaryMerge(sr++, 'NAKURU COLLEGE OF HEALTH SCIENCES AND MANAGEMENT', {
+        summaryMerge(sr++, String(window.CURRENT_INSTITUTION?.name || document.documentElement.dataset.institutionName || 'Academic Institution').toUpperCase(), {
             fill: SUMMARY_PURPLE,
             font: { bold: true, color: { argb: 'FFFFFFFF' }, size: 16 },
             height: 34
@@ -2150,7 +2150,7 @@ const LecturerAttendance = {
                 const verified = log.is_verified === true;
                 let mark = '-';
                 if (verified || status === 'present' || status === 'verified') mark = '✓';
-                else if (status === 'absent') mark = log.verification_source === 'Automatic Session Finalization' ? 'A*' : 'A';
+                else if (status === 'absent') mark = log.verification_source === 'Automatic Session Finalization' && log.latitude == null && !log.face_photo_path ? 'A*' : 'A';
                 else if (status === 'pending' || status === '') mark = 'P';
 
                 const rank = { '✓': 3, 'P': 2, 'A*': 1, 'A': 1, '-': 0 };
@@ -2187,7 +2187,7 @@ const LecturerAttendance = {
             };
 
             let r = 1;
-            mergeRow(r++, 'NAKURU COLLEGE OF HEALTH SCIENCES AND MANAGEMENT', {
+            mergeRow(r++, String(window.CURRENT_INSTITUTION?.name || document.documentElement.dataset.institutionName || 'Academic Institution').toUpperCase(), {
                 fill: PURPLE, font: { bold: true, color: { argb: 'FFFFFFFF' }, size: 14, name: 'Calibri' }, height: 32
             });
             mergeRow(r++, 'DEPARTMENT OF NURSING', {
@@ -2292,8 +2292,8 @@ const LecturerAttendance = {
             r += 2;
 
             const totalAbsent = students.reduce((s, x) => s + Object.values(x.byDate).filter(v => v === 'A' || v === 'A*').length, 0);
-            const totalAutoAbsent = cls.logs.filter(l => l.attendance_status === 'Absent' && l.verification_source === 'Automatic Session Finalization').length;
-            const totalAttemptedAbsent = cls.logs.filter(l => l.attendance_status === 'Absent' && l.verification_source !== 'Automatic Session Finalization').length;
+            const totalAutoAbsent = cls.logs.filter(l => l.attendance_status === 'Absent' && (l.verification_source === 'Automatic Session Finalization' && l.latitude == null && !l.face_photo_path)).length;
+            const totalAttemptedAbsent = cls.logs.filter(l => l.attendance_status === 'Absent' && !(l.verification_source === 'Automatic Session Finalization' && l.latitude == null && !l.face_photo_path)).length;
             const totalPending = students.reduce((s, x) => s + Object.values(x.byDate).filter(v => v === 'P').length, 0);
             const totalPossibleDetailed = totalStudents * totalSessions;
             const attendanceRate = totalPossibleDetailed ? Math.round((totalPresent / totalPossibleDetailed) * 100) : 0;
@@ -2722,8 +2722,10 @@ const LecturerAttendance = {
                                 is_verified: false,
                                 finalized_at: now,
                                 finalized_by: window.lecturerDB?.getCurrentUserProfile?.()?.user_id || this.lecturerUuid || null,
-                                verification_source: 'Automatic Session Finalization',
-                                finalization_reason: 'No valid in-radius check-in for this session'
+                                // Keep the record of a real check-in attempt.
+                                ...(existingLog.latitude != null || existingLog.face_photo_path
+                                    ? { finalization_reason: 'Checked in, but not within the session venue' }
+                                    : { verification_source: 'Automatic Session Finalization', finalization_reason: 'No valid in-radius check-in for this session' })
                             })
                             .eq('id', existingLog.id)
                     );

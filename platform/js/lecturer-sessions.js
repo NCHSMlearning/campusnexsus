@@ -42,10 +42,89 @@ const LecturerSessions = {
 
     // Resolve a free-text location name to coordinates.
     // Returns { lat, lng, radius } or null.
+    // Venues the institution admin saved for this school.
+    venues: [],
+
+    async loadVenues() {
+        const institutionId = window.lecturerDB?.getCurrentUserProfile?.()?.institution_id;
+        const supabase = window.lecturerDB?.supabase;
+        if (!institutionId || !supabase) return;
+        const { data, error } = await supabase
+            .from('institution_venues')
+            .select('venue_name,latitude,longitude,geofence_radius')
+            .eq('institution_id', institutionId)
+            .eq('is_active', true);
+        if (error) { console.warn('Could not load venues:', error.message); return; }
+        this.venues = (data || [])
+            .filter(v => v.latitude != null && v.longitude != null)
+            .map(v => ({ name: String(v.venue_name || '').trim(), lat: Number(v.latitude), lng: Number(v.longitude), radius: Number(v.geofence_radius) || 100 }));
+        const list = document.getElementById('campusLocationsList');
+        if (list && this.venues.length) {
+            list.replaceChildren(...this.venues.map(v => Object.assign(document.createElement('option'), { value: v.name })));
+        }
+    },
+
+    // Exact name first, then a partial name that fits only one venue.
+    findVenue(locationName) {
+        const key = String(locationName || '').trim().toLowerCase();
+        if (!key) return null;
+        const exact = this.venues.find(v => v.name.toLowerCase() === key);
+        if (exact) return exact;
+        const partial = this.venues.filter(v => {
+            const name = v.name.toLowerCase();
+            return name && (name.includes(key) || key.includes(name));
+        });
+        return partial.length === 1 ? partial[0] : null;
+    },
+
+    // Target columns for a location that matches a saved venue, otherwise nothing.
+    venueTarget(locationName) {
+        const venue = this.findVenue(locationName);
+        return venue ? { target_latitude: venue.lat, target_longitude: venue.lng, target_radius: venue.radius } : {};
+    },
+
+    // True when a session has no coordinates, or carries the built-in
+    // Lecture Hall 6 point under some other room's name.
+    hasStaleTarget(session) {
+        if (!session.target_latitude || !session.target_longitude) return true;
+        const hall = this.CAMPUS_LOCATIONS['lecture hall 6'];
+        return Math.abs(session.target_latitude - hall.lat) < 1e-5
+            && Math.abs(session.target_longitude - hall.lng) < 1e-5
+            && !/(lecture hall|\blh)[\s-]*6\b/i.test(session.location_name || '');
+    },
+
+    // Admin venues, then places the lecturer has already used.
+    savedLocations() {
+        const list = this.venues.slice();
+        const seen = new Set(list.map(v => v.name.toLowerCase()));
+        [...(this.sessions || [])]
+            .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+            .forEach(s => {
+                const name = String(s.location_name || '').trim();
+                if (!name || seen.has(name.toLowerCase()) || this.hasStaleTarget(s)) return;
+                seen.add(name.toLowerCase());
+                list.push({ name, lat: Number(s.target_latitude), lng: Number(s.target_longitude), radius: Number(s.target_radius) || 100 });
+            });
+        return list;
+    },
+
+    setupAddPicker(force) {
+        const input = document.getElementById('sessionLocation');
+        if (!input || !window.LecturerVenuePicker) return;
+        // Do not wipe a choice the lecturer is in the middle of making.
+        if (!force && window.LecturerVenuePicker.get(input.id)?.touched()) return;
+        const hint = document.getElementById('locationGeoHint');
+        if (hint) hint.style.display = 'none';
+        window.LecturerVenuePicker.attach(input, this.savedLocations());
+    },
+
     resolveLocationCoordinates(locationName) {
         if (!locationName) return null;
         const key = String(locationName).trim().toLowerCase();
         if (!key) return null;
+
+        // A school with saved venues must never borrow another campus's coordinates.
+        if (this.venues.length) return this.findVenue(key);
 
         if (this.CAMPUS_LOCATIONS[key]) return this.CAMPUS_LOCATIONS[key];
 
@@ -345,6 +424,8 @@ const LecturerSessions = {
             const supabase = window.lecturerDB?.supabase;
             if (!supabase) return;
 
+            await this.loadVenues();
+
             const { data: sessions, error } = await supabase
                 .from('scheduled_sessions')
                 .select('*')
@@ -357,6 +438,7 @@ const LecturerSessions = {
             }
 
             this.sessions = sessions || [];
+            this.setupAddPicker();
             await this.renderSessions();
             this.updateStats();
 
@@ -442,7 +524,7 @@ const LecturerSessions = {
             const hasGeo = session.target_latitude && session.target_longitude && session.target_radius;
             const geoBadge = hasGeo
                 ? `<span title="Geo-target: ${Number(session.target_latitude).toFixed(5)}, ${Number(session.target_longitude).toFixed(5)} (±${session.target_radius}m)" style="font-size:12.5px;background:#d1fae5;color:#065f46;padding:1px 6px;border-radius:8px;margin-left:6px;">📍 geo</span>`
-                : `<span title="No target coordinates — will fall back to campus center" style="font-size:12.5px;background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:8px;margin-left:6px;">⚠ no geo</span>`;
+                : `<span title="No target coordinates — students will not be able to check in" style="font-size:12.5px;background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:8px;margin-left:6px;">⚠ no geo</span>`;
 
             const attendeeCount = attendeeCounts[session.id] || 0;
             const attendeeBadge = this.attendeeBadge(attendeeCount);
@@ -661,6 +743,8 @@ const LecturerSessions = {
         `;
 
         document.body.appendChild(modal);
+        window.LecturerVenuePicker?.attach(document.getElementById('editSessionLocation'), this.savedLocations(),
+            this.hasStaleTarget(session) ? null : { lat: session.target_latitude, lng: session.target_longitude, radius: session.target_radius });
 
         setTimeout(() => {
             const dateInput = document.getElementById('editSessionDate');
@@ -760,6 +844,19 @@ const LecturerSessions = {
                         updateData.target_longitude = null;
                         updateData.target_radius    = 100;
                     }
+                }
+
+                // Sessions saved earlier can carry wrong coordinates; the venue wins.
+                if (updateData.location_name || this.hasStaleTarget(session)) {
+                    Object.assign(updateData, this.venueTarget(updateData.location_name || session.location_name));
+                }
+                // A spot or distance the lecturer just chose overrides the above.
+                const editPicker = window.LecturerVenuePicker?.get('editSessionLocation');
+                const chosen = editPicker?.touched() ? editPicker.value() : null;
+                if (chosen) {
+                    updateData.target_latitude = chosen.lat;
+                    updateData.target_longitude = chosen.lng;
+                    updateData.target_radius = chosen.radius;
                 }
 
                 const ownerId = this.lecturerUuid || profile?.user_id;
@@ -947,7 +1044,8 @@ const LecturerSessions = {
                     is_active: true,
                     opened_at: new Date().toISOString(),
                     closed_at: null,
-                    opened_by: profile?.full_name || lecturerId
+                    opened_by: profile?.full_name || lecturerId,
+                    ...(this.hasStaleTarget(session) ? this.venueTarget(session.location_name) : {})
                 })
                 .eq('id', sessionId)
                 .eq('created_by', lecturerId)
@@ -1311,7 +1409,8 @@ const LecturerSessions = {
                     is_active: true,
                     opened_at: new Date().toISOString(),
                     closed_at: null,
-                    opened_by: profile?.full_name || lecturerId
+                    opened_by: profile?.full_name || lecturerId,
+                    ...(this.hasStaleTarget(session) ? this.venueTarget(session.location_name) : {})
                 })
                 .eq('id', session.id)
                 .eq('created_by', lecturerId)
@@ -1525,6 +1624,8 @@ const LecturerSessions = {
                 e.preventDefault();
                 this.handleAddSession(e);
             });
+            // The copy has no working picker; give the new fields one.
+            this.setupAddPicker(true);
         }
 
         const blockSelect = document.getElementById('sessionBlockTerm');
@@ -1547,28 +1648,6 @@ const LecturerSessions = {
             });
         }
 
-        // ✅ Live feedback when location changes
-        const locationInput = document.getElementById('sessionLocation');
-        if (locationInput && !locationInput.dataset.geoBound) {
-            locationInput.dataset.geoBound = '1';
-            const updateGeoHint = () => {
-                const coords = this.resolveLocationCoordinates(locationInput.value);
-                const hintEl = document.getElementById('locationGeoHint');
-                if (hintEl) {
-                    if (coords) {
-                        hintEl.textContent = `📍 Geo-target: ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)} (±${coords.radius}m)`;
-                        hintEl.style.color = '#065f46';
-                    } else if (locationInput.value.trim()) {
-                        hintEl.textContent = `⚠ No known coordinates for this location — will fall back to campus center`;
-                        hintEl.style.color = '#92400e';
-                    } else {
-                        hintEl.textContent = '';
-                    }
-                }
-            };
-            locationInput.addEventListener('input', updateGeoHint);
-            locationInput.addEventListener('blur', updateGeoHint);
-        }
     },
 
     // ============================================
@@ -1639,7 +1718,8 @@ const LecturerSessions = {
             const blockDisplay = this.getBlockDisplay(formData.block);
 
             // ✅ Resolve target coordinates from location name
-            const locationCoords = this.resolveLocationCoordinates(formData.location);
+            const picker = window.LecturerVenuePicker?.get('sessionLocation');
+            const locationCoords = picker?.value() || this.resolveLocationCoordinates(formData.location);
             console.log('📍 Location resolved:', formData.location, '→', locationCoords);
 
             if (!locationCoords) {
@@ -1704,6 +1784,7 @@ const LecturerSessions = {
 
             const form = document.getElementById('addSessionForm');
             if (form) form.reset();
+            this.setupAddPicker(true);
             this.populateSessionForm();
             await this.loadSessions();
 

@@ -31,7 +31,7 @@ function docHtml(d,{institution:school,settings={},blackWhite=false,academicYear
  const passed=units.filter(m=>Number(m.points)>0).length,passRate=units.length?Math.round(passed/units.length*100):0;
  const grouped=new Map();units.forEach(m=>{const key=m.block||'General';if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(m);});
  const periods=[...new Set(units.map(m=>String(m.block||'').trim()).filter(Boolean))].sort((x,y)=>x.localeCompare(y,undefined,{numeric:true}));
- const period=periods[periods.length-1]||'—',year=s.academic_year||academicYear||'—';
+ const period=periods[periods.length-1]||'—',year=s.results_year||academicYear||'—';
  const scale=Array.isArray(s.grading)&&s.grading.length?s.grading:window.CampusGrading.scale(tvetProgram(s.program));
  const classify=m=>String(scale.find(g=>g[0]===m.grade)?.[3]||(Number(m.points)>0?'Pass':'Fail')).toUpperCase();
  const rows=[...grouped.entries()].map(([block,items])=>'<tr class="section-row"><td colspan="7">'+esc(block)+'</td></tr>'+items.map((m,i)=>'<tr><td class="center">'+(i+1)+'</td><td class="code">'+esc(m.unit_code||'—')+'</td><td class="unit-name"><strong>'+esc(m.subject_name||m.unit_name||'—')+'</strong>'+(m.retake?' <b title="Repeat unit (retake)">★</b>':'')+'</td><td class="center">'+Number(m.credits||3)+'</td><td class="center grade">'+esc(m.grade||'—')+'</td><td class="center">'+(Number(m.points)||0).toFixed(1)+'</td><td class="center">'+(m.score===null||m.score===undefined||m.score===''?'PENDING':esc(classify(m)))+'</td></tr>').join('')).join('');
