@@ -97,7 +97,7 @@
       const blank = document.createElement('canvas');
       blank.width = 320; blank.height = 240;
       blank.getContext('2d').fillRect(0, 0, 320, 240);
-      return faceapi.detectAllFaces(blank, new faceapi.TinyFaceDetectorOptions({ inputSize: 320 }));
+      return faceapi.detectAllFaces(blank, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 }));
     }).catch(err => { warmedUp = null; throw err; });
     return warmedUp;
   }
@@ -183,7 +183,7 @@
         let mean = 0, raw = 0;
         values.forEach(v => { raw += v; mean += Math.min(1, Math.max(0, (v - low) / range)); });
         mean /= values.length || 1; raw /= values.length || 1;
-        const gamma = Math.max(0.72, Math.min(1.35, Math.log(0.48) / Math.log(Math.max(0.05, Math.min(0.95, raw / 255))));
+        const gamma = Math.max(0.72, Math.min(1.35, Math.log(0.48) / Math.log(Math.max(0.05, Math.min(0.95, raw / 255)))));
         level += (raw - level) * (filter.frames < 4 ? 1 : 0.3);
 
         if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
