@@ -141,6 +141,17 @@
         queue.clear();
     }
 
+    // A new width can switch in different styles (window resize, phone rotation).
+    let width = innerWidth, resizing = 0;
+    addEventListener('resize', () => {
+        clearTimeout(resizing);
+        resizing = setTimeout(() => {
+            if (innerWidth === width) return;
+            width = innerWidth;
+            if (observer) add(document.body);
+        }, 300);
+    });
+
     const boot = () => {
         new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-cn-dashboard-theme'] });
         sync();

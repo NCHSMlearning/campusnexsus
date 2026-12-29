@@ -16,7 +16,7 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const DOC_LABELS = {
-    kcse: 'KCSE Certificate', id: 'ID / Passport / Birth Certificate', lecturer_id: 'National ID / Passport',
+    kcse: 'KCSE Certificate or Result Slip', id: 'ID / Passport / Birth Certificate', lecturer_id: 'National ID / Passport',
     kra_pin: 'KRA PIN Certificate', university_cert: 'University Certificate', cv: 'CV / Resume',
     profile_photo: 'Passport photo'
 };
@@ -551,6 +551,11 @@ function showSuccess(isNewStudent) {
     sessionStorage.removeItem(DRAFT_KEY);
     const go = () => window.location.replace(loginUrl());
     $('success-login-btn').onclick = go;
+    // Applicants cannot sign in until approved, so admissions does not redirect.
+    if (IS_ADMISSIONS) {
+        $('successCountdown').parentElement.hidden = true;
+        return;
+    }
     let seconds = 10;
     const tick = () => {
         $('successCountdown').textContent = seconds;
