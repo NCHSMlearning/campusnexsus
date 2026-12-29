@@ -348,7 +348,7 @@
     filesNav.innerHTML='<i class="fa-solid fa-images"></i><span>Uploaded files</span>';
     filesNav.addEventListener('click',()=>{profileNav.querySelectorAll('button').forEach(x=>x.classList.toggle('is-active',x===filesNav));uploadedSection.scrollIntoView({behavior:'smooth',block:'start'});});
     profileNav.append(filesNav);
-    loadAcademicHistory(u).catch(error=>{historyHost.textContent=error.message||'Unable to load academic history.';});
+    loadAcademicHistory(u,historyHost).catch(error=>{historyHost.textContent=error.message||'Unable to load academic history.';});
     const editButton=document.createElement('button');editButton.type='button';editButton.className='ia-users-review-btn ia-users-edit-btn';editButton.innerHTML='<i class="fa-solid fa-user-pen"></i> Edit user details';editButton.addEventListener('click',()=>openEditForm(u));
     if(u.user_id&&u.id)profileMain.append(editButton);profileShell.append(profileSide,profileMain);body.replaceChildren(profileShell);
     if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
@@ -874,8 +874,8 @@
     showDetails(record);
   }
   window.CampusUserProfile={open:openProfile};
-  async function loadAcademicHistory(user){
-    const host=$('iaUsersAcademicHistory');if(!host)return;
+  async function loadAcademicHistory(user,target){
+    const host=target||$('iaUsersAcademicHistory');if(!host)return;
     host.textContent='Loading academic history…';
     const client=state.api?.db||window.CampusInstitutionAdmin?.db;
     const id=user.user_id;

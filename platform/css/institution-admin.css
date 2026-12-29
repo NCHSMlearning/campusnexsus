@@ -4586,3 +4586,4 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 /* A profile opened from another page shows only its dialog. */
 #iaApp #view-user-management.ia-profile-only{display:contents!important}
 #iaApp #view-user-management.ia-profile-only>:not(dialog){display:none!important}
+#iaApp #view-user-management #iaUsersDialog .ia-users-dialog-head h2,html:not(#_#_) body #iaUsersDialogTitle{color:#fff!important}
