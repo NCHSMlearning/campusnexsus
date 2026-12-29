@@ -317,7 +317,7 @@ async function initializeSessionReporting() {
         targetYearSelect.replaceChildren();
         const placeholder = document.createElement('option'); placeholder.value=''; placeholder.textContent='-- Select reporting year --'; targetYearSelect.appendChild(placeholder);
         for(let y=1;y<=Math.min(totalYears,10);y++){const o=document.createElement('option');o.value=String(y);o.textContent='Year '+y;targetYearSelect.appendChild(o);}
-        targetYearSelect.disabled = !(totalYears > 0);
+        targetYearSelect.disabled = true;
         const profilePeriodIndex = Math.max(0, periods.findIndex(p => p === previousPeriod)) + (previousPeriod ? 1 : 0);
         // The saved student profile is the authoritative previous position.
         // Cohort date calculation is only a fallback for legacy profiles missing it.
@@ -354,7 +354,15 @@ async function initializeSessionReporting() {
         sessionSelect.replaceChildren();
         const ph = document.createElement('option'); ph.value = ''; ph.textContent = '-- Select reporting session --'; sessionSelect.appendChild(ph);
         periods.forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; sessionSelect.appendChild(o); });
-        if (!positionKnown) { sessionSelect.disabled = false; targetYearSelect.disabled = false; return; }
+        // Both fields always come from the student's record and cannot be edited.
+        targetYearSelect.disabled = true;
+        sessionSelect.disabled = true;
+        if (!positionKnown) {
+            targetYearSelect.value = '';
+            sessionSelect.value = '';
+            if (targetYearHelp) targetYearHelp.textContent = 'Your current year of study or period is not recorded. Ask your institution to update your profile.';
+            return;
+        }
         let year = previousYear, index = currentIndex;
         if (statusSelect?.value !== 'Repeating') {
             index += 1;
@@ -363,8 +371,6 @@ async function initializeSessionReporting() {
         const finished = year > totalYears;
         targetYearSelect.value = finished ? '' : String(year);
         sessionSelect.value = finished ? '' : (periods[index] || '');
-        targetYearSelect.disabled = true;
-        sessionSelect.disabled = true;
         syncAcademicYear();
         if (targetYearHelp) targetYearHelp.textContent = finished
             ? 'You are in the final period of your programme. There is no next period to report to.'
@@ -386,7 +392,7 @@ async function initializeSessionReporting() {
     safeSetText('enrReportCurrentProgram', getProgramDisplayName(programCode));
     safeSetText('enrReportProgramType', (structure.type || label) + ' structure');
     safeSetText('enrReportSessionLabel', label + ' you are reporting for *');
-    safeSetText('enrReportSessionHelpText', 'Select a ' + label.toLowerCase() + ' configured by your institution.');
+    safeSetText('enrReportSessionHelpText', 'Set from your current position. It cannot be changed.');
     safeSetText('enrReportInstructions', 'Report for your next ' + label.toLowerCase() + '. Unit registration follows once it is approved.');
     safeSetText('enrReportTitle', 'Report Back to ' + label);
     safeSetText('enrReportAutoDetect', current ? 'You are currently in ' + current : 'Select the ' + label.toLowerCase() + ' you are reporting for.');
@@ -427,7 +433,9 @@ async function submitSessionReport() {
             feedback.style.background = '#fee2e2';
             feedback.style.color = '#dc2626';
             feedback.style.border = '1px solid #fecaca';
-            feedback.innerHTML = '<i class="fas fa-exclamation-circle"></i> Please select the academic year, reporting year of study and session.';
+            feedback.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + (!targetYear || !session
+                ? 'Your reporting year of study and period could not be set from your record. Ask your institution to update your profile.'
+                : 'Please select the academic year.');
         }
         return;
     }
