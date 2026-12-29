@@ -1391,13 +1391,10 @@ async function loadLobbyData() {
 
             // Use the database's exact count instead of relying on the returned
             // row array (which may be empty when a head-only count is requested).
-            const questionResult = await sb
-                .from('exam_questions')
-                .select('id', { count: 'exact', head: true })
-                .eq('exam_id', parseInt(AppState.examId));
+            const questionResult = await sb.rpc('get_exam_questions_for_candidate', { p_exam_id: parseInt(AppState.examId) });
 
             if (questionResult.error) throw questionResult.error;
-            const count = Number(questionResult.count || 0);
+            const count = (questionResult.data || []).length;
             if (DOM.examQuestions) DOM.examQuestions.textContent = count;
             if (DOM.totalSpan) DOM.totalSpan.textContent = count;
             if (count < 1) {
@@ -2108,11 +2105,7 @@ async function initExam() {
             AppState.duration = exam.duration_minutes || 30;
         }
 
-        const qResult = await sb
-            .from('exam_questions')
-            .select('id, exam_id, question_number, question_text, option_a, option_b, option_c, option_d, option_e, question_type, marks, max_chars, image_url')
-            .eq('exam_id', parseInt(AppState.examId))
-            .order('question_number');
+        const qResult = await sb.rpc('get_exam_questions_for_candidate', { p_exam_id: parseInt(AppState.examId) });
 
         if (qResult.data && qResult.data.length > 0) {
             AppState.questions = qResult.data;

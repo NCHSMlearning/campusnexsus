@@ -2896,11 +2896,10 @@ async recordPracticeAttempt(stats) {
                 throw attemptsResult.error;
             }
 
-            const questionsQuery = supabase
-                .from('exam_questions')
-                .select('*')
-                .eq('exam_id', exam.examId)
-                .order('question_number', { ascending: true });
+            // Answers come only from the server's released-result check.
+            const questionsQuery = latestAttempt?.id
+                ? supabase.rpc('get_released_exam_attempt_review', { p_exam_id: Number(exam.examId), p_attempt_id: latestAttempt.id })
+                : Promise.resolve({ data: { questions: [] }, error: null });
 
             let answersQuery = supabase
                 .from('exam_grades')
@@ -2935,7 +2934,7 @@ async recordPracticeAttempt(stats) {
             if (answersResult.error) throw answersResult.error;
             if (gradeResult.error) throw gradeResult.error;
 
-            const questions = questionsResult.data || [];
+            const questions = questionsResult.data?.questions || [];
             const answers = answersResult.data || [];
             const grade = (gradeResult.data || [])[0] || exam.grade || null;
             const answerMap = new Map(answers.map(a => [String(a.question_id), a]));
