@@ -17,7 +17,7 @@ async function find(type,user){
  const {data:auth}=await db.auth.getUser();
  const [docs,school]=await Promise.all([
   db.from('institution_academic_documents').select('*').eq('institution_id',user.institution_id).eq('student_user_id',auth?.user?.id).eq('status','issued').in('document_type',['transcript','provisional_transcript']).order('issued_at',{ascending:false}),
-  db.from('institutions').select('name,logo_url,primary_color,postal_address,physical_address').eq('id',user.institution_id).maybeSingle()
+  db.from('institutions').select('name,logo_url,primary_color,postal_address,physical_address,contact_phone,contact_email').eq('id',user.institution_id).maybeSingle()
  ]);
  if(docs.error)throw docs.error;
  if(school.error)throw school.error;
@@ -47,7 +47,8 @@ async function open(type,marks,mode){
   let qr='';
   if(d.document_number){try{qr=await window.CampusDocument.qrUrl(d);}catch(err){console.error('[Documents] QR failed:',err);}}
   const render=()=>{
-   root.innerHTML=window.CampusDocument.html(d,{institution:school,blackWhite:bw});
+   const academicYear=(marks||[]).map(m=>String(m.academic_year||'').trim()).filter(Boolean).sort().pop()||'';
+   root.innerHTML=window.CampusDocument.html(d,{institution:school,blackWhite:bw,academicYear});
    const host=root.querySelector('#docQr');
    if(host&&qr){const img=document.createElement('img');img.src=qr;img.alt='Scan to verify credential';img.style.cssText='display:block;width:88px;height:88px;margin:8px auto';host.append(img);}
    style.textContent=bw?'Use colour':'Use black & white';
