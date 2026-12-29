@@ -3,6 +3,8 @@
 window.LecturerVenuePicker = (function () {
     const RADII = [30, 50, 100, 150, 200, 300, 500];
     const OSM = 'https://nominatim.openstreetmap.org';
+    // Keyed by field id: the page can rebuild the field after a picker attaches.
+    const pickers = {};
 
     // Coordinates from "lat, lng" text or a full Google Maps link.
     function parseCoords(text) {
@@ -18,7 +20,9 @@ window.LecturerVenuePicker = (function () {
     // input: the location name field. saved: [{name, lat, lng, radius}].
     function attach(input, saved, current) {
         if (!input) return null;
-        input._venuePicker?.destroy();
+        const id = input.id;
+        const field = () => document.getElementById(id) || input;
+        pickers[id]?.destroy();
 
         let point = current && current.lat && current.lng ? { lat: Number(current.lat), lng: Number(current.lng) } : null;
         let touched = false, map = null, marker = null, circle = null, autoName = '';
@@ -85,14 +89,14 @@ window.LecturerVenuePicker = (function () {
 
         // Name the location from the map unless the lecturer typed their own.
         async function nameFromMap() {
-            if (input.value.trim() && input.value !== autoName) return;
+            if (field().value.trim() && field().value !== autoName) return;
             const asked = point;
             try {
                 const res = await fetch(`${OSM}/reverse?format=jsonv2&zoom=18&lat=${asked.lat}&lon=${asked.lng}`);
                 const data = await res.json();
                 if (asked !== point || !data.display_name) return;
                 autoName = data.display_name.split(',').slice(0, 3).join(',').trim();
-                input.value = autoName;
+                field().value = autoName;
             } catch (e) { console.warn('Address lookup failed:', e.message); }
         }
 
@@ -149,36 +153,37 @@ window.LecturerVenuePicker = (function () {
         savedSelect.addEventListener('change', () => {
             const v = saved[savedSelect.value];
             if (!v) return;
-            input.value = autoName = v.name;
+            field().value = autoName = v.name;
             setRadius(v.radius);
             choose(v, { center: true, saved: true });
         });
         radiusSelect.addEventListener('change', () => { touched = true; draw(false); show(); });
 
         // Typing a saved location's exact name selects it.
-        const onType = () => {
-            const i = saved.findIndex(v => v.name.toLowerCase() === input.value.trim().toLowerCase());
+        const onType = event => {
+            if (event.target.id !== id) return;
+            const i = saved.findIndex(v => v.name.toLowerCase() === event.target.value.trim().toLowerCase());
             if (i < 0) return;
             savedSelect.value = i;
             setRadius(saved[i].radius);
             choose(saved[i], { center: true, saved: true });
         };
-        input.addEventListener('change', onType);
+        document.addEventListener('change', onType);
         show();
 
         const picker = {
             touched: () => touched,
             value: () => point ? { lat: point.lat, lng: point.lng, radius: Number(radiusSelect.value) } : null,
             destroy() {
-                input.removeEventListener('change', onType);
+                document.removeEventListener('change', onType);
                 map?.remove();
                 box.remove();
-                delete input._venuePicker;
+                delete pickers[id];
             }
         };
-        input._venuePicker = picker;
+        pickers[id] = picker;
         return picker;
     }
 
-    return { attach, parseCoords };
+    return { attach, parseCoords, get: id => pickers[id] };
 })();

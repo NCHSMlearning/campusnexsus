@@ -112,7 +112,7 @@ const LecturerSessions = {
         const input = document.getElementById('sessionLocation');
         if (!input || !window.LecturerVenuePicker) return;
         // Do not wipe a choice the lecturer is in the middle of making.
-        if (!force && input._venuePicker?.touched()) return;
+        if (!force && window.LecturerVenuePicker.get(input.id)?.touched()) return;
         const hint = document.getElementById('locationGeoHint');
         if (hint) hint.style.display = 'none';
         window.LecturerVenuePicker.attach(input, this.savedLocations());
@@ -851,7 +851,7 @@ const LecturerSessions = {
                     Object.assign(updateData, this.venueTarget(updateData.location_name || session.location_name));
                 }
                 // A spot or distance the lecturer just chose overrides the above.
-                const editPicker = locEl?._venuePicker;
+                const editPicker = window.LecturerVenuePicker?.get('editSessionLocation');
                 const chosen = editPicker?.touched() ? editPicker.value() : null;
                 if (chosen) {
                     updateData.target_latitude = chosen.lat;
@@ -1716,7 +1716,7 @@ const LecturerSessions = {
             const blockDisplay = this.getBlockDisplay(formData.block);
 
             // ✅ Resolve target coordinates from location name
-            const picker = document.getElementById('sessionLocation')?._venuePicker;
+            const picker = window.LecturerVenuePicker?.get('sessionLocation');
             const locationCoords = picker?.value() || this.resolveLocationCoordinates(formData.location);
             console.log('📍 Location resolved:', formData.location, '→', locationCoords);
 
