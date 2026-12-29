@@ -23,13 +23,14 @@ async function find(type,user){
  if(school.error)throw school.error;
  if(!school.data)throw new Error('Your institution details could not be read.');
  const list=docs.data||[];
- return {issued:list.find(d=>d.document_type===type)||list[0]||null,school:school.data};
+ const design=await window.CampusDocument.loadDesign(db,user.institution_id);
+ return {issued:list.find(d=>d.document_type===type)||list[0]||null,school:school.data,design};
 }
 async function open(type,marks,mode){
  const user=window.currentUserProfile||window.db?.currentUserProfile||{};
  try{
   await window.CampusGrading.load();
-  const {issued,school}=await find(type,user);
+  const {issued,school,design}=await find(type,user);
   const d=issued||unofficial(type,marks,user);
   if(!issued&&!d.snapshot.units.length)return alert('No published results yet.');
   document.getElementById('cnStudentDocument')?.remove();
@@ -43,12 +44,12 @@ async function open(type,marks,mode){
   const body=document.createElement('div');body.style.cssText='overflow:auto;max-height:calc(94vh - 60px);padding:10px';
   dialog.append(bar,body);document.body.append(dialog);
   const root=body.attachShadow({mode:'open'});
-  let bw=false;try{bw=localStorage.getItem('cnDocumentStyle')==='bw';}catch(_){}
+  let bw=!!design.blackWhite;try{const v=localStorage.getItem('cnDocumentStyle');if(v)bw=v==='bw';}catch(_){}
   let qr='';
   if(d.document_number){try{qr=await window.CampusDocument.qrUrl(d);}catch(err){console.error('[Documents] QR failed:',err);}}
   const render=()=>{
    const academicYear=(marks||[]).map(m=>String(m.academic_year||'').trim()).filter(Boolean).sort().pop()||'';
-   root.innerHTML=window.CampusDocument.html(d,{institution:school,blackWhite:bw,academicYear});
+   root.innerHTML=window.CampusDocument.html(d,{institution:school,blackWhite:bw,academicYear,design});
    const host=root.querySelector('#docQr');
    if(host&&qr){const img=document.createElement('img');img.src=qr;img.alt='Scan to verify credential';img.style.cssText='display:block;width:88px;height:88px;margin:8px auto';host.append(img);}
    style.textContent=bw?'Use colour':'Use black & white';

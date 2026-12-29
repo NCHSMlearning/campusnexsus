@@ -387,20 +387,21 @@ function runStudentAction(s,act){
  return issue(s,act,true,...scope);
 }
 // Colour or black-and-white output; the choice is remembered on this computer.
-let blackWhite=false;try{blackWhite=localStorage.getItem('cnDocumentStyle')==='bw';}catch(_){}
+let blackWhite=false,styleChosen=false;try{const v=localStorage.getItem('cnDocumentStyle');styleChosen=!!v;blackWhite=v==='bw';}catch(_){}
 function styleButton(d){
  const print=$('iaDocsPreviewPrint');if(!print)return;
  let button=$('iaDocsPreviewStyle');
  if(!button){button=document.createElement('button');button.type='button';button.id='iaDocsPreviewStyle';button.className=print.className;print.before(button);
-  button.addEventListener('click',()=>{blackWhite=!blackWhite;try{localStorage.setItem('cnDocumentStyle',blackWhite?'bw':'colour');}catch(_){}
+  button.addEventListener('click',()=>{blackWhite=!blackWhite;styleChosen=true;try{localStorage.setItem('cnDocumentStyle',blackWhite?'bw':'colour');}catch(_){}
    const root=previewRoot();root.querySelector('main')?.classList.toggle('cn-mono',blackWhite);previewHtml=root.innerHTML;button.textContent=blackWhite?'Use colour':'Use black & white';});}
  button.textContent=blackWhite?'Use colour':'Use black & white';
  button.hidden=d.document_type==='certificate';
 }
+let documentDesign={};
 function docHtml(d){
  const student=students.find(x=>String(x.id)===String(d.student_uuid)||(d.admission_number&&x.admission_number===d.admission_number));
  const academicYear=[...new Set((student?.units||[]).map(markAcademicYear).filter(Boolean))].sort().pop()||'';
- return window.CampusDocument.html(d,{institution:ctx.institution,settings,blackWhite,academicYear});
+ return window.CampusDocument.html(d,{institution:ctx.institution,settings,blackWhite,academicYear,design:documentDesign});
 }
 async function audit(action,student,d,details={}){const {error}=await ctx.db.from('institution_academic_document_audit').insert({institution_id:ctx.institutionId,document_id:d?.id||null,actor_id:ctx.user?.id||null,action,student_name:student?.full_name||d?.student_name||null,admission_number:student?.admission_number||d?.admission_number||null,document_number:d?.document_number||null,details});if(error)console.warn('Audit failed',error);}
 // One number per document: a student keeps the same number and QR code until the marks
@@ -570,6 +571,7 @@ function loadOnOpen(){return openingLoad||(openingLoad=Promise.resolve(load()).f
 async function load(){
  await window.CampusGrading.load();
  const api=window.CampusInstitutionAdmin||{};
+ try{if(api.db&&api.institutionId){documentDesign=await window.CampusDocument.loadDesign(api.db,api.institutionId);if(!styleChosen)blackWhite=!!documentDesign.blackWhite;}}catch(err){console.warn('[Institution documents] Design not loaded:',err.message);}
  ctx={...ctx,...api};
  ctx.institutionId=String(api.institutionId||ctx.institutionId||api.institution_id||api.institution?.id||window.CURRENT_INSTITUTION_ID||document.documentElement.dataset.institutionId||'').trim();
  if(!ctx?.db||!ctx.institutionId){say('Database connection is ready, but the institution could not be identified. Refresh your institution session.',true);return;}

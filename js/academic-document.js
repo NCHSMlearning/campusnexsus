@@ -18,12 +18,13 @@ function serialHtml(d){
  if(parts.length<2)return esc(d.document_number||(d.unofficial?'NOT YET ISSUED':d.preview?'PREVIEW — NOT ISSUED':'—'));
  return parts.map((part,i)=>'<em class="n'+Math.max(0,3-(parts.length-1-i))+'">'+esc(part)+'</em>').join('/');
 }
-function docHtml(d,{institution:school,settings={},blackWhite=false,academicYear=''}={}){
+function docHtml(d,{institution:school,settings={},blackWhite=false,academicYear='',design={}}={}){
  const s=d.snapshot||{},units=s.units||[],isCert=d.document_type==='certificate',isProvisional=d.document_type==='provisional_transcript';
  const isExamStatement=d.document_type==='examination_statement';
  const isSemesterReport=d.document_type==='semester_report';
  const title=isCert?'CERTIFICATE OF GRADUATION':isExamStatement?'EXAMINATION RESULTS STATEMENT':isSemesterReport?'SEMESTER ACADEMIC REPORT':isProvisional?'PROVISIONAL ACADEMIC TRANSCRIPT':'ACADEMIC TRANSCRIPT';
- const institution=school||{},institutionName=institution.name||institution.institution_name||'Institution';
+ const institution=applyDesign(school||{},design||{}),
+ signatures=signatureList(design),institutionName=institution.name||institution.institution_name||'Institution';
  const logo=institution.logo_url&&/^https?:\/\//i.test(institution.logo_url)?institution.logo_url:'';
  const motto=institution.motto||institution.tagline||'';
  const primary=/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(institution.primary_color||'')?institution.primary_color:'#1E559B';
@@ -88,14 +89,15 @@ function docHtml(d,{institution:school,settings={},blackWhite=false,academicYear
 .cn-transcript{border:4px double var(--brand)}.cn-mono{--brand:#000}.cn-mono,.cn-mono *{color:#000!important;border-color:#222!important}.cn-mono .cn-logo{filter:grayscale(1) contrast(1.2)}.cn-mono .cn-student,.cn-mono .cn-results th,.cn-mono .cn-results .section-row td,.cn-mono .cn-stat{background:#f1f1f1!important}.cn-mono .cn-watermark{color:rgba(0,0,0,.09)!important}
 .cn-head{grid-template-columns:120px minmax(0,1fr) 182px}.cn-serial small{display:block;font:8px Arial;letter-spacing:1.4px;color:#64748b;margin-bottom:3px}.cn-serial b{margin:0;white-space:nowrap;font:400 10px Arial,Helvetica,sans-serif;color:#3b1f28;line-height:1}.cn-serial em{font-style:normal}.cn-serial .n0{font-size:9px}.cn-serial .n1{font-size:11px}.cn-serial .n2{font-size:13.5px}.cn-serial .n3{font-size:18px}.cn-logo-mark{position:absolute;left:50%;top:52%;width:58%;max-width:430px;transform:translate(-50%,-50%);opacity:.07;pointer-events:none;z-index:2}.cn-mono .cn-logo-mark{filter:grayscale(1)}
 .cn-student{grid-template-columns:repeat(4,minmax(0,1fr))}.cn-qr-bottom{flex-direction:column;align-items:flex-end}.cn-scan{display:block;width:88px;text-align:center;font:bold 8px Arial;letter-spacing:.8px;text-transform:uppercase;color:#64748b}.cn-contacts{margin-top:3px}
+.cn-sign .cn-signer{font:italic 11px Georgia,serif;margin:0 0 2px}
  @media(max-width:650px){.cn-transcript{padding:12px}.cn-head{grid-template-columns:52px minmax(0,1fr) 108px;gap:6px}.cn-logo{width:50px;height:50px}.cn-school h2{font-size:13px}.cn-address{font-size:10px}.cn-title{font-size:15px}.cn-serial .n0{font-size:7px}.cn-serial .n1{font-size:8px}.cn-serial .n2{font-size:9.5px}.cn-serial .n3{font-size:12px}.cn-student{grid-template-columns:1fr 1fr}.cn-student{gap:8px}.cn-lower{grid-template-columns:1fr}.cn-results th,.cn-results td{padding:4px 2px;font-size:7px}}
  @media print{@page{size:A4 portrait;margin:7mm}html,body{margin:0!important;padding:0!important;background:#fff!important}.cn-transcript{width:100%;max-width:none;margin:0;padding:10px;border:4px double var(--brand);break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.no-print{display:none!important}.cn-results tr{break-inside:avoid}.cn-results td.unit-name{font-weight:700;text-transform:uppercase;letter-spacing:.025em}.cn-results td.unit-name strong{font-weight:800}}
- </style><main class="cn-transcript${blackWhite?' cn-mono':''}">${isProvisional?'<div class="cn-watermark">PROVISIONAL</div>':d.unofficial?'<div class="cn-watermark">UNOFFICIAL COPY</div>':d.preview?'<div class="cn-watermark">DRAFT PREVIEW</div>':''}${logo?'<img class="cn-logo-mark" src="'+esc(logo)+'" alt="Watermark">':''}
+ </style><main class="cn-transcript${blackWhite?' cn-mono':''}">${isProvisional?'<div class="cn-watermark">PROVISIONAL</div>':d.unofficial?'<div class="cn-watermark">UNOFFICIAL COPY</div>':d.preview?'<div class="cn-watermark">DRAFT PREVIEW</div>':''}${logo&&design?.watermark!==false?'<img class="cn-logo-mark" src="'+esc(logo)+'" alt="Watermark">':''}
  <header class="cn-head">${logo?'<img class="cn-logo" src="'+esc(logo)+'" alt="Institution logo">':'<div class="cn-logo"></div>'}<div class="cn-school"><h2>${esc(institutionName)}</h2>${[institution.postal_address,String(institution.physical_address||'').replace(/\s*,\s*/g,' – ')].map(v=>String(v||'').trim()).filter(Boolean).map(v=>'<div class="cn-address">'+esc(v)+'</div>').join('')}<div class="cn-motto">${esc(motto)}</div></div><div class="cn-credential"><div class="cn-serial"><small>${isCert?'CERTIFICATE NO.':isExamStatement?'STATEMENT NO.':isSemesterReport?'REPORT NO.':'TRANSCRIPT NO.'}</small><b>${serialHtml(d)}</b></div></div></header>
  <div class="cn-title">${title}</div><div class="cn-meta"><span>Generated: ${new Date(d.issued_at||Date.now()).toLocaleDateString('en-KE')}</span><span>Status: ${esc(String(d.unofficial?'not issued':d.status||'issued').toUpperCase())}</span></div>
  <section class="cn-student"><div class="cn-field"><small>Student name</small><b>${esc(s.student_name||d.student_name)}</b></div><div class="cn-field"><small>Admission number</small><b>${esc(s.admission_number||d.admission_number)}</b></div><div class="cn-field"><small>Programme</small><b>${esc(s.program||d.program)}</b></div><div class="cn-field"><small>Intake year</small><b>${esc(s.intake_year||d.intake_year||'—')}</b></div><div class="cn-field"><small>Academic year</small><b>${esc(year)}</b></div><div class="cn-field"><small>${/^sem/i.test(period)?'Current semester':'Current period'}</small><b>${esc(period)}</b></div><div class="cn-field"><small>Units reported</small><b>${units.length}</b></div><div class="cn-field"><small>Credits reported</small><b>${credits}</b></div></section>
  ${isCert?'<div class="cn-completion"><span class="cert-intro">This is to certify that</span><strong class="cert-name">'+esc(s.student_name||d.student_name)+'</strong><span class="cert-copy">having fulfilled the prescribed requirements and successfully completed the approved course of study, is hereby awarded</span><div class="cert-award">THE</div><span class="cert-program">'+esc(s.program||d.program)+'</span><span class="cert-copy">in recognition of the successful completion of the programme requirements.</span></div>':'<div class="cn-section">'+esc(periods.length===1?'End of '+periods[0]+' results':'Academic results')+'</div><table class="cn-results"><colgroup><col style="width:4%"><col style="width:13%"><col style="width:31%"><col style="width:10%"><col style="width:12%"><col style="width:10%"><col style="width:12%"></colgroup><thead><tr><th>#</th><th>Unit code</th><th>Unit name</th><th>Cr.</th><th>Grade</th><th>Points</th><th>Status</th></tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="center">No approved and published results.</td></tr>')+'</tbody></table>'+(units.some(m=>m.retake)?'<p class="cn-repeat">★ Repeat unit (retake)</p>':'')+'<div class="cn-lower"><section class="cn-panel"><h3>Grading scale</h3><table class="cn-scale"><thead><tr><th>Grade</th><th>Mark range</th><th>Points</th><th>Classification</th></tr></thead><tbody>'+grading.map(g=>'<tr>'+g.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></section><section class="cn-panel"><h3>Academic summary</h3><div class="cn-summary"><div class="cn-stat"><strong>'+Number(s.gpa||0).toFixed(2)+'</strong><small>GPA</small></div><div class="cn-stat"><strong>'+esc(s.grade||'—')+'</strong><small>Overall grade</small></div><div class="cn-stat"><strong>'+units.length+'</strong><small>Units reported</small></div><div class="cn-stat"><strong>'+passRate+'%</strong><small>Pass rate</small></div></div></section></div>'}
- <div class="cn-signatures"><div class="cn-sign"><div class="cn-line"></div><b>Registrar / Academic Registrar</b><span>Date: __________________</span></div><div class="cn-sign"><div class="cn-line"></div><b>Principal / Director</b><span>Date: __________________</span></div></div><div class="cn-qr-bottom"><div class="cn-qr" id="docQr"></div>${d.document_number?'<small class="cn-scan">Scan to verify</small>':''}</div><footer class="cn-footer">${esc(institutionName)} · Official academic record · Verify using the QR code and document number.${[school?.contact_phone?'Tel: '+school.contact_phone:'',school?.contact_email?'Email: '+school.contact_email:''].filter(Boolean).length?'<div class="cn-contacts">'+esc([school?.contact_phone?'Tel: '+school.contact_phone:'',school?.contact_email?'Email: '+school.contact_email:''].filter(Boolean).join(' · '))+'</div>':''}</footer></main>`;
+ <div class="cn-signatures" style="grid-template-columns:repeat(${signatures.length},minmax(0,1fr));gap:${signatures.length>2?18:48}px">${signatures.map(x=>'<div class="cn-sign"><div class="cn-line"></div>'+(x.name?'<span class="cn-signer">'+esc(x.name)+'</span>':'')+'<b>'+esc(x.title)+'</b><span>Date: ______________</span></div>').join('')}</div><div class="cn-qr-bottom"><div class="cn-qr" id="docQr"></div>${d.document_number?'<small class="cn-scan">Scan to verify</small>':''}</div><footer class="cn-footer">${esc(institutionName)} · Official academic record · Verify using the QR code and document number.${[institution.contact_phone?'Tel: '+institution.contact_phone:'',institution.contact_email?'Email: '+institution.contact_email:''].filter(Boolean).length?'<div class="cn-contacts">'+esc([institution.contact_phone?'Tel: '+institution.contact_phone:'',institution.contact_email?'Email: '+institution.contact_email:''].filter(Boolean).join(' · '))+'</div>':''}${design?.footer?'<div class="cn-contacts">'+esc(design.footer)+'</div>':''}</footer></main>`;
 }
 async function inlineImageForPdf(img){
  const box=img.getBoundingClientRect(),abort=new AbortController(),timer=setTimeout(()=>abort.abort(),10000);
@@ -158,5 +160,25 @@ async function downloadPdf(button,d,getHtml,onSaved){
   alert('Could not create the PDF: '+err.message);
  }finally{frame.remove();button.disabled=false;button.textContent=label;}
 }
-window.CampusDocument={html:docHtml,ensureLib,qrUrl,downloadPdf,pdfFileName,imageReady:img=>img.decode().catch(()=>{})};
+// Anything the school leaves blank falls back to its institution record.
+function applyDesign(school,design){
+ const text=v=>String(v||'').trim(),out={...school};
+ if(text(design.color))out.primary_color=text(design.color);
+ if(text(design.motto))out.motto=text(design.motto);
+ if(text(design.phone))out.contact_phone=text(design.phone);
+ if(text(design.email))out.contact_email=text(design.email);
+ if(text(design.address)){const lines=text(design.address).split(/\n+/);out.postal_address=lines[0];out.physical_address=lines.slice(1).join(' – ');}
+ return out;
+}
+const DEFAULT_SIGNATURES=[{title:'Registrar / Academic Registrar',name:''},{title:'Principal / Director',name:''}];
+function signatureList(design){
+ const list=(Array.isArray(design?.signatures)?design.signatures:[]).filter(x=>String(x?.title||'').trim()).slice(0,4);
+ return list.length?list:DEFAULT_SIGNATURES;
+}
+async function loadDesign(db,institutionId){
+ const {data,error}=await db.from('institution_document_designs').select('design').eq('institution_id',institutionId).maybeSingle();
+ if(error)throw error;
+ return data?.design||{};
+}
+window.CampusDocument={html:docHtml,loadDesign,signatureList,ensureLib,qrUrl,downloadPdf,pdfFileName,imageReady:img=>img.decode().catch(()=>{})};
 })();
