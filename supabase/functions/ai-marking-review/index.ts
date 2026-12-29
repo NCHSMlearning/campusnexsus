@@ -147,8 +147,8 @@ Deno.serve(async(req:Request)=>{
    const anon=req.headers.get("apikey")||Deno.env.get("SUPABASE_ANON_KEY")||Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
    if(!anon)return reply({error:"Supabase anon/publishable key is not configured for authenticated marking."},503);
    const userClient=createClient(url,anon,{global:{headers:{Authorization:auth}},auth:{persistSession:false}});
-   const {data:gradeResult,error:gradeError}=await userClient.rpc("grade_subjective_exam_attempt",{p_student_id:attempt.student_id,p_exam_id:examId,p_attempt_id:attemptId,p_marks:marksMap,p_feedback:feedbackMap});
-   if(gradeError)return reply({error:"The official grading workflow rejected the manual marks.",details:gradeError.message},403);
+   const {data:gradeResult,error:gradingError}=await userClient.rpc("grade_subjective_exam_attempt",{p_student_id:attempt.student_id,p_exam_id:examId,p_attempt_id:attemptId,p_marks:marksMap,p_feedback:feedbackMap});
+   if(gradingError)return reply({error:"The official grading workflow rejected the manual marks.",details:gradingError.message},403);
    const auditRows=questions.map((q:any)=>({institution_id:profile.institution_id,exam_id:examId,attempt_id:attemptId,student_id:attempt.student_id,question_id:q.id,actor_id:uid,action:"mark_saved",previous_marks:null,awarded_marks:marksMap[String(q.id)],evidence:{marking_mode:"manual",feedback:feedbackMap[String(q.id)],rubric_snapshot:q.marking_rubric||q.marking_key||null,grade_result:gradeResult}}));
    const {data:relatedAiItems,error:relatedAiError}=await admin.from("ai_marking_items")
     .select("id,job_id,question_id,suggested_marks").eq("institution_id",profile.institution_id).eq("attempt_id",attemptId).in("question_id",questionIds);
