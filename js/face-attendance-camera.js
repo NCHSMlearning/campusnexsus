@@ -129,7 +129,7 @@
 
       addFrame(video) {
         // The detector works at 224-416 pixels, so a larger copy only costs time.
-        const width = Math.min(video.videoWidth, 416);
+        const width = Math.min(video.videoWidth, 320);
         const height = Math.round(video.videoHeight * width / video.videoWidth);
         if (width !== filter.width || height !== filter.height) {
           source.width = filter.width = width; source.height = filter.height = height;
@@ -179,11 +179,11 @@
         }
         values.sort((a, b) => a - b);
         const at = q => values[Math.min(values.length - 1, values.length * q | 0)] || 0;
-        const low = at(0.02), range = Math.max(12, at(0.98) - low);
+        const low = at(0.01), range = Math.max(28, at(0.99) - low);
         let mean = 0, raw = 0;
         values.forEach(v => { raw += v; mean += Math.min(1, Math.max(0, (v - low) / range)); });
         mean /= values.length || 1; raw /= values.length || 1;
-        const gamma = Math.max(0.45, Math.min(1.2, Math.log(0.5) / Math.log(Math.max(0.03, Math.min(0.97, mean)))));
+        const gamma = Math.max(0.72, Math.min(1.35, Math.log(0.48) / Math.log(Math.max(0.05, Math.min(0.95, raw / 255))));
         level += (raw - level) * (filter.frames < 4 ? 1 : 0.3);
 
         if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
@@ -215,13 +215,13 @@
   }
 
   // One 320px-wide JPEG of the frame that passed the check.
-  function takePicture(video) {
+  function takePicture(video, correctedCanvas) {
     return new Promise(resolve => {
       if (!video?.videoWidth) return resolve(null);
       const canvas = document.createElement('canvas');
       canvas.width = 320;
       canvas.height = Math.round(320 * video.videoHeight / video.videoWidth);
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.getContext('2d').drawImage(correctedCanvas?.width ? correctedCanvas : video, 0, 0, canvas.width, canvas.height);
       canvas.toBlob(resolve, 'image/jpeg', 0.8);
     });
   }
@@ -236,7 +236,8 @@
   function openForCheckIn({ savePicture = false } = {}) {
     lastPicture = null;
     if (!navigator.mediaDevices?.getUserMedia) {
-      alert('Camera access is unavailable. Use the secure HTTPS Campus Nexus site and allow camera permission.');
+      if (typeof window.showToast === 'function') window.showToast('Camera access is unavailable. Open Campus Nexus over HTTPS and allow camera permission.', 'error');
+      else console.warn('[Campus Nexus] Camera access is unavailable. Use HTTPS and allow camera permission.');
       return Promise.resolve(false);
     }
 
@@ -317,29 +318,39 @@
       };
 
       const lightFilter = createLightFilter();
-      let screenLightOn = false, darkChecks = 0, previewBoost = 1;
+      let screenLightOn = false, darkChecks = 0, previewBoost = 1, lastExposureComp = null, lastExposureAt = 0;
       // In a dark room, light the face with a white screen and let the camera take
       // longer exposures. Once on it stays on, because it changes the reading.
       const helpInLowLight = faceLight => {
-        const boost = Math.max(1, Math.min(3, 95 / Math.max(faceLight, 1)));
+        const boost = faceLight < 75 ? Math.max(1, Math.min(2.2, 105 / Math.max(faceLight, 1))) : faceLight > 175 ? 0.86 : 1;
         if (Math.abs(boost - previewBoost) > 0.15) {
           previewBoost = boost;
           video.style.filter = boost > 1.1 ? `brightness(${boost.toFixed(2)})` : '';
         }
         darkChecks = faceLight < 60 ? darkChecks + 1 : 0;
+        // Adapt the camera sensor itself in both directions where the device supports it.
+        // Debouncing avoids repeatedly restarting exposure while detection is running.
+        const track = stream && stream.getVideoTracks()[0];
+        if (track && track.getCapabilities && track.applyConstraints && performance.now() - lastExposureAt > 900) {
+          const caps = track.getCapabilities();
+          const exposure = caps.exposureCompensation;
+          if (exposure && Number.isFinite(exposure.min) && Number.isFinite(exposure.max)) {
+            const desired = Math.max(exposure.min, Math.min(exposure.max, (112 - faceLight) / 48));
+            const step = Number(exposure.step) > 0 ? exposure.step : 0.25;
+            const rounded = Math.round(desired / step) * step;
+            if (lastExposureComp === null || Math.abs(rounded - lastExposureComp) >= step) {
+              lastExposureAt = performance.now(); lastExposureComp = rounded;
+              track.applyConstraints({ advanced: [{ exposureCompensation: rounded }] }).catch(err => console.debug('[Campus Nexus] Adaptive exposure unavailable.', err));
+            }
+          }
+        }
         if (screenLightOn || darkChecks < 3) return;
         screenLightOn = true;
         modal.style.background = '#fff';
         modal.querySelector('section').style.boxShadow = '0 0 0 1px #e5e7eb';
         modal.querySelector('#cnFaceHint').textContent = 'Dark room: screen light is on. Turn your screen brightness up.';
-        const track = stream && stream.getVideoTracks()[0];
         if (!track || !track.applyConstraints) return;
-        const can = track.getCapabilities ? track.getCapabilities() : {};
-        const settings = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 12, max: 15 } };
-        if (can.exposureCompensation && can.exposureCompensation.max > 0) {
-          settings.advanced = [{ exposureCompensation: Math.min(2, can.exposureCompensation.max) }];
-        }
-        track.applyConstraints(settings).catch(err => console.warn('[Campus Nexus] Camera low-light mode unavailable.', err));
+        track.applyConstraints({ frameRate: { ideal: 15, max: 20 } }).catch(err => console.debug('[Campus Nexus] Low-light frame-rate adjustment unavailable.', err));
       };
 
       // Load and prepare the detector while the browser starts the camera.
@@ -349,7 +360,7 @@
       // getUserMedia is invoked synchronously within the Check In click flow.
       navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }
+        video: { facingMode: { ideal: 'user' }, width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 } }
       }).then(async cameraStream => {
         if (settled) { cameraStream.getTracks().forEach(t => t.stop()); return; }
         stream = cameraStream;
@@ -376,12 +387,17 @@
             // grainy picture; larger sizes amplify the grain and miss the face. Try the
             // other sizes only when it finds nothing.
             let detections = [];
-            for (const inputSize of [320, 224, 416]) {
+            // One fast pass is enough in normal conditions. Escalate only after
+            // misses, rather than running three expensive inferences on every frame.
+            detections = await faceapi.detectAllFaces(
+              detectionCanvas,
+              new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.16 })
+            );
+            if (!detections.length && missedFrames >= 2) {
               detections = await faceapi.detectAllFaces(
                 detectionCanvas,
-                new faceapi.TinyFaceDetectorOptions({ inputSize, scoreThreshold: 0.16 })
+                new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.14 })
               );
-              if (detections.length) break;
             }
             missedFrames = detections.length ? 0 : missedFrames + 1;
             // The slower SSD model is a last resort. Its weak results can be large
@@ -461,7 +477,7 @@
                   autoAdvanceScheduled = true;
                   setTimeout(async () => {
                     if (settled) return;
-                    if (savePicture) lastPicture = await takePicture(video);
+                    if (savePicture) lastPicture = await takePicture(video, detectionCanvas);
                     finish(true);
                   }, 600);
                 }
@@ -486,12 +502,12 @@
         const collect = () => {
           if (settled || autoAdvanceScheduled) return;
           if (video.videoWidth && video.videoHeight) lightFilter.addFrame(video);
-          frameTimer = setTimeout(collect, 60);
+          frameTimer = setTimeout(collect, 90);
         };
         collect();
         const loop = async () => {
           await detect();
-          if (!settled && !autoAdvanceScheduled) detectorTimer = setTimeout(loop, 70);
+          if (!settled && !autoAdvanceScheduled) detectorTimer = setTimeout(loop, 85);
         };
         loop();
       }).catch(error => {
