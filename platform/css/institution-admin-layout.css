@@ -1,0 +1,14 @@
+/* Summary cards: keep a set on one row where it fits, and keep money readable. */
+@media (min-width:900px){
+ #iaApp .ia-view:not(#view-published-marks):not(#view-overview) .ia-stat-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important;gap:12px!important}
+ /* Narrow cards put the icon above the figure instead of squeezing the text. */
+ #iaApp .ia-view:not(#view-overview):not(#view-published-marks) .ia-report-grid>.ia-stat-card{grid-template-columns:minmax(0,1fr)!important;justify-items:start;gap:8px!important;padding:16px!important}
+ #iaApp #view-marks-entry .cards{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))!important}
+ #iaApp #view-reports .cards{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ /* Finance: three counts and totals on the first row, two on the second. */
+ #iaApp #view-finance>.ia-stat-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+ #iaApp #view-finance>.ia-stat-grid>.ia-stat-card{grid-column:span 2}
+ #iaApp #view-finance>.ia-stat-grid>.ia-stat-card:nth-child(n+4){grid-column:span 3}
+}
+#iaApp .ia-view .ia-stat-card{min-width:0}
+#iaApp #view-finance>.ia-stat-grid strong{font-size:clamp(19px,2vw,29px)!important;overflow-wrap:anywhere}
