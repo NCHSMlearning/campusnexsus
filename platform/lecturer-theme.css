@@ -305,3 +305,9 @@ html body #sidebar#sidebar .side-brand > div * {
 }
 html body #sidebar#sidebar .side-brand > div { position: static !important; flex: 1; width: auto !important; min-width: 0; padding: 0 !important; margin: 0 !important; }
 html body #sidebar#sidebar .side-brand p { opacity: 1 !important; color: var(--lt-muted) !important; }
+
+/* Dark theme: the light hover tint would hide the pale text. */
+html[data-cn-dashboard-theme="dark"] body #sidebar#sidebar #mainNav a:hover, html[data-cn-dashboard-theme="dark"] body #sidebar#sidebar #mainNav .open > a { background: #2b3d5c !important; color: #fff !important; }
+html[data-cn-dashboard-theme="dark"] body #sidebar#sidebar #mainNav a:hover *, html[data-cn-dashboard-theme="dark"] body #sidebar#sidebar #mainNav .open > a * { color: #fff !important; }
+html[data-cn-dashboard-theme="dark"] body .nchsm-search-result:is(:hover, :focus) { background: #2b3d5c; }
+html[data-cn-dashboard-theme="dark"] body #dashboard-content :is(.nrd-card > header button, .nchsm-view-btn, .nrd-panel-action, .lec-exam-secondary, .li-unit-heading button, .nrd-actions button):hover { background: #2b3d5c; }
