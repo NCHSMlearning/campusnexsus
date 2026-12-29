@@ -410,7 +410,7 @@
                 const verified = log.is_verified === true || status === 'present' || status === 'verified';
                 let mark = '-';
                 if (verified || status === 'present' || status === 'verified') mark = '✓';
-                else if (status === 'absent') mark = log.verification_source === 'Automatic Session Finalization' ? 'A*' : 'A';
+                else if (status === 'absent') mark = log.verification_source === 'Automatic Session Finalization' && log.latitude == null && !log.face_photo_path ? 'A*' : 'A';
                 else if (status === 'pending' || status === '') mark = 'P';
 
                 const rank = { '✓': 3, 'P': 2, 'A*': 1, 'A': 1, '-': 0 };
@@ -552,8 +552,8 @@
             r += 2;
 
             const totalAbsent = students.reduce((s, x) => s + Object.values(x.byDate).filter(v => v === 'A' || v === 'A*').length, 0);
-            const totalAutoAbsent = cls.logs.filter(l => l.attendance_status === 'Absent' && l.verification_source === 'Automatic Session Finalization').length;
-            const totalAttemptedAbsent = cls.logs.filter(l => l.attendance_status === 'Absent' && l.verification_source !== 'Automatic Session Finalization').length;
+            const totalAutoAbsent = cls.logs.filter(l => l.attendance_status === 'Absent' && (l.verification_source === 'Automatic Session Finalization' && l.latitude == null && !l.face_photo_path)).length;
+            const totalAttemptedAbsent = cls.logs.filter(l => l.attendance_status === 'Absent' && !(l.verification_source === 'Automatic Session Finalization' && l.latitude == null && !l.face_photo_path)).length;
             const totalPending = students.reduce((s, x) => s + Object.values(x.byDate).filter(v => v === 'P').length, 0);
             const totalPossibleDetailed = totalStudents * totalSessions;
             const attendanceRate = totalPossibleDetailed ? Math.round((totalPresent / totalPossibleDetailed) * 100) : 0;
