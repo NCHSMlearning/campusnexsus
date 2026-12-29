@@ -124,61 +124,25 @@ function getBlockOptions(programCode) {
     return KRCHN_BLOCKS;
 }
 
+const tvetProgram=p=>!isNursingProgram(p)&&isTVETProgram(p);
 function getGradingConfig(programCode) {
-    if (isNursingProgram(programCode)) {
-        return GRADE_CONFIG.nursing;
-    }
-    if (isTVETProgram(programCode)) {
-        return GRADE_CONFIG.tvet;
-    }
-    return GRADE_CONFIG.nursing;
+    const tvet=tvetProgram(programCode);
+    return {tvet,passMark:window.CampusGrading.passMark(tvet)};
 }
 
 function calculateOfficialGrade(score, programCode) {
-    const config = getGradingConfig(programCode);
-    const grades = config.grades;
-    
-    if (score === null || score === undefined || score === 0) {
-        const defaultGrade = isNursingProgram(programCode) ? 'D' : 'E';
-        return {
-            grade: defaultGrade,
-            points: 0.0,
-            label: config === GRADE_CONFIG.tvet ? 'NOT YET COMPETENT' : 'FAIL',
-            color: '#991b1b',
-            bgColor: '#fee2e2'
-        };
-    }
-    
-    for (const [grade, gConfig] of Object.entries(grades)) {
-        if (score >= gConfig.min && score <= gConfig.max) {
-            return {
-                grade: grade,
-                points: gConfig.points,
-                label: gConfig.label,
-                color: gConfig.color,
-                bgColor: gConfig.bgColor
-            };
-        }
-    }
-    
-    const defaultGrade = isNursingProgram(programCode) ? 'D' : 'E';
-    return {
-        grade: defaultGrade,
-        points: 0.0,
-        label: config === GRADE_CONFIG.tvet ? 'NOT YET COMPETENT' : 'FAIL',
-        color: '#991b1b',
-        bgColor: '#fee2e2'
-    };
+    const tvet=tvetProgram(programCode),list=window.CampusGrading.bands(tvet);
+    const empty=score===null||score===undefined||score===''||Number(score)===0;
+    const band=empty?list[list.length-1]:window.CampusGrading.band(score,tvet);
+    const tone=band.points>=4?['#065f46','#d1fae5']:band.points>=3?['#1e40af','#dbeafe']:band.points>0?['#92400e','#fef3c7']:['#991b1b','#fee2e2'];
+    return {grade:band.grade,points:band.points,label:band.remark.toUpperCase(),color:tone[0],bgColor:tone[1]};
 }
 
 function getStatusLabel(score, programCode) {
-    const config = getGradingConfig(programCode);
-    const passMark = config.passMark;
-    
+    const {tvet,passMark}=getGradingConfig(programCode);
     if (score === null || score === undefined || score === '') return 'PENDING';
-    if (Number(score) === 0) return config === GRADE_CONFIG.tvet ? 'NOT YET COMPETENT' : 'FAIL';
-    if (score >= passMark) return config === GRADE_CONFIG.tvet ? 'COMPETENT' : 'PASS';
-    return config === GRADE_CONFIG.tvet ? 'NOT YET COMPETENT' : 'FAIL';
+    if (Number(score) !== 0 && Number(score) >= passMark) return tvet ? 'COMPETENT' : 'PASS';
+    return tvet ? 'NOT YET COMPETENT' : 'FAIL';
 }
 
 function calculateGPA(marks, programCode) {
@@ -193,9 +157,8 @@ function calculateGPA(marks, programCode) {
   const gradeLabel = String(passedRetake ? m.retake_grade : (m.published_grade ?? m.final_grade ?? m.final_grade_letter ?? m.letter_grade ?? m.grade_letter ?? m.result_grade ?? m.computed_grade ?? m.grade ?? '')).trim().toUpperCase();
   const storedPointsRaw = m.points ?? m.grade_points ?? m.grade_point ?? m.gpa_points;
   const storedPoints = storedPointsRaw !== null && storedPointsRaw !== undefined && storedPointsRaw !== '' && Number.isFinite(Number(storedPointsRaw)) ? Number(storedPointsRaw) : null;
-  const gradePointMap = { A:4, DISTINCTION:4, EXCELLENT:4, B:3, CREDIT:3, GOOD:3, C:2, PASS:2, SATISFACTORY:2, D:0, F:0, FAIL:0, E:0, 'NOT YET COMPETENT':0 };
-  let gradePoints = Object.prototype.hasOwnProperty.call(gradePointMap, gradeLabel) ? gradePointMap[gradeLabel] : storedPoints;
-  if (gradePoints === null && score !== null) gradePoints = Number(calculateOfficialGrade(score, programCode).points || 0);
+  let gradePoints = score !== null ? Number(calculateOfficialGrade(score, programCode).points)
+   : gradeLabel ? window.CampusGrading.points(gradeLabel, tvetProgram(programCode)) : storedPoints;
   if (gradePoints === null || !Number.isFinite(gradePoints)) return;
   const raw = Number(m.credits ?? m.credit_hours ?? m.creditHours);
   const credits = Number.isFinite(raw) && raw > 0 ? raw : GRADE_CONFIG.creditHours;
@@ -250,7 +213,7 @@ function analyze(s){
  const finalPeriod=structure?.periods?.length?structure.periods[structure.periods.length-1].name:(curriculumPeriods[curriculumPeriods.length-1]||null);
  const finalPeriodRecorded=!!finalPeriod&&units.some(m=>normalizePeriod(m.block)===normalizePeriod(finalPeriod)&&getScore(m)>=getGradingConfig(program).passMark);
  const hasCompletionEvidence=requiredUnits.length>0,completionOk=hasCompletionEvidence&&incomplete.length===0;
- const passThreshold=/krchn|nursing/i.test(program)?Number(settings.nursing_pass_mark||60):Number(settings.tvet_pass_mark||50);
+ const passThreshold=getGradingConfig(program).passMark;
  const reason=!units.length?'No approved, published marks':valid.length!==units.length?'One or more published unit scores are missing':average<passThreshold?'Below programme pass mark':!hasCompletionEvidence?'Curriculum/unit registration data unavailable; cannot certify completion':!completionOk?'Outstanding or unpassed curriculum units: '+incomplete.length:!finalPeriod?'Final curriculum period is not configured':!finalPeriodRecorded?'No passed result recorded for final '+String(finalPeriod).toLowerCase()+' period':'All available curriculum checks passed';
  return {...s,units,average:Math.round(average*100)/100,grade:grade(average,program),gpa,academicStructure:structure,finalPeriod,finalPeriodRecorded,registrationCount:regs.length,expectedCount:regExpected.length,incompleteCount:incomplete.length,eligibilityReason:reason,eligible:units.length>0&&valid.length===units.length&&average>=passThreshold&&completionOk&&finalPeriodRecorded};
 }
@@ -422,6 +385,17 @@ function runStudentAction(s,act){
  if(!current&&!confirm(outdated.length?'The marks or details for '+s.full_name+' have changed since '+outdated.map(d=>d.document_number).join(', ')+' was issued.\n\nIssue an updated '+name+' with a new number and QR code? The old '+(outdated.length>1?'ones':'one')+' will be revoked.':'Issue the '+name+' for '+s.full_name+'?\n\nThe student keeps this number and QR code until their marks change.'))return;
  return issue(s,act,true,...scope);
 }
+// Colour or black-and-white output; the choice is remembered on this computer.
+let blackWhite=false;try{blackWhite=localStorage.getItem('cnDocumentStyle')==='bw';}catch(_){}
+function styleButton(d){
+ const print=$('iaDocsPreviewPrint');if(!print)return;
+ let button=$('iaDocsPreviewStyle');
+ if(!button){button=document.createElement('button');button.type='button';button.id='iaDocsPreviewStyle';button.className=print.className;print.before(button);
+  button.addEventListener('click',()=>{blackWhite=!blackWhite;try{localStorage.setItem('cnDocumentStyle',blackWhite?'bw':'colour');}catch(_){}
+   const root=previewRoot();root.querySelector('main')?.classList.toggle('cn-mono',blackWhite);previewHtml=root.innerHTML;button.textContent=blackWhite?'Use colour':'Use black & white';});}
+ button.textContent=blackWhite?'Use colour':'Use black & white';
+ button.hidden=d.document_type==='certificate';
+}
 function docHtml(d){
  const s=d.snapshot||{},units=s.units||[],isCert=d.document_type==='certificate',isProvisional=d.document_type==='provisional_transcript';
  const isExamStatement=d.document_type==='examination_statement';
@@ -432,9 +406,9 @@ function docHtml(d){
  const motto=institution.motto||institution.tagline||'';
  const primary=/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(institution.primary_color||'')?institution.primary_color:'#1E559B';
  const credits=units.reduce((n,m)=>n+Number(m.credits||GRADE_CONFIG.creditHours),0),passMark=getGradingConfig(s.program).passMark;
- const passed=units.filter(m=>Number(m.score)>=passMark).length,passRate=units.length?Math.round(passed/units.length*100):0;
+ const passed=units.filter(m=>Number(m.points)>0).length,passRate=units.length?Math.round(passed/units.length*100):0;
  const grouped=new Map();units.forEach(m=>{const key=m.block||'General';if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(m);});
- const rows=[...grouped.entries()].map(([block,items])=>'<tr class="section-row"><td colspan="7">'+esc(block)+'</td></tr>'+items.map((m,i)=>'<tr><td class="center">'+(i+1)+'</td><td class="code">'+esc(m.unit_code||'—')+'</td><td class="unit-name"><strong>'+esc(m.subject_name||m.unit_name||'—')+'</strong>'+(m.retake?' <b title="Repeat unit (retake)">★</b>':'')+'</td><td class="center">'+Number(m.credits||GRADE_CONFIG.creditHours)+'</td><td class="center grade">'+esc(m.grade||'—')+'</td><td class="center">'+(Number(m.points)||0).toFixed(1)+'</td><td class="center">'+(m.score===null||m.score===undefined||m.score===''?'PENDING':Number(m.score)>=passMark?'PASS':'FAIL')+'</td></tr>').join('')).join('');
+ const rows=[...grouped.entries()].map(([block,items])=>'<tr class="section-row"><td colspan="7">'+esc(block)+'</td></tr>'+items.map((m,i)=>'<tr><td class="center">'+(i+1)+'</td><td class="code">'+esc(m.unit_code||'—')+'</td><td class="unit-name"><strong>'+esc(m.subject_name||m.unit_name||'—')+'</strong>'+(m.retake?' <b title="Repeat unit (retake)">★</b>':'')+'</td><td class="center">'+Number(m.credits||GRADE_CONFIG.creditHours)+'</td><td class="center grade">'+esc(m.grade||'—')+'</td><td class="center">'+(Number(m.points)||0).toFixed(1)+'</td><td class="center">'+(m.score===null||m.score===undefined||m.score===''?'PENDING':Number(m.points)>0?'PASS':'FAIL')+'</td></tr>').join('')).join('');
  if(isCert){
   const code=String(s.program_code||s.programCode||s.course_code||'').toUpperCase();
   const program=String(s.program||d.program||'').trim();
@@ -478,16 +452,17 @@ function docHtml(d){
   <footer class="nchsm-cert-bottom"><div class="nchsm-signature"><div class="line"></div><b>Academic Registrar</b></div>${seal?'<img class="nchsm-seal" src="'+esc(seal)+'" alt="Official institution seal">':'<div class="nchsm-seal-placeholder">'+esc(institutionName)+'<br>OFFICIAL SEAL</div>'}<div class="nchsm-signature"><div class="line"></div><b>Director</b></div></footer>
   </main>`;
  }
- const grading=(isTVETProgram(s.program)?[['A','80–100','4.0','Mastery'],['B','65–79.99','3.0','Proficient'],['C','50–64.99','2.0','Competent'],['E','0–49.99','0.0','Not yet competent']]:[['A','75–100','4.0','Distinction'],['B','65–74.99','3.0','Credit'],['C','60–64.99','2.0','Pass'],['D','0–59.99','0.0','Fail']]);
+ const grading=Array.isArray(s.grading)&&s.grading.length?s.grading:window.CampusGrading.scale(tvetProgram(s.program));
  return `<style>
  *{box-sizing:border-box}.cn-transcript{--brand:${primary};font:10px/1.35 Georgia,'Times New Roman',serif;color:#172033;background:#fff;max-width:980px;margin:0 auto;padding:22px;border:2px solid var(--brand);border-top:5px solid var(--brand);position:relative;overflow:hidden}
  .cn-head{display:grid;grid-template-columns:66px minmax(0,1fr) 145px;gap:12px;align-items:center;padding-bottom:12px;border-bottom:3px double var(--brand)}.cn-credential{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0}.cn-logo{width:64px;height:64px;object-fit:contain}.cn-school{text-align:center}.cn-school h2{margin:0;color:var(--brand);font:bold 17px Georgia,serif}.cn-motto{font:italic 9px Arial;color:#64748b;margin-top:4px}.cn-title{font:bold 16px Georgia,serif;letter-spacing:1.4px;color:var(--brand);text-align:center;margin:12px 0 5px;padding:7px;border-bottom:2px solid var(--brand)}.cn-serial{text-align:center;font:8px Arial;color:#64748b;overflow-wrap:anywhere}.cn-serial b{display:block;color:#172033;font-size:10px;margin-top:3px}.cn-meta{display:flex;justify-content:space-between;margin:8px 0;color:#64748b;font:8px Arial}
  .cn-student{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 14px;padding:12px;background:#f1f6fb;border:1px solid #cbdbea;border-left:5px solid #0f766e;margin:10px 0}.cn-field small{display:block;font:bold 8px Arial;text-transform:uppercase;color:#52677a}.cn-field b{display:block;font:bold 11px Arial;color:var(--brand);margin-top:3px;overflow-wrap:anywhere}
  .cn-section{font:bold 10px Arial;color:var(--brand);text-transform:uppercase;margin:12px 0 0;padding:6px 8px;border-left:4px solid #0f766e;border-bottom:1px solid #cbdbea}.cn-results{width:100%;border-collapse:collapse;table-layout:fixed;font:8px Arial}.cn-results th,.cn-results td{border:1px solid #cbd5e1;padding:6px 4px;overflow-wrap:anywhere}.cn-results th{background:#f7f9fc;color:var(--brand);text-transform:uppercase}.cn-results .section-row td{background:#eaf1f8;color:var(--brand);font-weight:bold;text-transform:uppercase}.center{text-align:center}.code,.grade{font-weight:900;color:#111}.cn-lower{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.cn-panel{border:1px solid #cbdbea;border-radius:5px;padding:9px}.cn-panel h3{text-align:center;font:bold 10px Arial;margin:0 0 7px}.cn-scale{width:100%;border-collapse:collapse;font:8px Arial}.cn-scale th,.cn-scale td{border:1px solid #d1d5db;padding:4px;text-align:center}.cn-summary{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cn-stat{background:#f5f8fb;border:1px solid #dbe5ef;border-top:3px solid var(--brand);padding:8px 4px;text-align:center}.cn-stat strong{display:block;font:bold 17px Arial;color:var(--brand)}.cn-stat small{font:bold 7px Arial;color:#52677a;text-transform:uppercase}.cn-completion{text-align:center;margin:42px 10px 48px;padding:22px 18px;border-top:3px double var(--brand);border-bottom:3px double var(--brand);font:bold 16px/1.8 Georgia;color:var(--brand)}.cn-completion .cert-intro{font:italic 14px Georgia;color:#475569}.cn-completion .cert-name{display:block;font:bold 27px/1.25 Georgia,serif;letter-spacing:1px;text-transform:uppercase;margin:16px 0 12px;padding:0 8px}.cn-completion .cert-award{font:bold 18px Georgia,serif;margin:10px 0}.cn-completion .cert-program{display:block;font:bold 16px Georgia,serif;margin:8px 0}.cn-completion .cert-copy{font:12px/1.7 Georgia,serif;color:#334155;max-width:680px;margin:10px auto}.cn-signatures{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin:24px 10px 10px}.cn-sign{text-align:center;font:8px Arial}.cn-line{height:28px;border-bottom:1px solid #334155;margin-bottom:5px}.cn-sign b{display:block;text-transform:uppercase}.cn-qr-bottom{display:flex;justify-content:flex-end;align-items:flex-end;min-height:0;width:100%;margin:14px 0 4px;padding-right:2px}.cn-qr-bottom .cn-qr{width:88px;height:auto;min-height:0;margin:0;text-align:center}.cn-qr-bottom .cn-qr img{display:block;width:88px;height:88px;object-fit:contain;margin:0}.cn-credential .cn-serial{font:8px Arial;letter-spacing:1px}.cn-credential .cn-serial b{font-size:11px;letter-spacing:0}.cn-footer{text-align:center;border-top:1px solid var(--brand);padding-top:7px;margin-top:5px;font:8px Arial;color:#64748b}.cn-watermark{position:absolute;top:45%;left:10%;right:10%;text-align:center;transform:rotate(-24deg);font:bold 48px Arial;letter-spacing:5px;color:rgba(180,35,24,.08);pointer-events:none}
  .cn-head{grid-template-columns:150px minmax(0,1fr) 150px;padding-bottom:14px}.cn-logo{width:100px;height:100px;justify-self:center}.cn-school h2{font-size:23px;line-height:1.25;text-transform:uppercase}.cn-address{font:15px/1.35 Georgia,serif;color:#111827;margin-top:5px}.cn-motto:empty{display:none}.cn-serial{font-size:11px}.cn-serial b{font-size:14px}.cn-title{font-size:22px;letter-spacing:2px;margin:12px 0 8px;padding:10px}.cn-meta{font-size:11px}.cn-student{padding:14px 16px;gap:10px 16px;border-left-width:7px}.cn-field small{font-size:9.5px}.cn-field b{font-size:14px}.cn-section{font-size:13px;border-left-width:7px}.cn-results{font-size:11px}.cn-results th{font-size:10px}.cn-results .section-row td{font-size:11px}.cn-results td.unit-name{text-transform:uppercase}.cn-repeat{margin:6px 0 0;font:10px Arial;color:#172033}.cn-panel h3{font-size:12.5px}.cn-scale{font-size:10px}.cn-stat strong{font-size:22px}.cn-stat small{font-size:9px}.cn-signatures{margin-top:44px;gap:48px}.cn-sign{font-size:10px}.cn-sign span{display:block;margin-top:3px}.cn-footer{font-size:9px}
+.cn-transcript{border:4px double var(--brand)}.cn-mono{--brand:#000}.cn-mono,.cn-mono *{color:#000!important;border-color:#222!important}.cn-mono .cn-logo{filter:grayscale(1) contrast(1.2)}.cn-mono .cn-student,.cn-mono .cn-results th,.cn-mono .cn-results .section-row td,.cn-mono .cn-stat{background:#f1f1f1!important}.cn-mono .cn-watermark{color:rgba(0,0,0,.09)!important}
  @media(max-width:650px){.cn-transcript{padding:12px}.cn-head{grid-template-columns:52px minmax(0,1fr) 108px;gap:6px}.cn-logo{width:50px;height:50px}.cn-school h2{font-size:13px}.cn-address{font-size:10px}.cn-title{font-size:15px}.cn-serial b{font-size:11px}.cn-student{grid-template-columns:1fr 1fr}.cn-lower{grid-template-columns:1fr}.cn-results th,.cn-results td{padding:4px 2px;font-size:7px}}
- @media print{@page{size:A4 portrait;margin:7mm}html,body{margin:0!important;padding:0!important;background:#fff!important}.cn-transcript{width:100%;max-width:none;margin:0;padding:10px;border:1.5px solid var(--brand);break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.no-print{display:none!important}.cn-results tr{break-inside:avoid}.cn-results td.unit-name{font-weight:700;text-transform:uppercase;letter-spacing:.025em}.cn-results td.unit-name strong{font-weight:800}}
- </style><main class="cn-transcript">${isProvisional?'<div class="cn-watermark">PROVISIONAL</div>':d.preview?'<div class="cn-watermark">DRAFT PREVIEW</div>':''}
+ @media print{@page{size:A4 portrait;margin:7mm}html,body{margin:0!important;padding:0!important;background:#fff!important}.cn-transcript{width:100%;max-width:none;margin:0;padding:10px;border:4px double var(--brand);break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.no-print{display:none!important}.cn-results tr{break-inside:avoid}.cn-results td.unit-name{font-weight:700;text-transform:uppercase;letter-spacing:.025em}.cn-results td.unit-name strong{font-weight:800}}
+ </style><main class="cn-transcript${blackWhite?' cn-mono':''}">${isProvisional?'<div class="cn-watermark">PROVISIONAL</div>':d.preview?'<div class="cn-watermark">DRAFT PREVIEW</div>':''}
  <header class="cn-head">${logo?'<img class="cn-logo" src="'+esc(logo)+'" alt="Institution logo">':'<div class="cn-logo"></div>'}<div class="cn-school"><h2>${esc(institutionName)}</h2>${[institution.postal_address,String(institution.physical_address||'').replace(/\s*,\s*/g,' – ')].map(v=>String(v||'').trim()).filter(Boolean).map(v=>'<div class="cn-address">'+esc(v)+'</div>').join('')}<div class="cn-motto">${esc(motto)}</div></div><div class="cn-credential"><div class="cn-serial">${isCert?'CERTIFICATE NO.':'TRANSCRIPT NO.'}<b>${esc(d.document_number|| (d.preview?'PREVIEW — NOT ISSUED':'—'))}</b></div></div></header>
  <div class="cn-title">${title}</div><div class="cn-meta"><span>Generated: ${new Date(d.issued_at||Date.now()).toLocaleDateString('en-KE')}</span><span>Status: ${esc(String(d.status||'issued').toUpperCase())}</span></div>
  <section class="cn-student"><div class="cn-field"><small>Student name</small><b>${esc(s.student_name||d.student_name)}</b></div><div class="cn-field"><small>Admission number</small><b>${esc(s.admission_number||d.admission_number)}</b></div><div class="cn-field"><small>Programme</small><b>${esc(s.program||d.program)}</b></div><div class="cn-field"><small>Intake year</small><b>${esc(s.intake_year||d.intake_year||'—')}</b></div><div class="cn-field"><small>Units reported</small><b>${units.length}</b></div><div class="cn-field"><small>Credits reported</small><b>${credits}</b></div></section>
@@ -545,7 +520,7 @@ async function issue(s,type,showPreview=true,blockFilter='all',examFilter='all',
  docs=[...latest,...docs.filter(d=>!latest.some(x=>x.id===d.id))].sort((x,y)=>Date.parse(y.issued_at)-Date.parse(x.issued_at));
  const {current,outdated}=documentState(s,type,[blockFilter,examFilter,academicYearFilter]);
  if(current){renderDocs();if(showPreview)await preview(current);return current;}
- const {data:no,error:numberError}=await activeDb.rpc('next_institution_academic_document_number',{p_institution_id:activeInstitutionId,p_document_type:type});if(numberError||!no){console.error('[Institution documents] Number reservation failed',{code:numberError?.code,message:numberError?.message,institutionId:activeInstitutionId,userId:activeUser?.id});throw new Error('Document number reservation failed'+(numberError?.message?': '+numberError.message:'')+'. Your existing session and institution assignment have not been changed.');}ctx={...ctx,...api,db:activeDb,user:activeUser,institutionId:activeInstitutionId};const units=snapshotUnits(scopedUnits,s.course||s.program);const scored=units.filter(m=>m.score!==null&&m.score!==undefined&&Number.isFinite(Number(m.score)));const average=scored.length?Math.round(scored.reduce((n,m)=>n+Number(m.score),0)/scored.length*100)/100:0;const gpa=calculateGPA(scopedUnits,s.course||s.program);const examMark=marks.find(m=>markExamValue(m)===examFilter);const examLabel=examFilter==='all'?'All released examinations':(examMark?markExamLabel(examMark):examFilter);const snapshot={student_name:s.full_name,admission_number:s.admission_number,program:s.course||s.program,intake_year:s.intake_year,document_period:type==='semester_report'?'semester_end':isAnnual?'annual':'all',academic_structure_type:s.academicStructure?.type||null,academic_structure_label:s.academicStructure?.singular||'Academic period',academic_periods:s.academicStructure?.periods?.map(p=>p.name)||[],semester_report_period:type==='semester_report'?blockFilter:null,block_scope:blockFilter,exam_scope:examFilter,exam_label:examLabel,academic_year_scope:academicYearFilter,academic_year:academicYearFilter==='all'?'All academic years':academicYearFilter,average,grade:scored.length?grade(average,s.course||s.program):'PENDING',gpa,units,eligibility_reason:s.eligibilityReason,generated_at:now};const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(snapshot))),hashText=[...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('');const {data,error}=await ctx.db.from('institution_academic_documents').insert({institution_id:ctx.institutionId,student_user_id:s.user_id||null,student_uuid:s.id,admission_number:s.admission_number,student_name:s.full_name,program:snapshot.program,intake_year:s.intake_year,document_type:type,document_number:no,status:'issued',snapshot,snapshot_hash:hashText,issued_by:ctx.user?.id||null,issued_at:now}).select('*').single();if(error)throw error;docs.unshift(data);await audit(type+' issued',s,data,{gpa:s.gpa,average:s.average,replaces:outdated.map(d=>d.document_number)});
+ const {data:no,error:numberError}=await activeDb.rpc('next_institution_academic_document_number',{p_institution_id:activeInstitutionId,p_document_type:type});if(numberError||!no){console.error('[Institution documents] Number reservation failed',{code:numberError?.code,message:numberError?.message,institutionId:activeInstitutionId,userId:activeUser?.id});throw new Error('Document number reservation failed'+(numberError?.message?': '+numberError.message:'')+'. Your existing session and institution assignment have not been changed.');}ctx={...ctx,...api,db:activeDb,user:activeUser,institutionId:activeInstitutionId};const units=snapshotUnits(scopedUnits,s.course||s.program);const scored=units.filter(m=>m.score!==null&&m.score!==undefined&&Number.isFinite(Number(m.score)));const average=scored.length?Math.round(scored.reduce((n,m)=>n+Number(m.score),0)/scored.length*100)/100:0;const gpa=calculateGPA(scopedUnits,s.course||s.program);const examMark=marks.find(m=>markExamValue(m)===examFilter);const examLabel=examFilter==='all'?'All released examinations':(examMark?markExamLabel(examMark):examFilter);const snapshot={grading:window.CampusGrading.scale(tvetProgram(s.course||s.program)),student_name:s.full_name,admission_number:s.admission_number,program:s.course||s.program,intake_year:s.intake_year,document_period:type==='semester_report'?'semester_end':isAnnual?'annual':'all',academic_structure_type:s.academicStructure?.type||null,academic_structure_label:s.academicStructure?.singular||'Academic period',academic_periods:s.academicStructure?.periods?.map(p=>p.name)||[],semester_report_period:type==='semester_report'?blockFilter:null,block_scope:blockFilter,exam_scope:examFilter,exam_label:examLabel,academic_year_scope:academicYearFilter,academic_year:academicYearFilter==='all'?'All academic years':academicYearFilter,average,grade:scored.length?grade(average,s.course||s.program):'PENDING',gpa,units,eligibility_reason:s.eligibilityReason,generated_at:now};const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(snapshot))),hashText=[...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('');const {data,error}=await ctx.db.from('institution_academic_documents').insert({institution_id:ctx.institutionId,student_user_id:s.user_id||null,student_uuid:s.id,admission_number:s.admission_number,student_name:s.full_name,program:snapshot.program,intake_year:s.intake_year,document_type:type,document_number:no,status:'issued',snapshot,snapshot_hash:hashText,issued_by:ctx.user?.id||null,issued_at:now}).select('*').single();if(error)throw error;docs.unshift(data);await audit(type+' issued',s,data,{gpa:s.gpa,average:s.average,replaces:outdated.map(d=>d.document_number)});
  try{for(const d of outdated)await revokeRecord(d,'Replaced by '+no+' after the marks or student details were updated.');}
  catch(e){alert(no+' was issued, but an older copy could not be revoked: '+e.message);}
  renderDocs();renderStudents();if(showPreview)await preview(data);return data;}catch(e){alert(e.message);return null;}finally{issuing.delete(lock);}}
@@ -566,11 +541,11 @@ async function previewGraduationCertificate(student){
  const qrHost=previewRoot().querySelector('#docQr');
  try{const q=await qrUrl({...draft,document_number:'PREVIEW'});if(q&&qrHost){const img=document.createElement('img');img.src=q;img.alt='Draft QR preview — not a valid credential';img.style='display:block;width:92px;height:92px;object-fit:contain;margin:0 auto';qrHost.append(img);}}catch(err){console.error('[Institution documents] Preview QR generation failed:',err);if(qrHost)qrHost.textContent='QR added when issued';}
  previewHtml=previewRoot().innerHTML;
- $('iaDocsPreviewDialog').showModal();
+ styleButton(draft); $('iaDocsPreviewDialog').showModal();
 }
 // A shadow root keeps portal table styles out, so the preview matches the PDF.
 function previewRoot(){const body=$('iaDocsPreviewBody');return body.shadowRoot||body.attachShadow({mode:'open'});}
-async function preview(d){previewDoc=d;$('iaDocsPreviewTitle').textContent=d.document_number;previewRoot().innerHTML=docHtml(d);const qrHost=previewRoot().querySelector('#docQr');try{const q=await qrUrl(d);if(q&&qrHost){const img=document.createElement('img');img.src=q;img.alt='Scan to verify credential';img.style='display:block;width:88px;height:88px;object-fit:contain;margin:8px auto';qrHost.append(img);}}catch(err){console.error('[Institution documents] QR generation failed:',err);if(qrHost)qrHost.innerHTML='<small style="color:#b42318">QR unavailable — use document number to verify.</small>';}previewHtml=previewRoot().innerHTML;$('iaDocsPreviewDialog').showModal();}
+async function preview(d){previewDoc=d;$('iaDocsPreviewTitle').textContent=d.document_number;previewRoot().innerHTML=docHtml(d);const qrHost=previewRoot().querySelector('#docQr');try{const q=await qrUrl(d);if(q&&qrHost){const img=document.createElement('img');img.src=q;img.alt='Scan to verify credential';img.style='display:block;width:88px;height:88px;object-fit:contain;margin:8px auto';qrHost.append(img);}}catch(err){console.error('[Institution documents] QR generation failed:',err);if(qrHost)qrHost.innerHTML='<small style="color:#b42318">QR unavailable — use document number to verify.</small>';}previewHtml=previewRoot().innerHTML;styleButton(d);$('iaDocsPreviewDialog').showModal();}
 // Resolves true once the image is decoded and paintable, false if it failed or stalled.
 function printImageReady(img,ms){
  return new Promise(resolve=>{
@@ -660,6 +635,7 @@ async function downloadPdf(button,d,getHtml){
   // Pages may only end after a result row or a whole section, never through one.
   const ends=[...main.querySelectorAll('.cn-results tbody tr:not(.section-row)'),...main.children].filter(e=>doc.defaultView.getComputedStyle(e).position!=='absolute').map(e=>e.getBoundingClientRect().bottom-top).sort((a,b)=>a-b);
   const scale=3,canvas=await window.html2canvas(main,{scale,backgroundColor:'#ffffff',logging:false,windowWidth:widthPx});
+  if(main.classList.contains('cn-mono')){const g=canvas.getContext('2d'),img=g.getImageData(0,0,canvas.width,canvas.height),px=img.data;for(let i=0;i<px.length;i+=4)px[i]=px[i+1]=px[i+2]=.299*px[i]+.587*px[i+1]+.114*px[i+2];g.putImageData(img,0,0);}
   const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),pagePx=heightMm*widthPx/widthMm;
   pdf.setProperties({title:pdfFileName(d).replace(/\.pdf$/,'')});
   if(isCert){
@@ -729,6 +705,7 @@ async function assignGraduationAuthority(){
 let openingLoad=null;
 function loadOnOpen(){return openingLoad||(openingLoad=Promise.resolve(load()).finally(()=>{openingLoad=null;}));}
 async function load(){
+ await window.CampusGrading.load();
  const api=window.CampusInstitutionAdmin||{};
  ctx={...ctx,...api};
  ctx.institutionId=String(api.institutionId||ctx.institutionId||api.institution_id||api.institution?.id||window.CURRENT_INSTITUTION_ID||document.documentElement.dataset.institutionId||'').trim();
@@ -783,7 +760,7 @@ async function saveSettings(){
  const button=$('iaDocsSaveSettings'),status=$('iaDocsSettingsStatus');
  const setStatus=(message,bad=false)=>{if(status){status.textContent=message;status.style.color=bad?'#b42318':'#047857';}};
  if(!ctx?.db||!ctx.institutionId){setStatus('Institution database is not ready. Refresh and try again.',true);return;}
- const nursing=Number($('iaDocsNursingPass')?.value),tvet=Number($('iaDocsTvetPass')?.value);
+ const nursing=window.CampusGrading.passMark(false),tvet=window.CampusGrading.passMark(true);
  const fee=Number($('iaDocsCertificateFee')?.value);
  const graduationDate=$('iaDocsGraduationDate')?.value||null;
  if(!Number.isFinite(nursing)||nursing<0||nursing>100||!Number.isFinite(tvet)||tvet<0||tvet>100){

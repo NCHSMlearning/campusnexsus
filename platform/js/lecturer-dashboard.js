@@ -359,53 +359,25 @@ const LecturerDashboard = {
 
     // ─── GET PASSING THRESHOLD ───
     getPassingThreshold() {
-        return this.isTVET ? 50 : 60;
+        return window.CampusGrading.passMark(this.isTVET);
     },
 
     // ─── GET GRADE FOR SCORE ───
     getGrade(score) {
-        if (this.isTVET) {
-            if (score >= 80) return { grade: 'A', points: 4.0, remarks: 'MASTERY', color: '#065f46' };
-            if (score >= 65) return { grade: 'B', points: 3.0, remarks: 'PROFICIENT', color: '#1e40af' };
-            if (score >= 50) return { grade: 'C', points: 2.0, remarks: 'COMPETENT', color: '#92400e' };
-            return { grade: 'E', points: 0.0, remarks: 'NOT YET COMPETENT', color: '#991b1b' };
-        } else {
-            if (score >= 75) return { grade: 'A', points: 4.0, remarks: 'Distinction', color: '#065f46' };
-            if (score >= 65) return { grade: 'B', points: 3.0, remarks: 'Credit', color: '#1e40af' };
-            if (score >= 60) return { grade: 'C', points: 2.0, remarks: 'Pass', color: '#92400e' };
-            return { grade: 'D', points: 0.0, remarks: 'Fail', color: '#991b1b' };
-        }
+        const band = window.CampusGrading.band(score, this.isTVET);
+        const color = band.points >= 4 ? '#065f46' : band.points >= 3 ? '#1e40af' : band.points > 0 ? '#92400e' : '#991b1b';
+        return { grade: band.grade, points: band.points, remarks: band.remark, color };
     },
 
     // ─── GET GRADING REFERENCE ───
     getGradingReference() {
-        if (this.isTVET) {
-            return {
-                name: 'TVET Competency-Based Grading',
-                icon: '🔧',
-                color: '#8b5cf6',
-                passingScore: 50,
-                grades: [
-                    { grade: 'A', range: '80-100%', points: 4.0, remarks: 'MASTERY' },
-                    { grade: 'B', range: '65-79%', points: 3.0, remarks: 'PROFICIENT' },
-                    { grade: 'C', range: '50-64%', points: 2.0, remarks: 'COMPETENT' },
-                    { grade: 'E', range: '0-49%', points: 0.0, remarks: 'NOT YET COMPETENT' }
-                ]
-            };
-        } else {
-            return {
-                name: 'Nursing Grading System',
-                icon: '🎓',
-                color: '#4C1D95',
-                passingScore: 60,
-                grades: [
-                    { grade: 'A', range: '75-100%', points: 4.0, remarks: 'Distinction' },
-                    { grade: 'B', range: '65-74%', points: 3.0, remarks: 'Credit' },
-                    { grade: 'C', range: '60-64%', points: 2.0, remarks: 'Pass' },
-                    { grade: 'D', range: '0-59%', points: 0.0, remarks: 'Fail' }
-                ]
-            };
-        }
+        return {
+            name: this.isTVET ? 'TVET Competency-Based Grading' : 'Nursing Grading System',
+            icon: this.isTVET ? '🔧' : '🎓',
+            color: this.isTVET ? '#8b5cf6' : '#4C1D95',
+            passingScore: window.CampusGrading.passMark(this.isTVET),
+            grades: window.CampusGrading.scale(this.isTVET).map(([grade, range, points, remarks]) => ({ grade, range: range + '%', points: Number(points), remarks }))
+        };
     },
 
     // ─── NEXT CLASS / NEXT EXAM (STUDENT DASHBOARD-STYLE LOGIC) ───

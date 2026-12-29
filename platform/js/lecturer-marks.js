@@ -165,75 +165,25 @@ function isTVET() {
 }
 
 function getPassingThreshold() {
-    return isTVET() ? 50 : 60;
+    return window.CampusGrading.passMark(isTVET());
 }
 
 function getMarksEntryGrade(score, programType = null) {
-    if (!programType) {
-        programType = getProgramType();
-    }
-    
-    if (programType === 'TVET') {
-        // 🔧 TVET Grading: 
-        // A (80-100%) = 4.0 MASTERY
-        // B (65-79%) = 3.0 PROFICIENT
-        // C (50-64%) = 2.0 COMPETENT
-        // E (0-49%) = 0.0 NOT YET COMPETENT
-        if (score >= 80) {
-            return { grade: 'A', rating: 'MASTERY', points: 4.0, color: '#065f46' };
-        } else if (score >= 65) {
-            return { grade: 'B', rating: 'PROFICIENT', points: 3.0, color: '#1e40af' };
-        } else if (score >= 50) {
-            return { grade: 'C', rating: 'COMPETENT', points: 2.0, color: '#92400e' };
-        } else {
-            return { grade: 'E', rating: 'NOT YET COMPETENT', points: 0.0, color: '#991b1b' };
-        }
-    } else {
-        // 🎓 Nursing Grading: A(75%) B(65%) C(60%) D(0%)
-        if (score >= 75) {
-            return { grade: 'A', rating: 'Distinction', points: 4.0, color: '#065f46' };
-        } else if (score >= 65) {
-            return { grade: 'B', rating: 'Credit', points: 3.0, color: '#1e40af' };
-        } else if (score >= 60) {
-            return { grade: 'C', rating: 'Pass', points: 2.0, color: '#92400e' };
-        } else {
-            return { grade: 'D', rating: 'Fail', points: 0.0, color: '#991b1b' };
-        }
-    }
+    const tvet = (programType || getProgramType()) === 'TVET';
+    const band = window.CampusGrading.band(score, tvet);
+    const color = band.points >= 4 ? '#065f46' : band.points >= 3 ? '#1e40af' : band.points > 0 ? '#92400e' : '#991b1b';
+    return { grade: band.grade, rating: band.remark, points: band.points, color };
 }
 
 function getGradingReference(programType = null) {
-    if (!programType) {
-        programType = getProgramType();
-    }
-    
-    if (programType === 'TVET') {
-        return {
-            name: 'TVET Competency-Based Grading',
-            icon: '🔧',
-            color: '#8b5cf6',
-            passingScore: 50,
-            grades: [
-                { grade: 'A', range: '80-100%', points: 4.0, remarks: 'MASTERY' },
-                { grade: 'B', range: '65-79%', points: 3.0, remarks: 'PROFICIENT' },
-                { grade: 'C', range: '50-64%', points: 2.0, remarks: 'COMPETENT' },
-                { grade: 'E', range: '0-49%', points: 0.0, remarks: 'NOT YET COMPETENT' }
-            ]
-        };
-    } else {
-        return {
-            name: 'Nursing Grading System',
-            icon: '🎓',
-            color: '#4C1D95',
-            passingScore: 60,
-            grades: [
-                { grade: 'A', range: '75-100%', points: 4.0, remarks: 'Distinction' },
-                { grade: 'B', range: '65-74%', points: 3.0, remarks: 'Credit' },
-                { grade: 'C', range: '60-64%', points: 2.0, remarks: 'Pass' },
-                { grade: 'D', range: '0-59%', points: 0.0, remarks: 'Fail' }
-            ]
-        };
-    }
+    const tvet = (programType || getProgramType()) === 'TVET';
+    return {
+        name: tvet ? 'TVET Competency-Based Grading' : 'Nursing Grading System',
+        icon: tvet ? '🔧' : '🎓',
+        color: tvet ? '#8b5cf6' : '#4C1D95',
+        passingScore: window.CampusGrading.passMark(tvet),
+        grades: window.CampusGrading.scale(tvet).map(([grade, range, points, remarks]) => ({ grade, range: range + '%', points: Number(points), remarks }))
+    };
 }
 
 function calculateMarksEntryTotal(cat1, cat2, exam, type) {
@@ -1258,7 +1208,7 @@ function getVisibleColumns() {
 // LOAD MARKS ENTRY - WITH TVET SUPPORT
 // ============================================================
 
-async function loadMarksEntry() {
+async function loadMarksEntry() { await window.CampusGrading.load();
     const program = document.getElementById('me_program_select')?.value;
     const block = document.getElementById('me_block_select')?.value;
     const unit = document.getElementById('me_subject_select')?.value;

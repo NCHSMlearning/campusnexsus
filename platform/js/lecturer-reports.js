@@ -254,24 +254,12 @@
     ============================================================ */
 
     function grading(score, programType) {
-        const n = Number(score) || 0;
-        const type = programType || currentProgramType();
-
-        if (type === 'TVET') {
-            if (n >= 80) return { grade: 'A', rating: 'MASTERY', points: 4.0 };
-            if (n >= 65) return { grade: 'B', rating: 'PROFICIENT', points: 3.0 };
-            if (n >= 50) return { grade: 'C', rating: 'COMPETENT', points: 2.0 };
-            return { grade: 'E', rating: 'NOT YET COMPETENT', points: 0.0 };
-        }
-
-        if (n >= 75) return { grade: 'A', rating: 'Distinction', points: 4.0 };
-        if (n >= 65) return { grade: 'B', rating: 'Credit', points: 3.0 };
-        if (n >= 60) return { grade: 'C', rating: 'Pass', points: 2.0 };
-        return { grade: 'D', rating: 'Fail', points: 0.0 };
+        const band = window.CampusGrading.band(Number(score) || 0, (programType || currentProgramType()) === 'TVET');
+        return { grade: band.grade, rating: band.remark, points: band.points };
     }
 
     function passingThreshold(programType) {
-        return (programType || currentProgramType()) === 'TVET' ? 50 : 60;
+        return window.CampusGrading.passMark((programType || currentProgramType()) === 'TVET');
     }
 
     function calculateTotal(cat1, cat2, exam, type) {
@@ -437,7 +425,7 @@
        LOAD MARKS
     ============================================================ */
 
-    async function loadMarks(options = {}) {
+    async function loadMarks(options = {}) { await window.CampusGrading.load();
         const supabase = db();
         if (!supabase) throw new Error('Supabase/database connection unavailable.');
 
