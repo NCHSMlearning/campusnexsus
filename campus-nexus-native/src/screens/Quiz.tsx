@@ -16,7 +16,7 @@ const MIXES: Record<Mix, { name: string; size: number }> = { quick: { name: 'Qui
 
 /** Avoid repeating the answer indicator when an explanation starts by naming the correct answer. */
 function explanationText(value: string): string {
-  return String(value ?? '').replace(/^\\s*(?:the\\s+)?correct\\s+answer\\s+(?:is\\s+)?(?:option\\s+)?[A-E]?\\s*(?:because\\s*)?[:,-]?\\s*/i, '').trim();
+  return String(value ?? '').replace(/^\s*(?:the\s+)?correct\s+answer\s+(?:is\s+)?(?:option\s+)?[A-E]?\s*(?:because\s*)?[:,-]?\s*/i, '').trim();
 }
 
 function group(questions: Question[]): Unit[] {
