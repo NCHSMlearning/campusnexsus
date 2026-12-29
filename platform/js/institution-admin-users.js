@@ -56,7 +56,7 @@
       if(state.status!=='all' && s!==state.status) return false;
       if(state.program!=='all' && norm(u.program || u.department)!==norm(state.program)) return false;
       if(state.block!=='all' && block!==norm(state.block)) return false;
-      if(state.intake!=='all' && intakeKeyOf(u)!==Number(state.intake)) return false;
+      if(state.tab==='students' && state.intake!=='all' && intakeKeyOf(u)!==Number(state.intake)) return false;
       if(q && ![identityOf(u),u.full_name,u.email,u.phone,u.role,u.program,u.department,u.admission_number,u.student_id,u.staff_id,u.intake_year,u.block,u.current_block,u.current_year,u.current_term,u.current_semester,u.semester,u.intake_month].some(x=>norm(x).includes(q))) return false;
       return true;
     });
@@ -84,6 +84,8 @@
   }
   function renderIntakes(){
     const host=$('iaUsersIntakes');if(!host)return;
+    host.style.display=state.tab==='students'?'':'none';
+    if(state.tab!=='students'){host.replaceChildren();return;}
     const counts=new Map();
     state.rows.filter(u=>roleOf(u)==='student').forEach(u=>{const key=intakeKeyOf(u);counts.set(key,(counts.get(key)||0)+1);});
     const total=[...counts.values()].reduce((a,b)=>a+b,0);
@@ -103,7 +105,7 @@
   }
   function ordered(){
     const data=filtered();
-    return state.group?data.slice().sort((a,b)=>intakeKeyOf(b)-intakeKeyOf(a)||String(a.full_name||'').localeCompare(String(b.full_name||''))):data;
+    return state.group&&state.tab==='students'?data.slice().sort((a,b)=>intakeKeyOf(b)-intakeKeyOf(a)||String(a.full_name||'').localeCompare(String(b.full_name||''))):data;
   }
   function render(){
     renderIntakes();
@@ -113,7 +115,7 @@
     if(!page.length){
       const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=9;td.className='ia-users-empty';td.textContent=state.loading?'Loading users…':'No users match this view or filter.';tr.append(td);body.append(tr);
     } else page.forEach((u,index)=>{
-      if(state.group && (!index || intakeKeyOf(page[index-1])!==intakeKeyOf(u))){
+      if(state.group && state.tab==='students' && (!index || intakeKeyOf(page[index-1])!==intakeKeyOf(u))){
         const key=intakeKeyOf(u),head=document.createElement('tr'),th=document.createElement('td');
         head.className='ia-intake-group';th.colSpan=10;
         const members=data.filter(x=>intakeKeyOf(x)===key).length;
@@ -198,7 +200,7 @@
     updateSelectAll();
   }
   function renderIntakeActions(){
-    const host=$('iaUsersIntakes');if(!host||!window.CampusIntakeActions)return;
+    const host=$('iaUsersIntakes');if(!host||!window.CampusIntakeActions||state.tab!=='students')return;
     const students=state.rows.filter(u=>roleOf(u)==='student');
     const ticked=students.filter(u=>state.selected.has(u.id));
     const inIntake=state.intake==='all'?[]:filtered().filter(u=>roleOf(u)==='student');

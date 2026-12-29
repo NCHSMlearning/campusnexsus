@@ -11,16 +11,6 @@ function movePayload(row,label){
  ['current_semester','semester'].forEach(key=>{if(semester&&number)payload[key]=/^\d+$/.test(String(row[key]??'').trim())?number:label;});
  return payload;
 }
-function csv(rows,intakeName){
- const cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
- const lines=[['Name','Admission number','Email','Phone','Programme','Intake','Current period','Status']]
-  .concat(rows.map(u=>[u.full_name,u.admission_number||u.student_id,u.email,u.phone,u.program,intakeName(u),periodOf(u),u.status]));
- return '\ufeff'+lines.map(l=>l.map(cell).join(',')).join('\r\n');
-}
-function save(name,text){
- const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));
- a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
-}
 async function copy(text,button){
  const before=button.textContent;
  try{await navigator.clipboard.writeText(text);button.textContent='Copied';}catch(_){window.prompt('Copy these addresses:',text);}
@@ -109,7 +99,13 @@ function render(host,{students,title,intakeName,reload}){
  const label=document.createElement('strong');label.textContent=title;bar.append(label);
  const button=(text,action)=>{const b=document.createElement('button');b.type='button';b.className='ia-intake-chip';b.textContent=text;b.addEventListener('click',()=>action(b));bar.append(b);};
  const emails=[...new Set(students.map(u=>String(u.email||'').trim()).filter(Boolean))];
- button('Export class list',()=>save('class-list-'+title.replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'.csv',csv(students,intakeName)));
+ const group=document.createElement('span');group.textContent='Class list:';group.className='ia-export-label';bar.append(group);
+ [['PDF','pdf'],['Excel','xlsx'],['CSV','csv']].forEach(([name,format])=>button(name,async b=>{
+  b.disabled=true;b.textContent='Preparing…';
+  try{await window.CampusClassList.export(format,students,title,intakeName);}
+  catch(err){console.error('[Class list]',err);alert('The class list could not be created: '+(err.message||'please try again.'));}
+  finally{b.disabled=false;b.textContent=name;}
+ }));
  button('Email '+emails.length,b=>{
   if(!emails.length)return alert('None of these students has an email address.');
   const link='mailto:?bcc='+encodeURIComponent(emails.join(','));
@@ -121,5 +117,5 @@ function render(host,{students,title,intakeName,reload}){
  button('Move to semester…',()=>openMove(students,title,reload));
  host.append(bar);
 }
-window.CampusIntakeActions={render,movePayload,keepYear,csv};
+window.CampusIntakeActions={render,movePayload,keepYear};
 })();

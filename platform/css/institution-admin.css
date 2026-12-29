@@ -4602,3 +4602,4 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp #view-user-management .ia-intake-bar{padding:0 16px 12px}
 #iaApp #view-user-management .ia-intake-actions{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px;padding:10px 12px;border:1px dashed #c9b3bd;border-radius:14px}
 #iaApp[data-theme="dark"] #view-user-management .ia-intake-actions{border-color:#5b3a52}
+#iaApp #view-user-management .ia-export-label{font-size:13px;font-weight:800;margin-left:6px}
