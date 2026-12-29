@@ -49,8 +49,14 @@ function Teaching({ add }: { add: Refreshes }) {
           <NextClass sessions={list} onPress={() => nav.navigate('Timetable')} />
           <Metrics>
             <Metric icon="calendar" tone="brand" label="Classes, next 7 days" value={String(week)} onPress={() => nav.navigate('Timetable')} />
-            <Metric icon="create" tone={counts.data?.[0].value ? 'warn' : 'good'} label="Work to mark" value={shown(counts.data?.[0].value ?? null)} onPress={() => void openLink(portalUrl(profile.role))} />
+            <Metric icon="create" tone={counts.data?.[0].value ? 'warn' : 'good'} label="Work to mark" value={shown(counts.data?.[0].value ?? null)} onPress={() => nav.navigate('Marking')} />
           </Metrics>
+          <View style={s.tiles}>
+            <Tile icon="people" title="My students" detail="Contacts by programme" onPress={() => nav.navigate('MyStudents')} />
+            <Tile icon="calendar" tone="good" title="Classes" detail="Schedule and take attendance" onPress={() => nav.navigate('Classes')} />
+            <Tile icon="create" tone="warn" title="Marking" detail="Grade submitted work" onPress={() => nav.navigate('Marking')} />
+            <Tile icon="globe" tone="neutral" title="Web portal" detail="Marks entry, CATs, resources" onPress={() => void openLink(portalUrl(profile.role))} />
+          </View>
           {today.length > 0 && <Section title="Today"><Card style={s.list}>{today.map((x, i) => (
             <Row key={x.id} last={i === today.length - 1} title={x.title} detail={[x.group, x.venue].filter(Boolean).join(' · ')} right={<Text variant="strong">{clock(x.start)}</Text>} />
           ))}</Card></Section>}

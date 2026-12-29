@@ -51,6 +51,8 @@ export function SuperHomeScreen() {
           <Tile icon="business" title="Institutions" detail="Add, edit and switch services" onPress={() => nav.navigate('Institutions')} />
           <Tile icon="people" title="Users" detail="Roles and suspension" onPress={() => nav.navigate('Users')} />
           <Tile icon="checkmark-done" tone="good" title="Approvals" detail="College applications" onPress={() => nav.navigate('Approvals')} />
+          <Tile icon="ribbon" tone="warn" title="Marks approval" detail="Approve or reject marks" onPress={() => nav.navigate('MarksApproval')} />
+          <Tile icon="list" title="Audit log" detail="Who did what" onPress={() => nav.navigate('Audit')} />
           <Tile icon="globe" tone="neutral" title="Web console" detail="Everything else" onPress={() => void openLink(portalUrl(profile.role))} />
         </View>
       </Section>

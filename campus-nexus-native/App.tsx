@@ -30,6 +30,7 @@ import ResourceScreen from './src/screens/ResourceScreen';
 import { InboxProvider } from './src/notify/InboxContext';
 import { InboxItem } from './src/data/inboxRules';
 import { BlogScreen, EnrollmentScreen, GraduationScreen, NewsScreen } from './src/screens/StudentExtras';
+import { AuditScreen, ClassesScreen, MarkingScreen, MarksApprovalScreen, MyStudentsScreen } from './src/screens/Teaching';
 import { UpdatePrompt } from './src/ui/UpdateCard';
 import { MiniPlayer, PodcastProvider } from './src/audio/Podcast';
 import ClinicalPortfolioScreen from './src/screens/ClinicalPortfolioScreen';
@@ -163,6 +164,11 @@ function SignedIn() {
         <Stack.Screen name="Graduation" component={GraduationScreen} options={{ title: 'Graduation and documents' }} />
         <Stack.Screen name="News" component={NewsScreen} options={{ title: 'Newsletters and reviews' }} />
         <Stack.Screen name="Blog" component={BlogScreen} options={{ title: 'Student blog' }} />
+        <Stack.Screen name="MyStudents" component={MyStudentsScreen} options={{ title: 'My students' }} />
+        <Stack.Screen name="Classes" component={ClassesScreen} options={{ title: 'Classes and attendance' }} />
+        <Stack.Screen name="Marking" component={MarkingScreen} options={{ title: 'Mark submitted work' }} />
+        <Stack.Screen name="MarksApproval" component={MarksApprovalScreen} options={{ title: 'Marks approval' }} />
+        <Stack.Screen name="Audit" component={AuditScreen} options={{ title: 'Audit log' }} />
         <Stack.Screen name="Approvals" component={ApprovalsScreen} />
         <Stack.Screen name="Announce" component={AnnounceScreen} options={{ title: 'Announcements' }} />
         <Stack.Screen name="Inbox" component={InboxScreen} options={{ title: 'Notifications' }} />
