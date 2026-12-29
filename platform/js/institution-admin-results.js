@@ -13,7 +13,8 @@
   const statusOf = row => String(row.approval_status || (row.published ? "published" : "draft")).toLowerCase();
   // Keep the official Super Admin grading thresholds: KRCHN passes at 60%;
   // TVET/CDACC programmes pass at 50%.
-  const passThreshold = row => String(row.program || row.program_code || "").trim().toUpperCase() === "KRCHN" ? 60 : 50;
+  const isTvetRow = row => !/^(KRCHN|DCHN|NURSING)$/.test(String(row.program || row.program_code || "").trim().toUpperCase());
+  const passThreshold = row => window.CampusGrading.passMark(isTvetRow(row));
   const isRetake = row => {
     const value=String(row.retake_status||"").trim().toLowerCase();
     return !!value && !["none","not_required","false","no","n/a"].includes(value);
@@ -88,6 +89,7 @@
     catch(e) { console.warn("[Institution marks audit]",e); }
   }
   async function loadRecords() {
+    await waitForInstitutionSession(); await window.CampusGrading.load();
     await waitForInstitutionSession();
     const body=$("iaMarksApprovalRows");
     ["iaPMTotalMarks","iaPMStudents","iaPMPassed","iaPMFailed","iaPMCount","iaPMUnpublished","iaPMRetakes"].forEach(id=>{const el=$(id);if(el)el.textContent="Loading…";});
@@ -342,19 +344,14 @@
   // Stored grade columns can be stale after a score edit (e.g. 80% saved as D).
   function officialGrade(row){
     const score=effectiveScore(row);if(!Number.isFinite(score))return "—";
-    const isTVET=String(row.program||row.program_code||"").trim().toUpperCase()!=="KRCHN";
-    if(isTVET)return score>=75?"A":score>=65?"B":score>=50?"C":"FAIL";
-    return score>=75?"A":score>=65?"B":score>=60?"C":"D";
+    return window.CampusGrading.letter(score,isTvetRow(row));
   }
   function officialStatus(row){
     const score=effectiveScore(row);if(!Number.isFinite(score)||score===0)return "PENDING";
-    const isTVET=String(row.program||row.program_code||"").trim().toUpperCase()!=="KRCHN";
-    if(isTVET)return score>=75?"EXCELLENT":score>=65?"GOOD":score>=50?"SATISFACTORY":"FAIL";
-    return score>=75?"DISTINCTION":score>=65?"CREDIT":score>=60?"PASS":"FAIL";
+    return window.CampusGrading.scoreRemark(score,isTvetRow(row)).toUpperCase();
   }
   function gradePoints(row){
-    const grade=officialGrade(row);
-    return ({A:4,B:3,C:2,D:0,FAIL:0})[grade]??0;
+    return window.CampusGrading.points(officialGrade(row),isTvetRow(row));
   }
   function groupGpa(items){
     const published=items.filter(r=>r.published===true&&statusOf(r)==="approved");

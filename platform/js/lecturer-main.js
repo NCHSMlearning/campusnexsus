@@ -122,23 +122,9 @@ function getAcademicBlocks(programCode) {
 }
 
 function calculateGrade(score, programType = 'KRCHN') {
-    if (score === null || score === undefined || isNaN(score)) {
-        return { grade: '-', gradePoint: 0, status: 'N/A' };
-    }
-
-    const numScore = parseFloat(score);
-
-    if (programType === 'TVET') {
-        if (numScore >= 80) return { grade: 'A', gradePoint: 4.0, status: 'PASS' };
-        if (numScore >= 65) return { grade: 'B', gradePoint: 3.0, status: 'PASS' };
-        if (numScore >= 50) return { grade: 'C', gradePoint: 2.0, status: 'PASS' };
-        return { grade: 'E', gradePoint: 0.0, status: 'FAIL' };
-    } else {
-        if (numScore >= 75) return { grade: 'A', gradePoint: 4.0, status: 'PASS' };
-        if (numScore >= 65) return { grade: 'B', gradePoint: 3.0, status: 'PASS' };
-        if (numScore >= 60) return { grade: 'C', gradePoint: 2.0, status: 'PASS' };
-        return { grade: 'D', gradePoint: 0.0, status: 'FAIL' };
-    }
+    if (score === null || score === undefined || isNaN(score)) return { grade: '-', gradePoint: 0, status: 'N/A' };
+    const band = window.CampusGrading.band(parseFloat(score), programType === 'TVET');
+    return { grade: band.grade, gradePoint: band.points, status: band.points > 0 ? 'PASS' : 'FAIL' };
 }
 
 function getProgramDisplayName(programCode) {
