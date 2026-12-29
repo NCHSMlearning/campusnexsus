@@ -546,7 +546,8 @@
         const grade = String(passed.grade || '').trim().toUpperCase() || calculateGrade(score, mark.program);
         return {
             ...mark, final_score: score, grade, final_grade: grade, published_grade: grade,
-            points: calculatePoints(grade, mark.program), status: '', final_status: ''
+            points: calculatePoints(grade, mark.program), status: '', final_status: '',
+            cat1_score: null, cat2_score: null, exam_score: score
         };
     }
 
@@ -564,7 +565,7 @@
         return {
             cat1: numericMark(mark, ['cat1','cat_1','cat1_score','cat_1_score','cat1_marks','cat_1_marks','cat1_mark','cat_1_mark']),
             cat2: numericMark(mark, ['cat2','cat_2','cat2_score','cat_2_score','cat2_marks','cat_2_marks','cat2_mark','cat_2_mark']),
-            finalExam: numericMark(mark, ['final_exam','final_exam_score','final_score','final','exam_score','end_term_score','endterm_score']),
+            finalExam: numericMark(mark, ['final_exam','final_exam_score','exam_score','end_term_score','endterm_score']),
             total: numericMark(mark, ['total','total_score','overall_score','final_total','total_marks'])
         };
     }
