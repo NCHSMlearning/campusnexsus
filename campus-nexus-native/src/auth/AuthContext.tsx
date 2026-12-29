@@ -14,13 +14,14 @@ import { readJson, Saved, SAVED_KEY } from './saved';
 
 const INSTITUTION_KEY = 'cn.auth.institution';
 const LEARNER_KEY = 'cn.auth.learner';
+const SIGNED_OUT_KEY = 'cn.auth.signedout';
 const RELOCK_AFTER_MS = 2 * 60 * 1000;
 
 type State =
   | { status: 'booting' }
   | { status: 'signedOut' }
   | { status: 'otp' }
-  | { status: 'locked'; saved: Saved }
+  | { status: 'locked'; saved: Saved; signedOut?: boolean }
   | { status: 'learner'; userId: string; email: string }
   | { status: 'signedIn'; saved: Saved };
 
@@ -36,6 +37,7 @@ type Auth = {
   unlock: () => Promise<void>;
   setLock: (enabled: boolean) => Promise<boolean>;
   signOut: () => Promise<void>;
+  lockOut: () => Promise<void>;
 };
 const Context = createContext<Auth | null>(null);
 
@@ -65,6 +67,7 @@ export function useAccount(): Saved {
 /** Ends the session on this phone only, even when the server cannot be reached. */
 async function endSession() {
   await secureStorage.removeItem(LEARNER_KEY);
+  await AsyncStorage.removeItem(SIGNED_OUT_KEY);
   await stopNotifications();
   try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* removed below */ }
   await secureStorage.removeItem(SESSION_KEY);
@@ -99,7 +102,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (previous.status !== 'signedIn' || previous.saved.profile.user_id !== profile.user_id) return;
       // The college may have changed its colours or logo since this phone first signed in.
       const place = await findInstitution(previous.saved.institution.school_code).catch(() => null);
-      const next = { ...previous.saved, profile, institution: place?.institution_id === previous.saved.institution.institution_id ? place : previous.saved.institution };
+      // Read again: the person may have changed app lock while the college was being looked up.
+      const latest = current.current;
+      if (latest.status !== 'signedIn' || latest.saved.profile.user_id !== profile.user_id) return;
+      const next = { ...latest.saved, profile, institution: place?.institution_id === latest.saved.institution.institution_id ? place : latest.saved.institution };
       await secureStorage.setItem(SAVED_KEY, JSON.stringify(next));
       setState({ status: 'signedIn', saved: next });
     } catch (cause) {
@@ -124,7 +130,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setState({ status: 'signedOut' });
         return;
       }
-      if (saved.lock) { setState({ status: 'locked', saved }); return; }
+      // The account's own choice wins over the copy saved with the last sign-in.
+      const lock = saved.lock || await wantsLock(saved.profile.user_id);
+      if (lock) {
+        setState({ status: 'locked', saved: { ...saved, lock }, signedOut: await AsyncStorage.getItem(SIGNED_OUT_KEY) === 'yes' });
+        return;
+      }
       setState({ status: 'signedIn', saved });
       void revalidate(saved);
     })();
@@ -219,6 +230,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const unlock = useCallback(async () => {
     const now = current.current;
     if (now.status !== 'locked' || !(await askDevice())) return;
+    await AsyncStorage.removeItem(SIGNED_OUT_KEY);
     setState({ status: 'signedIn', saved: now.saved });
     void revalidate(now.saved);
   }, [revalidate]);
@@ -239,6 +251,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return true;
   }, []);
 
+  /**
+   * With app lock on, signing out keeps the session behind the fingerprint or screen lock, so the next
+   * sign-in can use it. Alerts stop until then.
+   */
+  const lockOut = useCallback(async () => {
+    const now = current.current;
+    if (now.status !== 'signedIn' || !now.saved.lock) return;
+    await AsyncStorage.setItem(SIGNED_OUT_KEY, 'yes');
+    setState({ status: 'locked', saved: now.saved, signedOut: true });
+    await stopNotifications();
+  }, []);
+
   const signOut = useCallback(async () => {
     pending.current = null;
     setState({ status: 'signedOut' });
@@ -250,8 +274,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { setCollege(college ? { primary: college.primary, accent: college.accent } : null); }, [college, setCollege]);
 
   const value = useMemo(
-    () => ({ state, institution, notice, chooseInstitution, signIn, submitOtp, learnerSignIn, learnerRegister, unlock, setLock, signOut }),
-    [state, institution, notice, chooseInstitution, signIn, submitOtp, learnerSignIn, learnerRegister, unlock, setLock, signOut],
+    () => ({ state, institution, notice, chooseInstitution, signIn, submitOtp, learnerSignIn, learnerRegister, unlock, setLock, signOut, lockOut }),
+    [state, institution, notice, chooseInstitution, signIn, submitOtp, learnerSignIn, learnerRegister, unlock, setLock, signOut, lockOut],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

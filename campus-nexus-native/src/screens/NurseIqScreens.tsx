@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useBack } from '../lib/useBack';
 import { Alert, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,7 +12,8 @@ import { describeError, UserError } from '../lib/errors';
 import { useResource } from '../lib/useResource';
 import { Button, Card, Chips, Empty, Field, Hero, Loaded, Notice, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
 import { useTheme } from '../ui/theme';
-import { Quiz, Round, Units } from './Quiz';
+import { Practice } from './Quiz';
+import { phonePracticeStore } from '../data/practiceStore';
 
 const explain = (e: unknown) => e instanceof UserError ? e.message : describeError(e, 'That did not work. Please try again.');
 const day = (ms: number) => shortDate(dateKey(ms));
@@ -36,18 +37,22 @@ function useAction(after: () => unknown) {
 // ---------------------------------------------------------------- learner
 function CoursePractice({ course, onBack }: { course: Course; onBack: () => void }) {
   const data = useResource(`nurseiq.${course.id}`, () => fetchQuestions(course.id), 'Questions could not be loaded.');
-  const [round, setRound] = useState<Round | null>(null);
-  useBack(() => (round ? setRound(null) : onBack()));
-  if (round) return <Quiz {...round} onExit={() => setRound(null)} />;
+  const { state } = useAuth();
+  const userId = state.status === 'learner' ? state.userId : '';
+  const store = useMemo(() => phonePracticeStore(`${userId}.${course.id}`), [userId, course.id]);
+  const published = data.data?.filter(q => q.published).map(toPractice) ?? [];
+  useBack(onBack);
+  if (published.length) return (
+    <View style={{ flex: 1 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 8 }}><Button kind="quiet" icon="arrow-back" label="All courses" onPress={onBack} /></View>
+      <Practice questions={published} store={store} />
+    </View>
+  );
   return (
     <Page refresh={data}>
       <Button kind="quiet" icon="arrow-back" label="All courses" onPress={onBack} />
       <Text variant="title">{course.name}</Text>
-      <Loaded from={data}>{list => {
-        const questions = list.filter(q => q.published).map(toPractice);
-        return questions.length ? <Units questions={questions} onStart={setRound} />
-          : <Empty icon="bulb" title="Questions coming soon" detail="Nothing has been published for this course yet." />;
-      }}</Loaded>
+      <Loaded from={data}>{() => <Empty icon="bulb" title="Questions coming soon" detail="Nothing has been published for this course yet." />}</Loaded>
     </Page>
   );
 }

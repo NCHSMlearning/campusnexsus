@@ -59,6 +59,7 @@ export const PALETTES = {
   violet: { name: 'Violet', primary: '#5B2AA8', accent: '#E0609A' },
   maroon: { name: 'Maroon', primary: '#7B1834', accent: '#D9A441' },
   graphite: { name: 'Graphite', primary: '#222B3A', accent: '#8FA6C8' },
+  sunset: { name: 'Sunset', primary: '#9A3412', accent: '#F59E0B' },
 } as const;
 /** `auto` follows the chosen college, and the logo colours before a college is chosen. */
 export type PaletteChoice = 'auto' | keyof typeof PALETTES;

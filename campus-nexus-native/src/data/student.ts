@@ -41,6 +41,21 @@ export function cardUnits(registrations: Row[], marks: Mark[], period: string, t
   });
 }
 
+/** Approved units of earlier periods, newest first, so that old cards can still be printed. */
+export function pastPeriods(registrations: Row[], period: string): { period: string; units: CardUnit[] }[] {
+  const now = key(period);
+  const groups = new Map<string, CardUnit[]>();
+  for (const u of registrations) {
+    const name = String(u.block || u.semester || u.term || u.academic_period || '').trim();
+    if (!name || !now || key(name) === now || norm(u.status) !== 'approved') continue;
+    groups.set(name, [...(groups.get(name) ?? []), {
+      code: String(u.unit_code || u.course_code || ''), name: String(u.unit_name || u.subject_name || 'Unit'),
+      type: String(u.reg_type || 'Normal'), status: 'approved', passed: false,
+    }]);
+  }
+  return [...groups.entries()].map(([p, units]) => ({ period: p, units })).sort((a, b) => b.period.localeCompare(a.period, undefined, { numeric: true }));
+}
+
 // ---------------------------------------------------------------- clinical scores (NCK)
 export type NckSheet = { id: string; title: string; block: string; final: number | null; grade: string; scores: [string, number][] };
 export function nckSheet(r: Row): NckSheet {
@@ -116,10 +131,10 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px so
 <header>${head.logo ? `<img src="${esc(head.logo)}">` : ''}<div><h1>${esc(head.name)}</h1><small>${esc(head.address)}<br>${esc(head.contact)}</small></div></header>
 <h2>${esc(title)}</h2><p><b>${esc(holder.name)}</b><br>Admission number: ${esc(holder.admission || '-')}<br>Programme: ${esc(holder.program || '-')}<br>Current period: ${esc(holder.period || '-')}</p>${body}</body></html>`;
 }
-export function cardHtml(kind: 'Exam card' | 'Lecture card', units: CardUnit[], head: Letterhead, holder: Holder, today: string) {
-  return page(kind, head, holder, `<table><tr><th>Code</th><th>Unit</th><th>Registration</th>${kind === 'Exam card' ? '<th>Invigilator signature</th>' : ''}</tr>${
+export function cardHtml(kind: 'Exam card' | 'Lecture card', units: CardUnit[], head: Letterhead, holder: Holder, today: string, pastPeriod = '') {
+  return page(pastPeriod ? `${kind}, ${pastPeriod}` : kind, head, holder, `<table><tr><th>Code</th><th>Unit</th><th>Registration</th>${kind === 'Exam card' ? '<th>Invigilator signature</th>' : ''}</tr>${
     units.map(u => `<tr><td>${esc(u.code)}</td><td>${esc(u.name)}</td><td>${esc(u.type)}</td>${kind === 'Exam card' ? '<td></td>' : ''}</tr>`).join('')
-  }</table><footer><small>Approved registrations only. Printed from Campus Nexus on ${esc(today)}. Valid for the current period.</small></footer>`);
+  }</table><footer><small>Approved registrations only. Printed from Campus Nexus on ${esc(today)}. ${pastPeriod ? 'A record of an earlier period, not valid for entry.' : 'Valid for the current period.'}</small></footer>`);
 }
 export function reportHtml(marks: Mark[], head: Letterhead, holder: Holder, today: string) {
   const score = (v: number | null) => v === null ? '-' : String(v);

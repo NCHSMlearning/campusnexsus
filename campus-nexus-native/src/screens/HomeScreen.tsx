@@ -99,7 +99,6 @@ export default function HomeScreen() {
   const focused = useIsFocused();
   const { check } = inbox;
   // Coming back to the dashboard (after paying, registering or sending work) looks for news at once.
-  React.useEffect(() => { if (focused) check(); }, [focused, check]);
   const [photoFailed, setPhotoFailed] = React.useState(false);
   const id = profile.user_id;
   const student = useResource(`${id}.profile-photo`, () => fetchStudent(profile), '');
@@ -108,6 +107,15 @@ export default function HomeScreen() {
   const news = useResource(`${id}.announcements`, () => fetchAnnouncements(profile), 'Announcements could not be loaded.');
   const fees = useResource(`${id}.finance`, () => fetchFinance(profile), 'Your fees could not be loaded.');
   const exams = useResource(`${id}.exams`, () => fetchExams(profile), 'Your exams could not be loaded.');
+  React.useEffect(() => { if (focused) check(); }, [focused, check]);
+  const returning = React.useRef(false);
+  const refreshDash = dash.refresh;
+  React.useEffect(() => {
+    // New points, fees or units should show as soon as the student is back.
+    if (!focused) return;
+    if (returning.current) void refreshDash();
+    returning.current = true;
+  }, [focused, refreshDash]);
   const all = [dash, classes, news, fees, exams];
   const [refreshing, setRefreshing] = React.useState(false);
   const refresh = async () => {

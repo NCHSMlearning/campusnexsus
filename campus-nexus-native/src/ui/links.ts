@@ -18,3 +18,4 @@ export async function openLink(url: string) {
   try { await Linking.openURL(url); }
   catch { Alert.alert('Could not open the link', 'No browser is available on this phone.'); }
 }
+export const WEBSITE = 'https://campusnexus.co.ke';

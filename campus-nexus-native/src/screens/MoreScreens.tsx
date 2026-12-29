@@ -16,6 +16,7 @@ import { notificationsOn, startNotifications, stopNotifications } from '../notif
 import { useTheme } from '../ui/theme';
 import { AppearanceControls } from '../ui/Appearance';
 import { supabase } from '../lib/supabase';
+import { profileProblem } from '../data/profile';
 
 export function AttendanceScreen() {
   const { profile } = useAccount();
@@ -131,10 +132,58 @@ export function TeachingScreen() {
   );
 }
 
+/** The same fields the website lets a student change; the college keeps the rest. */
+const EDITABLE: [string, string, object?][] = [
+  ['full_name', 'Full name'], ['phone', 'Phone', { keyboardType: 'phone-pad' }], ['alt_phone', 'Other phone', { keyboardType: 'phone-pad' }],
+  ['date_of_birth', 'Date of birth (year-month-day)', { keyboardType: 'numbers-and-punctuation', placeholder: '2004-05-31' }],
+  ['gender', 'Gender'], ['national_id', 'National ID'], ['address', 'Address'],
+  ['guardian_name', 'Guardian name'], ['guardian_phone', 'Guardian phone', { keyboardType: 'phone-pad' }],
+];
+function EditDetails({ details, onSaved }: { details: Record<string, any>; onSaved: () => void }) {
+  const { profile } = useAccount();
+  const [form, setForm] = useState<Record<string, string> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ tone: Tone; text: string } | null>(null);
+  async function start() {
+    setResult(null); setBusy(true);
+    const { data, error } = await supabase.from('consolidated_user_profiles_table')
+      .select(EDITABLE.map(([k]) => k).join(',')).eq('user_id', profile.user_id).maybeSingle();
+    setBusy(false);
+    if (error || !data) { setResult({ tone: 'bad', text: 'Your details could not be loaded. Check your connection.' }); return; }
+    setForm(Object.fromEntries(EDITABLE.map(([k]) => [k, String((data as Record<string, any>)[k] ?? details[k] ?? '')])));
+  }
+  async function save() {
+    if (!form) return;
+    const problem = profileProblem(form);
+    if (problem) { setResult({ tone: 'bad', text: problem }); return; }
+    setBusy(true); setResult(null);
+    const changes = Object.fromEntries(EDITABLE.map(([k]) => [k, form[k].trim() || null]));
+    const { data, error } = await supabase.from('consolidated_user_profiles_table')
+      .update({ ...changes, updated_at: new Date().toISOString() }).eq('user_id', profile.user_id).select('user_id');
+    setBusy(false);
+    if (error || !data?.length) { setResult({ tone: 'bad', text: 'Your changes were not saved. Please try again.' }); return; }
+    setForm(null); setResult({ tone: 'good', text: 'Your details were saved.' }); onSaved();
+  }
+  return (
+    <Section title="Edit profile">
+      <Card style={{ gap: 12 }}>
+        {form ? (
+          <>
+            {EDITABLE.map(([key, label, extra]) => <Field key={key} label={label} value={form[key]} onChangeText={v => setForm({ ...form, [key]: v })} {...extra} />)}
+            <Button label="Save changes" busy={busy} onPress={() => void save()} />
+            <Button kind="quiet" label="Cancel" onPress={() => { setForm(null); setResult(null); }} />
+          </>
+        ) : <Button kind="quiet" icon="create" label="Edit my details" busy={busy} onPress={() => void start()} />}
+        {result && <Notice tone={result.tone} icon={result.tone === 'good' ? 'checkmark-circle' : 'alert-circle'}>{result.text}</Notice>}
+      </Card>
+    </Section>
+  );
+}
+
 /** Only about the person: who they are, their security and how the app looks. */
 export function ProfileScreen() {
   const { profile, institution, lock } = useAccount();
-  const { setLock, signOut } = useAuth();
+  const { setLock, signOut, lockOut } = useAuth();
   const { c } = useTheme();
   const nav = useNavigation<any>();
   const student = profile.role === 'student';
@@ -174,9 +223,14 @@ export function ProfileScreen() {
     setPassword(''); setAgain(''); setChanging(false);
     setResult({ tone: 'good', text: 'Your password was changed.' });
   }
-  const confirmSignOut = () => Alert.alert('Sign out?', 'Saved timetable and results will be removed from this phone.', [
-    { text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
-  ]);
+  const confirmSignOut = () => lock
+    ? Alert.alert('Sign out?', 'You can sign back in with your fingerprint or screen lock. Choose "Remove from phone" if this phone is not yours.', [
+      { text: 'Cancel', style: 'cancel' }, { text: 'Remove from phone', style: 'destructive', onPress: () => void signOut() },
+      { text: 'Sign out', onPress: () => void lockOut() },
+    ])
+    : Alert.alert('Sign out?', 'Saved timetable and results will be removed from this phone.', [
+      { text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
+    ]);
   return (
     <Page refresh={details}>
       <Hero title={profile.full_name || 'Campus Nexus user'} detail={institution.institution_name} eyebrow={roleLabel(profile.role)}>
@@ -193,6 +247,7 @@ export function ProfileScreen() {
           </View>
         ))}</Card>
       </Section>
+      {student && !!d && <EditDetails details={d} onSaved={() => void details.refresh()} />}
       <Section title="Security">
         <Card style={{ gap: 14 }}>
           <View style={s.between}>

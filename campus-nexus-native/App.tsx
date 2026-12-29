@@ -27,6 +27,7 @@ import InboxScreen from './src/screens/InboxScreen';
 import ResourceScreen from './src/screens/ResourceScreen';
 import { InboxProvider } from './src/notify/InboxContext';
 import { InboxItem } from './src/data/inboxRules';
+import { MiniPlayer, PodcastProvider } from './src/audio/Podcast';
 import ClinicalPortfolioScreen from './src/screens/ClinicalPortfolioScreen';
 import { Icon, IconName } from './src/ui/kit';
 import { ThemeProvider, useTheme } from './src/ui/theme';
@@ -47,9 +48,7 @@ function NotificationLinks() {
     const screen = request?.content.data?.screen;
     if (!request || typeof screen !== 'string' || opened === request.identifier) return;
     opened = request.identifier;
-    const tabs = ['Home', 'Timetable', 'Learn', 'Results', 'Me'];
-    if (tabs.includes(screen)) navigation.navigate('Main', { screen });
-    else navigation.navigate(screen);
+    openScreen(screen);
   }, [response]);
   return null;
 }
@@ -115,16 +114,29 @@ function Root() {
   return <SignedIn />;
 }
 
-const openItem = (item: InboxItem) => { if (navigation.isReady()) navigation.navigate(item.screen, item.params); };
+const TABS = ['Home', 'Timetable', 'Learn', 'Results', 'Me'];
+/** Tabs sit under the stacked screens, so going to one returns to it instead of stacking a second copy. */
+function openScreen(screen: string, params?: object) {
+  if (!navigation.isReady()) return;
+  if (TABS.includes(screen)) navigation.navigate('Main', { screen, params }, { pop: true });
+  else navigation.navigate(screen, params);
+}
+const openItem = (item: InboxItem) => openScreen(item.screen, item.params);
 
 function SignedIn() {
   const { c } = useTheme();
   const [ready, setReady] = useState(false);
+  const [route, setRoute] = useState('Home');
+  const insets = useSafeAreaInsets();
+  const onRoute = () => setRoute(navigation.getCurrentRoute()?.name ?? '');
+  const onTab = TABS.includes(route);
   const base = c.dark ? DarkTheme : DefaultTheme;
   return (
+    <PodcastProvider>
     <InboxProvider open={openItem}>
-    <NavigationContainer ref={navigation} onReady={() => setReady(true)} theme={{ ...base, colors: { ...base.colors, primary: c.brand, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
-      <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: c.bg }, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal' }}>
+    {/* Menus on stacked screens open tabs that live one level down. */}
+    <NavigationContainer ref={navigation} navigationInChildEnabled onStateChange={onRoute} onReady={() => { setReady(true); onRoute(); }} theme={{ ...base, colors: { ...base.colors, primary: c.brand, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
+      <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: c.bg }, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal', orientation: 'portrait_up' }}>
         <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
         <Stack.Screen name="Fees" component={FeesScreen} options={{ title: 'Fees and payments' }} />
         <Stack.Screen name="Attendance" component={AttendanceScreen} />
@@ -150,7 +162,9 @@ function SignedIn() {
       </Stack.Navigator>
       {ready && Platform.OS !== 'web' && <NotificationLinks />}
     </NavigationContainer>
+    {route !== 'Resource' && <MiniPlayer bottom={insets.bottom + (onTab ? 66 : 12)} />}
     </InboxProvider>
+    </PodcastProvider>
   );
 }
 

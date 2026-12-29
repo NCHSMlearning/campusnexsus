@@ -1,29 +1,30 @@
-import React, { useState } from 'react';
-import { View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAccount } from '../auth/AuthContext';
 import { money, shortDate, dateKey, relativeDay } from '../data/rules';
-import { byPeriod, cardHtml, CardUnit, Question, reportHtml } from '../data/student';
+import { byPeriod, cardHtml, CardUnit, pastPeriods, reportHtml } from '../data/student';
 import { fetchCalendar, fetchCards, fetchHostel, fetchNck, fetchPractice, fetchReport, savePractice } from '../data/studentApi';
 import { useResource } from '../lib/useResource';
 import { Button, Card, Empty, IconName, Loaded, Notice, Page, Pill, Row, s, Section, Segments, Text, Tile, Tone } from '../ui/kit';
-import { openLink, portalUrl } from '../ui/links';
+import { openLink, portalUrl, WEBSITE } from '../ui/links';
 import { useTheme } from '../ui/theme';
 import { ShareButton } from './FeeScreens';
-import { Quiz, Units } from './Quiz';
+import { Practice } from './Quiz';
+import { studentPracticeStore } from '../data/practiceStore';
 
 // ---------------------------------------------------------------- every service in one place
 type Service = { title: string; detail: string; icon: IconName; route?: string; params?: object };
 const GROUPS: [string, Service[]][] = [
   ['Learning', [
-    { title: 'My units and learning', detail: 'Units, assignments and resources', icon: 'book', route: 'Learn' },
+    { title: 'My units and learning', detail: 'Units, assignments and resources', icon: 'book', route: 'Main', params: { screen: 'Learn', params: { tab: 'units' } } },
     { title: 'Register units', detail: 'Choose units for this period', icon: 'add-circle', route: 'Register' },
     { title: 'NurseIQ practice', detail: 'Revision questions by unit', icon: 'bulb', route: 'Practice' },
-    { title: 'Timetable', detail: 'Your classes', icon: 'calendar', route: 'Timetable' },
+    { title: 'Timetable', detail: 'Your classes', icon: 'calendar', route: 'Main', params: { screen: 'Timetable' } },
     { title: 'Calendar and important dates', detail: 'Classes, exams and deadlines ahead', icon: 'today', route: 'Calendar' },
   ]],
   ['Exams and results', [
-    { title: 'Results and exams', detail: 'Published marks and exam schedule', icon: 'ribbon', route: 'Results' },
+    { title: 'Results and exams', detail: 'Published marks and exam schedule', icon: 'ribbon', route: 'Main', params: { screen: 'Results' } },
     { title: 'Exam and lecture cards', detail: 'Download once you are cleared', icon: 'card', route: 'Cards' },
     { title: 'Academic report', detail: 'All published results as PDF', icon: 'document-text', route: 'Report' },
     { title: 'NCK score journey', detail: 'Clinical assessment scores', icon: 'medal', route: 'Nck' },
@@ -47,11 +48,12 @@ export function ServicesScreen() {
     <Page>
       {GROUPS.map(([title, items]) => (
         <Section key={title} title={title}><View style={s.tiles}>{items.map(x => (
-          <Tile key={x.title} icon={x.icon} title={x.title} detail={x.detail} onPress={() => nav.navigate(x.route!, x.params)} />
+          <Tile key={x.title} icon={x.icon} title={x.title} detail={x.detail} onPress={() => x.route === 'Main' ? nav.popTo('Main', x.params) : nav.navigate(x.route!, x.params)} />
         ))}</View></Section>
       ))}
-      <Section title="Still on the website"><Card style={s.list}>
-        <Row last icon="globe" tone="neutral" title="Open the student portal" detail="Session reporting, graduation documents, location check-in, reviews and blog" onPress={() => void openLink(portalUrl(profile.role))} />
+      <Section title="On the website"><Card style={s.list}>
+        <Row icon="globe" tone="neutral" title="Student portal" detail="Everything online, including NurseIQ, session reporting and graduation documents" onPress={() => void openLink(portalUrl(profile.role))} />
+        <Row last icon="school" tone="neutral" title="Campus Nexus website" detail="campusnexus.co.ke" onPress={() => void openLink(WEBSITE)} />
       </Card></Section>
     </Page>
   );
@@ -93,6 +95,8 @@ export function CardsScreen() {
   const { profile, institution } = useAccount();
   const data = useResource(`${profile.user_id}.cards`, () => fetchCards(profile, institution.institution_name), 'Your cards could not be loaded.');
   const [kind, setKind] = useState<CardKind>('exam');
+  const [open, setOpen] = useState('');
+  const { c } = useTheme();
   const nav = useNavigation<any>();
   return (
     <Page refresh={data}>
@@ -119,6 +123,24 @@ export function CardsScreen() {
             {pending.length > 0 && <Section title="Waiting for approval">{list(pending, true)}</Section>}
             {clearance.cleared && approved.length > 0 && <ShareButton kind="primary" label={`Download ${title.toLowerCase()}`} name={title}
               make={() => cardHtml(title, approved, d.head, d.holder, dateKey(Date.now()))} />}
+            <Section title={`Previous ${title.toLowerCase()}s`}>
+              {d.past.length ? <Card style={s.list}>
+                <View style={[s.between, t.row]}><Text variant="small" color={c.soft} style={s.grow}>Period</Text><Text variant="small" color={c.soft} style={t.count}>Units</Text><Text variant="small" color={c.soft} style={t.count}>Card</Text></View>
+                {d.past.map(p => (
+                  <View key={p.period} style={[t.past, { borderTopColor: c.line }]}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={p.period} onPress={() => setOpen(open === p.period ? '' : p.period)} style={[s.between, t.row]}>
+                      <Text variant="strong" style={s.grow}>{p.period}</Text><Text style={t.count}>{p.units.length}</Text>
+                      <Text variant="strong" color={c.brand} style={t.count}>{open === p.period ? 'Hide' : 'View'}</Text>
+                    </Pressable>
+                    {open === p.period && <View style={t.units}>
+                      {p.units.map(u => <Text key={`${u.code}${u.name}`} variant="small">{[u.code, u.name].filter(Boolean).join('  ')}</Text>)}
+                      <ShareButton label={`Download ${p.period} ${title.toLowerCase()}`} name={`${title} ${p.period}`}
+                        make={() => cardHtml(title as 'Exam card' | 'Lecture card', p.units, d.head, d.holder, dateKey(Date.now()), p.period)} />
+                    </View>}
+                  </View>
+                ))}
+              </Card> : <Card><Text variant="small" color={c.soft}>Cards from earlier periods appear here after you move to the next one.</Text></Card>}
+            </Section>
           </>
         );
       }}</Loaded>
@@ -204,12 +226,19 @@ export function HostelScreen() {
 export function PracticeScreen() {
   const { profile } = useAccount();
   const data = useResource(`${profile.user_id}.practice`, () => fetchPractice(profile), 'Questions could not be loaded.');
-  const [run, setRun] = useState<{ unitId: string; unit: string; questions: Question[] } | null>(null);
-  if (run) return <Quiz {...run} onExit={() => setRun(null)} onDone={(correct, total) => savePractice(profile, run.unitId, run.unit, correct, total)} />;
+  const store = useMemo(() => studentPracticeStore(profile.user_id), [profile.user_id]);
+  if (data.data?.length) {
+    return <Practice questions={data.data} store={store} onFinished={(unit, correct, total) => savePractice(profile, unit.id, unit.name, correct, total)} />;
+  }
   return (
     <Page refresh={data}>
-      <Loaded from={data}>{questions => questions.length ? <Units questions={questions} onStart={setRun} />
-        : <Empty icon="bulb" title="No questions yet" detail="There are no revision questions for your programme and period." />}</Loaded>
+      <Loaded from={data}>{() => <Empty icon="bulb" title="No questions yet" detail="There are no revision questions for your programme and period." />}</Loaded>
     </Page>
   );
 }
+const t = StyleSheet.create({
+  row: { paddingVertical: 12 },
+  past: { borderTopWidth: StyleSheet.hairlineWidth },
+  count: { width: 56, textAlign: 'right' },
+  units: { gap: 6, paddingBottom: 14 },
+});

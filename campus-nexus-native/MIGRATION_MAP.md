@@ -54,3 +54,6 @@ preview download at `/app-preview`. The published app is never affected.
 | Superadmin dashboard: figures, institutions, users, NurseIQ | platform/superadmin.html | Built |
 | Colour themes, light and dark, college colours, app lock kept per account, in-app notifications | app only | Built |
 | Resources opened in the app (PDF, image, video, audio, read aloud), assignments, exam and class details | student portal | Built. Office files use Microsoft's viewer, as the portal does |
+| NurseIQ college practice: points and progress shared with the website | student portal | Built |
+| NurseIQ learner progress | new | Kept on the phone; needs a database table to follow the account |
+| Earlier exam and lecture cards, edit profile, fingerprint sign-in | student portal and app | Built |

@@ -228,12 +228,15 @@ export function OtpScreen() {
 }
 
 export function LockScreen() {
-  const { unlock, signOut } = useAuth();
+  const { state, unlock, signOut } = useAuth();
+  const signedOut = state.status === 'locked' && !!state.signedOut;
   React.useEffect(() => { void unlock(); }, [unlock]);
+  const name = state.status === 'locked' ? state.saved.profile.full_name.split(' ')[0] : '';
   return (
-    <Frame title="App locked" detail="Unlock with your fingerprint, face or screen lock.">
-      <Button label="Unlock" icon="lock-open" onPress={() => void unlock()} />
-      <Button label="Sign out" kind="quiet" onPress={() => void signOut()} />
+    <Frame title={signedOut ? `Welcome back${name ? `, ${name}` : ''}` : 'App locked'}
+      detail={signedOut ? 'Sign in with your fingerprint, face or screen lock, or use your password.' : 'Unlock with your fingerprint, face or screen lock.'}>
+      <Button label={signedOut ? 'Sign in with fingerprint or screen lock' : 'Unlock'} icon="finger-print" onPress={() => void unlock()} />
+      <Button label={signedOut ? 'Use email and password' : 'Sign out'} kind="quiet" onPress={() => void signOut()} />
     </Frame>
   );
 }

@@ -13,7 +13,7 @@ const quoted = (v: string) => JSON.stringify(v).replace(/</g, '\\u003c').replace
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174';
 export function viewerPage(url: string, type: 'pdf' | 'image' | 'video', background: string): string {
-  const head = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4"><style>body{margin:0;background:${background};font-family:sans-serif;color:#888;-webkit-user-select:none}canvas,img,video{display:block;width:100%;margin:0 0 8px;background:#fff}video{background:#000}#s{padding:24px;text-align:center}</style>`;
+  const head = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=6"><style>body{margin:0;background:${background};font-family:sans-serif;color:#888;-webkit-user-select:none}canvas,img,video{display:block;width:100%;margin:0 0 8px;background:#fff}video{background:#000}#s{padding:24px;text-align:center}</style>`;
   if (type === 'image') return `${head}<img id="f"><script>document.getElementById('f').src=${quoted(url)}</script>`;
   if (type === 'video') return `${head}<video id="f" controls controlslist="nodownload" playsinline></video><script>document.getElementById('f').src=${quoted(url)}</script>`;
   return `${head}<div id="s">Opening document…</div><div id="p"></div><script src="${PDFJS}/pdf.min.js"></script><script>
@@ -22,8 +22,18 @@ const say=m=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JS
 pdfjsLib.GlobalWorkerOptions.workerSrc='${PDFJS}/pdf.worker.min.js';
 const doc=await pdfjsLib.getDocument({url:${quoted(url)},isEvalSupported:false}).promise;
 document.getElementById('s').remove();
-const draw=async(box,n)=>{const page=await doc.getPage(n);const scale=Math.min(2.5,window.devicePixelRatio*innerWidth/page.getViewport({scale:1}).width);const v=page.getViewport({scale});const c=document.createElement('canvas');c.width=v.width;c.height=v.height;await page.render({canvasContext:c.getContext('2d'),viewport:v}).promise;box.replaceWith(c)};
-const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){seen.unobserve(e.target);draw(e.target,+e.target.dataset.n)}}),{rootMargin:'800px'});
+const zoom=()=>(window.visualViewport&&window.visualViewport.scale)||1;
+const near=new Set();
+const paint=async box=>{const want=Math.round(zoom()*10)/10;if(box.busy||box.drawnAt>=want)return;box.busy=true;
+try{const page=await doc.getPage(+box.dataset.n);const base=page.getViewport({scale:1});const css=box.clientWidth||innerWidth;
+let scale=css*(window.devicePixelRatio||1)*Math.max(1.5,want)/base.width;scale=Math.min(scale,Math.sqrt(12e6/(base.width*base.height)));
+const v=page.getViewport({scale});const c=document.createElement('canvas');c.width=v.width;c.height=v.height;
+await page.render({canvasContext:c.getContext('2d'),viewport:v}).promise;box.style.height='auto';box.replaceChildren(c);box.drawnAt=want}finally{box.busy=false}};
+const release=box=>{if(!box.firstChild)return;box.style.height=box.clientHeight+'px';box.replaceChildren();box.drawnAt=0};
+const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){near.add(e.target);paint(e.target)}else{near.delete(e.target);release(e.target)}}),{rootMargin:'1200px'});
+let later;const sharpen=()=>{clearTimeout(later);later=setTimeout(()=>near.forEach(paint),250)};
+window.visualViewport&&window.visualViewport.addEventListener('resize',sharpen);
+addEventListener('resize',()=>{near.forEach(b=>{b.drawnAt=0});sharpen()});
 for(let n=1;n<=doc.numPages;n++){const d=document.createElement('div');d.dataset.n=n;d.style.height=innerWidth*1.414+'px';document.getElementById('p').appendChild(d);seen.observe(d)}
 let text='';for(let n=1;n<=Math.min(doc.numPages,40)&&text.length<60000;n++){const t=await (await doc.getPage(n)).getTextContent();text+=t.items.map(i=>i.str).join(' ')+' '}
 say({text});

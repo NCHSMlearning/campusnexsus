@@ -5,7 +5,7 @@ import { studentPeriod } from './actions';
 import { fetchAssignments, fetchExams, fetchFinance, fetchMarks, fetchStudent, fetchTimetable } from './api';
 import { clearances, Holder } from './fees';
 import { dateKey, norm, Row } from './rules';
-import { calendar, cardUnits, eligibleQuestion, Event, letterhead, mine, nckSheet, Question, toQuestion } from './student';
+import { calendar, cardUnits, pastPeriods, eligibleQuestion, Event, letterhead, mine, nckSheet, Question, toQuestion } from './student';
 
 async function rows(query: PromiseLike<{ data: any; error: unknown }>): Promise<Row[]> {
   const { data, error } = await query;
@@ -61,7 +61,7 @@ export async function fetchCards(profile: Profile, institutionName: string) {
     .eq('student_id', profile.user_id).eq('institution_id', profile.institution_id).order('created_at', { ascending: false }));
   const tvet = /tvet/i.test(String(student.program_type ?? student.program ?? ''));
   const [lecture, exam] = clearances(finance, settings[0] ?? null);
-  return { units: cardUnits(registrations, marks, studentPeriod(student), tvet), lecture, exam, head, holder: holderOf(profile, student) };
+  return { units: cardUnits(registrations, marks, studentPeriod(student), tvet), past: pastPeriods(registrations, studentPeriod(student)), lecture, exam, head, holder: holderOf(profile, student) };
 }
 
 export async function fetchReport(profile: Profile, institutionName: string) {
