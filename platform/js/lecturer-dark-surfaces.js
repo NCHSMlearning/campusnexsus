@@ -8,8 +8,8 @@
 
     const style = document.createElement('style');
     style.textContent = `@media screen {
-        html[data-cn-dashboard-theme="dark"] body [data-cn-surface] { background: var(--cn-bg) !important; border-color: #2a3a50 !important; }
-        html[data-cn-dashboard-theme="dark"] body [data-cn-ink] { color: var(--cn-ink) !important; -webkit-text-fill-color: var(--cn-ink) !important; }
+        html[data-cn-dashboard-theme="dark"] body [data-cn-surface]:not(#_):not(#_):not(#_) { background: var(--cn-bg) !important; border-color: #2a3a50 !important; }
+        html[data-cn-dashboard-theme="dark"] body [data-cn-ink]:not(#_):not(#_):not(#_) { color: var(--cn-ink) !important; -webkit-text-fill-color: var(--cn-ink) !important; }
     }
     html.cn-dark-scan * { transition: none !important; }`;
     document.head.appendChild(style);
