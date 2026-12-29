@@ -336,6 +336,9 @@ async function initializeSessionReporting() {
     const currentIndex = periods.findIndex(p => p.toLowerCase() === String(previousPeriod).trim().toLowerCase());
     const positionKnown = previousYear > 0 && currentIndex >= 0;
     // Year 1 falls in the intake's academic year, Year 2 in the next, and so on.
+    ENR_STATE.academicYearForStudyYear = validIntakeYear && validIntakeMonth
+        ? studyYear => formatAcademicYear(cohortCycleStart + studyYear - 1)
+        : null;
     const syncAcademicYear = () => {
         const targetYear = Number(targetYearSelect?.value || 0);
         if (!yearSelect || !targetYear || !validIntakeYear || !validIntakeMonth) return;
@@ -699,21 +702,24 @@ function reviewSessionReport(position, target) {
     const rows = [
         ['Year of study', position.year ? 'Year ' + position.year : 'Not recorded', 'Year ' + target.targetYear],
         [label, position.period || 'Not recorded', target.session],
-        ['Academic year', position.academicYear || 'Not recorded', target.year]
+        ['Academic year', (position.year && ENR_STATE.academicYearForStudyYear?.(position.year)) ||
+            position.academicYear || 'Not recorded', target.year]
     ];
-    const cell = 'padding:9px 10px;border-bottom:1px solid #e2e8f0;text-align:left;';
+    // Plain grid rows: the portal's global table styles break a <table> on phones.
+    const line = (cells, style) => '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:9px 0;' +
+        'border-bottom:1px solid #e2e8f0;overflow-wrap:anywhere;' + style + '">' + cells + '</div>';
     const dialog = document.createElement('dialog');
     dialog.id = 'enrReportReview';
     dialog.setAttribute('aria-labelledby', 'enrReportReviewTitle');
-    dialog.style.cssText = 'width:min(560px,94vw);max-height:90vh;overflow:auto;padding:22px;border:0;border-radius:18px;background:#fff;color:#17324d;box-shadow:0 24px 70px rgba(0,0,0,.35);';
+    dialog.style.cssText = 'position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(560px,94vw);max-width:94vw;height:fit-content;max-height:90vh;overflow-x:hidden;overflow-y:auto;padding:20px;border:0;border-radius:18px;background:#fff;color:#17324d;box-shadow:0 24px 70px rgba(0,0,0,.35);';
     dialog.innerHTML =
         '<h3 id="enrReportReviewTitle" style="margin:0 0 6px;font-size:19px;">Review your Session Report</h3>' +
         '<p style="margin:0 0 14px;font-size:13px;color:#475569;">Check the details. Nothing is sent until you confirm.</p>' +
-        '<table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr>' +
-        '<th style="' + cell + '">Detail</th><th style="' + cell + '">Now</th><th style="' + cell + '">After approval</th></tr></thead><tbody>' +
-        rows.map(([name, now, after]) => '<tr><th style="' + cell + 'font-weight:600;">' + escapeHtml(name) + '</th><td style="' + cell + '">' +
-            escapeHtml(String(now)) + '</td><td style="' + cell + 'font-weight:800;color:#047857;">' + escapeHtml(String(after)) + '</td></tr>').join('') +
-        '</tbody></table>' +
+        '<div style="font-size:14px;">' +
+        line('<span>Detail</span><span>Now</span><span>After approval</span>', 'font-weight:800;') +
+        rows.map(([name, now, after]) => line('<span style="font-weight:600;">' + escapeHtml(name) + '</span><span>' +
+            escapeHtml(String(now)) + '</span><span style="font-weight:800;color:#047857;">' + escapeHtml(String(after)) + '</span>', '')).join('') +
+        '</div>' +
         '<p style="margin:12px 0 4px;font-size:13px;"><strong>Status:</strong> ' + escapeHtml(target.status) +
         (target.remarks ? '<br><strong>Remarks:</strong> ' + escapeHtml(target.remarks) : '') + '</p>' +
         '<ul style="margin:10px 0 16px;padding-left:18px;font-size:13px;line-height:1.6;color:#475569;">' +
