@@ -100,7 +100,8 @@
     function flush() {
         timer = 0;
         if (!observer) return;
-        const roots = [...queue].filter(el => el.isConnected);
+        // A queued child of a queued parent is covered by the parent's pass.
+        const roots = [...queue].filter(el => el.isConnected && ![...queue].some(o => o !== el && o.contains(el)));
         queue.clear();
         // Parents first, so children are judged against the darkened parent.
         const elements = new Set();
