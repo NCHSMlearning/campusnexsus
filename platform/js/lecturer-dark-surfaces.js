@@ -123,7 +123,8 @@
         if (observer) return;
         observer = new MutationObserver(records => records.forEach(r => {
             if (r.type === 'attributes') add(r.target);
-            else r.addedNodes.forEach(n => { if (n.nodeType === 1) add(n); });
+            // Text filled into an existing element re-judges that element.
+            else r.addedNodes.forEach(n => add(n.nodeType === 1 ? n : r.target));
         }));
         observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
         add(document.body);
