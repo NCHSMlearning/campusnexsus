@@ -168,18 +168,18 @@
 
   async function loadSessionReportsAdmin() {
     const body=$("smSessionReportsBody"); if(!body)return;
-    body.innerHTML='<tr><td colspan="8" style="padding:36px;text-align:center">Loading session reports for this institution…</td></tr>';
+    if(!state.reports.length)body.innerHTML='<tr><td colspan="6" style="padding:36px;text-align:center">Loading session reports…</td></tr>';
     try {
-      const [reportRows,chargeRows]=await Promise.all([rows("session_reports","submitted_at"),rows("session_report_fee_charges","created_at")]);
-      const chargeByReport=new Map(chargeRows.map(c=>[String(c.report_id),c]));
+      if(!db()||!tenant())throw new Error("Institution session is not ready.");
+      // Only the fields the list needs: the saved profile copies stay in the database.
+      const [reportRows,charges]=await Promise.all([rows("session_reports","submitted_at"),
+        db().from("session_report_fee_charges").select("report_id,amount,reversed_at,reversal_reason,snapshot_user:prior_profile_snapshot->>user_id").eq("institution_id",tenant()).order("created_at",{ascending:false}).limit(2000)]);
+      if(charges.error)throw charges.error;
+      const chargeByReport=new Map((charges.data||[]).map(c=>[String(c.report_id),{...c,can_reverse:!!c.snapshot_user&&!c.reversed_at}]));
       state.reports=reportRows.map(report=>({...report,_approvalCharge:chargeByReport.get(String(report.id))||null}));
-      const q=($("smSessionReportSearch")?.value||"").toLowerCase();
-      const status=$("smSessionReportStatusFilter")?.value||"all";
-      const type=$("smSessionReportTypeFilter")?.value||"all";
-      const list=state.reports.filter(r=>(!q||[r.student_name,r.student_id,r.program,r.session].some(v=>String(v||"").toLowerCase().includes(q)))&&(status==="all"||String(r.approval_status||"pending").toLowerCase()===status)&&(type==="all"||String(r.program_type||"").toLowerCase()===type.toLowerCase()));
-      body.innerHTML=list.length?list.map(r=>'<tr><td><input class="session-reports-checkbox" type="checkbox" data-id="'+esc(r.id)+'"></td><td><strong>'+esc(r.student_name||"Unknown student")+'</strong><small style="display:block;color:#64748b">'+esc(r.student_id||"")+'</small></td><td>'+esc(r.program||"—")+'</td><td><strong>'+esc(r.session||"—")+'</strong><small style="display:block;color:#64748b">Previous: '+esc((r.previous_year_of_study?'Year '+r.previous_year_of_study:'—')+(r.previous_session?' · '+r.previous_session:''))+' → Reporting: '+esc(r.target_year_of_study?'Year '+r.target_year_of_study:'Not supplied')+'</small></td><td>'+esc(r.status||"Continuing")+'</td><td>'+date(r.submitted_at)+'</td><td>'+statusPill(r.approval_status||"pending")+'</td><td style="white-space:nowrap">'+(String(r.approval_status||"pending").toLowerCase()==="pending"?'<button type="button" class="sm-report-action" style="background:#0d6efd;color:#fff;border:0;border-radius:6px;padding:7px 10px;font-weight:600;cursor:pointer;margin:2px" data-session-report-action="approved" data-id="'+esc(r.id)+'"><i class="fas fa-check"></i> Approve</button> <button type="button" class="sm-report-action" style="background:#dc3545;color:#fff;border:0;border-radius:6px;padding:7px 10px;font-weight:600;cursor:pointer;margin:2px" data-session-report-action="rejected" data-id="'+esc(r.id)+'"><i class="fas fa-times"></i> Reject</button>':'')+'<button type="button" style="background:#475569;color:#fff;border:0;border-radius:6px;padding:7px 10px;font-weight:600;cursor:pointer;margin:2px" data-session-report-edit="'+esc(r.id)+'"><i class="fas fa-edit"></i> Edit</button> <button type="button" style="background:#991b1b;color:#fff;border:0;border-radius:6px;padding:7px 10px;font-weight:600;cursor:pointer;margin:2px" data-session-report-delete="'+esc(r.id)+'"><i class="fas fa-trash"></i> Delete</button>'+(String(r.approval_status||"").toLowerCase()==="approved"?(r._approvalCharge?.prior_profile_snapshot&&!r._approvalCharge?.reversed_at?'<button type="button" class="sm-report-action" style="background:#b45309;color:#fff;border:0;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;margin:2px" data-session-report-reverse="'+esc(r.id)+'"><i class="fas fa-rotate-left"></i> Reverse Approval</button>':'<button type="button" disabled title="This approval predates reversal snapshots and requires a manual audited correction." style="background:#94a3b8;color:#fff;border:0;border-radius:6px;padding:7px 10px;font-weight:700;margin:2px;cursor:not-allowed">Manual reversal required</button>'):'')+'</td></tr>').join(""):'<tr><td colspan="8" style="padding:45px;text-align:center;color:#64748b">No session reports found for this institution.</td></tr>';
+      window.CampusSessionReports.render(state.reports);
       updateCounts();
-    } catch(e) { console.error("[Institution Student Management] Session reports:",e); body.innerHTML='<tr><td colspan="8" style="padding:35px;text-align:center;color:#b91c1c">Could not load session reports: '+esc(e.message)+'</td></tr>'; }
+    } catch(e) { console.error("[Institution Student Management] Session reports:",e); body.innerHTML='<tr><td colspan="6" style="padding:35px;text-align:center;color:#b91c1c">Could not load session reports: '+esc(e.message)+'</td></tr>'; }
   }
   async function sendSessionReportDecisionEmail(report, profile, decision) {
     const client=db();
@@ -279,7 +279,7 @@
     const report=state.reports.find(r=>String(r.id)===String(id));
     if(!report)throw new Error("Session report is no longer loaded. Refresh and try again.");
     if(String(report.approval_status||"").toLowerCase()!=="approved")throw new Error("Only an approved session report can be reversed.");
-    if(!report._approvalCharge?.prior_profile_snapshot)throw new Error("This approval predates the reversal snapshots. It requires a manual audited correction.");
+    if(!report._approvalCharge?.can_reverse)throw new Error("This approval predates the reversal snapshots. It requires a manual audited correction.");
     const reason=window.prompt("Why are you reversing this approval? Enter at least 8 characters.");
     if(reason===null)return;
     if(reason.trim().length<8)throw new Error("Enter a reversal reason of at least 8 characters.");
@@ -291,6 +291,12 @@
     notify("Approval reversed. Previous academic and finance details restored; payment and receipt history preserved.","success");
   }
   $("smSessionReportsBody")?.addEventListener("click",event=>{
+    const reviewButton=event.target.closest("[data-session-report-review]");
+    if(reviewButton){
+      const report=state.reports.find(r=>String(r.id)===String(reviewButton.dataset.sessionReportReview));
+      if(report)window.CampusSessionReports.review(report,db(),tenant()).then(async decision=>{if(!decision)return;await decideReport(report.id,decision,false);await loadSessionReportsAdmin();}).catch(e=>notify(e.message,"error"));
+      return;
+    }
     const reverseButton=event.target.closest("[data-session-report-reverse]");
     if(reverseButton){const id=reverseButton.dataset.sessionReportReverse;reverseButton.disabled=true;reverseButton.textContent="Reversing…";reverseSessionReportApproval(id).catch(e=>notify(e.message,"error")).finally(()=>{reverseButton.disabled=false;});return;}
     const editButton=event.target.closest("[data-session-report-edit]");
@@ -307,7 +313,7 @@
   });
   $("smSelectAllSessionReports")?.addEventListener("change",event=>{
     const checked=event.target.checked;
-    $("smSessionReportsBody")?.querySelectorAll(".session-reports-checkbox").forEach(box=>{box.checked=checked;});
+    $("smSessionReportsBody")?.querySelectorAll(".session-reports-checkbox:not(:disabled)").forEach(box=>{box.checked=checked;});
     const count=selected("session-reports").length;
     if($("smSessionReportsSelectedCount"))$("smSessionReportsSelectedCount").textContent=String(count);
   });
@@ -328,7 +334,7 @@
   });
   window.approveSessionReportAdmin=(id)=>decideReport(id,"approved").catch(e=>notify(e.message,"error"));
   window.rejectSessionReportAdmin=(id)=>decideReport(id,"rejected").catch(e=>notify(e.message,"error"));
-  window.bulkApproveSessionReports=async()=>{const ids=selected("session-reports");if(!ids.length)return notify("Select at least one session report.","warning");if(!confirm("Approve "+ids.length+" selected session reports?"))return;let ok=0,why="";for(const id of ids){try{if(await decideReport(id,"approved",false))ok++;}catch(e){console.error(e);why=why||e.message;}}notify(ok+" of "+ids.length+" reports approved."+(why?" "+why:""),why?"error":"success");await loadSessionReportsAdmin();};
+  window.bulkApproveSessionReports=async()=>{const ids=selected("session-reports");if(!ids.length)return notify("Select at least one session report.","warning");if(!confirm("Approve "+ids.length+" selected session reports? Each approval adds that session's published fee to the student's balance."))return;let ok=0,why="";for(const id of ids){try{if(await decideReport(id,"approved",false))ok++;}catch(e){console.error(e);why=why||e.message;}}notify(ok+" of "+ids.length+" reports approved."+(why?" "+why:""),why?"error":"success");await loadSessionReportsAdmin();};
   window.bulkRejectSessionReports=async()=>{const ids=selected("session-reports");if(!ids.length)return notify("Select at least one session report.","warning");if(!confirm("Reject "+ids.length+" selected session reports?"))return;let ok=0,why="";for(const id of ids){try{if(await decideReport(id,"rejected",false))ok++;}catch(e){console.error(e);why=why||e.message;}}notify(ok+" of "+ids.length+" reports rejected."+(why?" "+why:""),why?"error":"success");await loadSessionReportsAdmin();};
   async function setAdmissionStatus(id,status){const r=await db().rpc("review_institution_student_admission",{p_user_id:id,p_decision:status});if(r.error)throw r.error;if(!r.data?.success)throw new Error("The admission decision was not confirmed.");await loadAdmissions();notify("Application marked "+status+".");}
   $("smAdmissionsBody")?.addEventListener("click",event=>{const button=event.target.closest("[data-admission-action]");if(button)setAdmissionStatus(button.dataset.id,button.dataset.admissionAction).catch(e=>notify(e.message,"error"));});
@@ -447,7 +453,7 @@
     const loaders={"admissions":loadAdmissions,"change-program":()=>loadRequests("change_program"),"readmission":()=>loadRequests("readmission"),"session-reports":loadSessionReportsAdmin,"history":window.loadSMHistory};
     loaders[id]?.();
   };
-  window.filterSMRequests=type=>{const bodyId=type==="admissions"?"smAdmissionsBody":type==="change-program"?"smChangeProgramBody":type==="readmission"?"smReadmissionBody":"smSessionReportsBody";if(type==="admissions")loadAdmissions();else if(type==="change-program")loadRequests("change_program");else if(type==="readmission")loadRequests("readmission");else loadSessionReportsAdmin();};
+  window.filterSMRequests=type=>{const bodyId=type==="admissions"?"smAdmissionsBody":type==="change-program"?"smChangeProgramBody":type==="readmission"?"smReadmissionBody":"smSessionReportsBody";if(type==="admissions")loadAdmissions();else if(type==="change-program")loadRequests("change_program");else if(type==="readmission")loadRequests("readmission");else window.CampusSessionReports.render(state.reports);};
   window.toggleAllSMCheckboxes=type=>{const suffix=type==="admissions"?"Admissions":type==="change-program"?"Change":type==="readmission"?"Readmission":"SessionReports";const master=$("smSelectAll"+suffix);const bodyId=type==="admissions"?"smAdmissionsBody":type==="change-program"?"smChangeProgramBody":type==="readmission"?"smReadmissionBody":"smSessionReportsBody";$(bodyId)?.querySelectorAll('input[type="checkbox"]').forEach(cb=>cb.checked=!!master?.checked);};
   window.refreshStudentDirectory=()=>{window.CampusInstitutionAdmin?.refresh?.();};
   const bootStudentManagement=()=>{if($("smAdmissionsTab"))window.refreshStudentManagement().catch(e=>console.warn("[Student Management] Initial load deferred:",e.message));};

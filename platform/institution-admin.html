@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#082f49"><title>Institution Admin | Campus Nexus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261230-sm-order-v2">
+<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261230-reports-v1">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261229-nohas-v1">
 
 <script src="/js/inline-documents.js?v=20261229-inline-v1"></script>
@@ -79,7 +79,8 @@
 <script src="/platform/js/institution-admin-users.js?v=20261230-students-v1" defer></script>
 <link rel="stylesheet" href="/platform/css/institution-admin-admissions.css?v=20261229-v5"><script src="/platform/js/institution-admin-admissions.js?v=20261230-students-v1" defer></script>
 <script src="/platform/js/institution-admin-parity-bridge.js?v=20261128-filter-wiring-v4" defer></script>
-<script src="/platform/js/institution-admin-student-management.js?v=20261230-students-v1" defer></script>
+<script src="/js/session-reports-view.js?v=20261230-reports-v1" defer></script>
+<script src="/platform/js/institution-admin-student-management.js?v=20261230-reports-v1" defer></script>
 <script src="/platform/js/institution-admin-marks-entry.js?v=20261229-grading-v1" defer></script>
 <script src="/platform/js/institution-admin-exams.js?v=20261230-exam-audit-v1" defer></script>
 <script src="/code-protection.js?v=20261121-global-v4" defer></script>
@@ -901,7 +902,7 @@
                 <option value="all">All Status</option>
                 <option value="pending">⏳ Pending</option>
                 <option value="approved">✅ Approved</option>
-                <option value="rejected">❌ Rejected</option>
+                <option value="rejected">❌ Rejected</option><option value="reversed">Reversed</option>
             </select>
             <select id="smSessionReportTypeFilter" onchange="filterSMRequests('session-reports')" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px; background: #f8fafc;">
                 <option value="all">All Types</option>
@@ -916,20 +917,11 @@
         <div style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
             <div style="overflow-x: auto;">
                 <table style="width: 100%; border-collapse: collapse; font-size: 15px;">
-                    <thead>
+                    <thead><tr><thead>
                         <tr style="background: #f8fafc; border-bottom: 2px solid #e5e7eb;">
                             <th style="padding: 12px 16px; text-align: center; width: 40px;">
                                 <input type="checkbox" id="smSelectAllSessionReports" onchange="toggleAllSMCheckboxes('session-reports')">
-                            </th>
-                            <th style="padding: 12px 16px; text-align: left; font-weight: 600; color: #475569;">Student</th>
-                            <th style="padding: 12px 16px; text-align: left; font-weight: 600; color: #475569;">Program</th>
-                            <th style="padding: 12px 16px; text-align: left; font-weight: 600; color: #475569;">Session Reported</th>
-                            <th style="padding: 12px 16px; text-align: left; font-weight: 600; color: #475569;">Status</th>
-                            <th style="padding: 12px 16px; text-align: center; font-weight: 600; color: #475569;">Submitted</th>
-                            <th style="padding: 12px 16px; text-align: center; font-weight: 600; color: #475569;">Approval</th>
-                            <th style="padding: 12px 16px; text-align: center; font-weight: 600; color: #475569;">Actions</th>
-                        </tr>
-                    </thead>
+                            </th><th>Student</th><th>Moving</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead>
                     <tbody id="smSessionReportsBody">
                         <tr><td colspan="8" style="padding: 40px; text-align: center; color: #94a3b8;">
                             <div class="loading-spinner" style="margin: 0 auto 12px; width: 40px; height: 40px; border: 4px solid #e2e8f0; border-top-color: #3b82f6; border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
@@ -947,7 +939,7 @@
                     <i class="fas fa-times"></i> Reject Selected
                 </button>
                 <span style="font-size: 13.5px; color: #94a3b8; margin-left: auto;">
-                    <i class="fas fa-info-circle"></i> Approval updates the student's academic period (semester, term or block)
+                    <i class="fas fa-info-circle"></i> Approving moves the student to the new session and adds its published fee to their balance
                 </span>
             </div>
         </div>
