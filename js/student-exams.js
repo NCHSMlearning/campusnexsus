@@ -426,7 +426,7 @@ async function loadExams(){
   const request=state.client.from('exams').select('*').eq('institution_id',state.profile.institution_id).order('exam_date',{ascending:true,nullsFirst:false});
   const {data,error}=await withTimeout(request,15000,'Examination records are taking too long to load. Check your connection and tap Refresh.');
   if(error)throw error;
-  state.exams=(data||[]).filter(e=>eligible(e,state.profile));
+  state.exams=(data||[]).filter(e=>eligible(e,state.profile)).map(e=>/^\s*select (course|unit|subject)/i.test(e.course_name||'')?{...e,course_name:''}:e);
   const examIds=state.exams.map(e=>e.id);state.examResults={};
   if(examIds.length){
    const [attemptsResult,summaryResult,releasedResult]=await withTimeout(Promise.all([

@@ -45,7 +45,7 @@ window.cnWithoutApplicants=async(db,institutionId,query)=>{
  // Wrapped so that awaiting this helper does not run the query early.
  return {query:ids.length?query.or("user_id.is.null,user_id.not.in.("+ids.join(",")+")"):query};
 };
-async function count(table,filters={}){let q=state.db.from(table).select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId);Object.entries(filters).forEach(([k,v])=>{q=v===null?q.is(k,null):q.eq(k,v);});if(table==="students")q=(await window.cnWithoutApplicants(state.db,state.institutionId,q)).query;else if(table==="consolidated_user_profiles_table")q=q.or(window.cnNotApplicant);const r=await q;if(r.error)throw r.error;return r.count||0;}
+async function count(table,filters={}){const students=table==="students",source=students?"consolidated_user_profiles_table":table;let q=state.db.from(source).select(students?"user_id":"id",{count:"exact",head:true}).eq("institution_id",state.institutionId);if(students)q=q.eq("role","student");Object.entries(filters).forEach(([k,v])=>{q=v===null?q.is(k,null):q.eq(k,v);});if(source==="consolidated_user_profiles_table")q=q.or(window.cnNotApplicant);const r=await q;if(r.error)throw r.error;return r.count||0;}
 async function loadRows(table,select,limit=100,order="created_at"){let q=state.db.from(table).select(select).eq("institution_id",state.institutionId);if(order)q=q.order(order,{ascending:false}).limit(limit);else q=q.limit(limit);const r=await q;if(r.error)throw r.error;return r.data||[];}
 async function verifyAccess(){
  bootStage("Checking your sign-in session…");
@@ -423,10 +423,18 @@ async function loadStudentAnalytics(){
  try{
   studentAnalyticsRows=[];const pageSize=1000;
   for(let offset=0;;offset+=pageSize){
-   const result=await (await window.cnWithoutApplicants(state.db,state.institutionId,state.db.from("students").select("id,course,status,intake_year,created_at").eq("institution_id",state.institutionId).range(offset,offset+pageSize-1))).query;
+   const result=await (await window.cnWithoutApplicants(state.db,state.institutionId,state.db.from("students").select("id,user_id,course,status,intake_year,created_at").eq("institution_id",state.institutionId).range(offset,offset+pageSize-1))).query;
    if(result.error)throw result.error;
    const page=result.data||[];studentAnalyticsRows.push(...page);if(page.length<pageSize)break;
   }
+  // Leave out student records that have no account.
+  const accounts=new Set();
+  for(let offset=0;;offset+=pageSize){
+   const found=await state.db.from("consolidated_user_profiles_table").select("user_id").eq("institution_id",state.institutionId).eq("role","student").range(offset,offset+pageSize-1);
+   if(found.error)throw found.error;
+   (found.data||[]).forEach(a=>accounts.add(a.user_id));if((found.data||[]).length<pageSize)break;
+  }
+  studentAnalyticsRows=studentAnalyticsRows.filter(r=>accounts.has(r.user_id));
   const programme=$("iaAnalyticsProgramme"),intake=$("iaAnalyticsIntake");
   if(programme){const current=programme.value;programme.replaceChildren(new Option("All programmes","all"));[...new Set(studentAnalyticsRows.map(s=>String(s.course||"Unassigned programme")))].sort().forEach(v=>programme.add(new Option(v,v)));programme.value=[...programme.options].some(o=>o.value===current)?current:"all";programme.onchange=renderStudentAnalytics;}
   if(intake){const current=intake.value;intake.replaceChildren(new Option("All intakes","all"));[...new Set(studentAnalyticsRows.map(s=>String(s.intake_year??"Not recorded")))].sort().reverse().forEach(v=>intake.add(new Option(v,v)));intake.value=[...intake.options].some(o=>o.value===current)?current:"all";intake.onchange=renderStudentAnalytics;}

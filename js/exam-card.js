@@ -579,66 +579,34 @@
             console.log('Exam-card unit split:', { current: current.length, completed: this.completedUnits.length });
         }
 
+        // Passed units are listed as past examination cards, one per academic period.
+        // Marks are deliberately left out: they belong to Academic Reports.
+        buildCompletedExamRecords() {
+            const periods = new Map();
+            (this.completedUnits || []).forEach(({ unit, mark }) => {
+                const block = unit.block || unit.block_term || unit.term || mark.block || 'Completed units';
+                const period = [block, unit.academic_year].filter(Boolean).join(' · ');
+                if (!periods.has(period)) {
+                    periods.set(period, { id: 'done-' + periods.size, period, units: 0, credits: 0, date: null, status: 'Completed', units_list: [] });
+                }
+                const record = periods.get(period);
+                const credits = Number(unit.credits) || CONFIG.DEFAULT_CREDITS;
+                record.units += 1;
+                record.credits += credits;
+                const date = mark.published_at || unit.completed_at || null;
+                if (date && (!record.date || date > record.date)) record.date = date;
+                record.units_list.push({
+                    unit_code: unit.unit_code || unit.course_code || '',
+                    unit_name: unit.unit_name || unit.subject_name || mark.subject_name || 'Completed unit',
+                    credits,
+                    status: 'Passed'
+                });
+            });
+            return [...periods.values()];
+        }
+
         renderCompletedUnitCards() {
-            const container = document.getElementById('completed-units-table-container');
-            if (!container) {
-                console.warn('Completed-units table container is missing from student.html');
-                return;
-            }
-
-            if (!Array.isArray(this.completedUnits) || this.completedUnits.length === 0) {
-                container.innerHTML = '';
-                container.style.display = 'none';
-                return;
-            }
-
-            const rows = this.completedUnits.map((item, index) => {
-                const unit = item.unit || {};
-                const mark = item.mark || {};
-                const code = this.cleanText(unit.unit_code || unit.course_code || unit.code || mark.unit_code || mark.course_code || '—');
-                const name = this.cleanText(unit.unit_name || unit.subject_name || unit.name || mark.subject_name || mark.unit_name || 'Completed unit');
-                const block = this.cleanText(unit.block || unit.block_term || unit.term || mark.block || mark.block_term || mark.term || '—');
-                const retakePassed = ['pass', 'passed', 'competent'].includes(String(mark.retake_status || '').trim().toLowerCase());
-                const rawScore = retakePassed && mark.retake_score !== null && mark.retake_score !== undefined && mark.retake_score !== ''
-                    ? mark.retake_score
-                    : (mark.final_score ?? mark.published_score ?? mark.overall_score ?? mark.final_total ??
-                       mark.total_score ?? mark.total ?? mark.score ?? mark.marks);
-                const score = rawScore !== null && rawScore !== undefined && rawScore !== ''
-                    ? this.cleanText(String(rawScore)) + '%' : '—';
-                const grade = this.cleanText(mark.published_grade || mark.final_grade || mark.final_grade_letter ||
-                    mark.letter_grade || mark.grade_letter || mark.result_grade || mark.grade || 'PASS');
-
-                return '<tr style="border-bottom:1px solid #e2e8f0;">' +
-                    '<td style="padding:11px 12px;text-align:center;color:#64748b;">' + (index + 1) + '</td>' +
-                    '<td style="padding:11px 12px;font-weight:700;color:#0f3b5d;white-space:nowrap;">' + code + '</td>' +
-                    '<td style="padding:11px 12px;color:#1e293b;font-weight:600;">' + name + '</td>' +
-                    '<td style="padding:11px 12px;text-align:center;color:#475569;">' + block + '</td>' +
-                    '<td style="padding:11px 12px;text-align:center;font-weight:700;color:#166534;">' + score + '</td>' +
-                    '<td style="padding:11px 12px;text-align:center;font-weight:700;color:#166534;">' + grade + '</td>' +
-                    '<td style="padding:11px 12px;text-align:center;"><span style="display:inline-block;background:#dcfce7;color:#166534;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800;">PASSED</span></td>' +
-                    '</tr>';
-            }).join('');
-
-            container.style.display = 'block';
-            container.innerHTML =
-                '<div style="background:#fff;border:1px solid #bbf7d0;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,.04);">' +
-                    '<div style="padding:14px 18px;background:#f0fdf4;border-bottom:1px solid #bbf7d0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-                        '<div><h3 style="margin:0;color:#166534;font-size:15px;font-weight:800;">✓ Passed Units</h3>' +
-                        '<p style="margin:4px 0 0;color:#64748b;font-size:12px;">Approved and published passes are listed here and excluded from the current exam card.</p></div>' +
-                        '<span style="background:#dcfce7;color:#166534;padding:5px 11px;border-radius:20px;font-size:12px;font-weight:800;">' +
-                            this.completedUnits.length + ' completed</span>' +
-                    '</div>' +
-                    '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:680px;">' +
-                        '<thead><tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;">' +
-                            '<th style="padding:11px 12px;text-align:center;font-size:11px;color:#64748b;">#</th>' +
-                            '<th style="padding:11px 12px;text-align:left;font-size:11px;color:#64748b;">UNIT CODE</th>' +
-                            '<th style="padding:11px 12px;text-align:left;font-size:11px;color:#64748b;">UNIT NAME</th>' +
-                            '<th style="padding:11px 12px;text-align:center;font-size:11px;color:#64748b;">BLOCK / TERM</th>' +
-                            '<th style="padding:11px 12px;text-align:center;font-size:11px;color:#64748b;">SCORE</th>' +
-                            '<th style="padding:11px 12px;text-align:center;font-size:11px;color:#64748b;">GRADE</th>' +
-                            '<th style="padding:11px 12px;text-align:center;font-size:11px;color:#64748b;">STATUS</th>' +
-                        '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
-                '</div>';
+            if (this.completedUnits?.length) this.loadPastExamRecords();
         }
 
         // ============================================
@@ -665,6 +633,10 @@
                     if (financeClearance.examRequired && !financeClearance.examCleared) {
                         this.examCardContent.innerHTML = '<section style="max-width:900px;margin:20px auto;padding:28px;border:1px solid #f3d08a;border-left:5px solid #d97706;border-radius:14px;background:#fffbeb;color:#78350f"><h3 style="margin:0 0 8px;color:#92400e">Finance clearance pending</h3><p>Your verified fee payment is <strong>' + Math.round(financeClearance.percentage) + '%</strong>. Your institution requires at least <strong>' + financeClearance.examThreshold + '%</strong> before the examination card can be issued.</p><p>Please review your Student Finance account or contact the Finance Office. Your approved unit registrations remain saved.</p><button type="button" onclick="document.querySelector(\'[data-tab=\\\'hub-finance\\\'],[data-tab=\\\'finance\\\']\')?.click()" style="padding:10px 18px;border:0;border-radius:8px;background:#92400e;color:white;font-weight:600">Open Student Finance</button></section>';
                         this.loaded = false;
+                        // Past cards cover exams already sat, so today's fee balance does not hide them.
+                        await this.loadPublishedMarksFromDB();
+                        this.separateCompletedUnits();
+                        await this.loadPastExamRecords();
                         return;
                     }
                     await this.loadPublishedMarksFromDB();
@@ -1116,14 +1088,12 @@
                     .order('created_at', { ascending: false })
                     .limit(10);
                 
-                if (error) {
-                    console.warn('⚠️ Past exams query error:', error);
-                    return;
-                }
+                if (error) console.warn('⚠️ Past exams query error:', error);
                 
-                if (data && data.length > 0) {
-                    this.pastExamRecords = data;
-                    console.log(`✅ Found ${data.length} past exam records`);
+                const records = [...(data || []), ...this.buildCompletedExamRecords()];
+                if (records.length > 0) {
+                    this.pastExamRecords = records;
+                    console.log(`✅ Found ${records.length} past exam records`);
                     this.displayPastExams();
                 } else {
                     console.log('📭 No past exam records found');
@@ -1237,82 +1207,58 @@
                 return;
             }
             
-            let unitsList = '';
+            this.addCompactStyles();
+            const student = this.userProfile || {};
+            const branding = this.getInstitutionBranding();
             const units = Array.isArray(record.units_list) ? record.units_list : [];
-            if (units.length > 0) {
-                unitsList = units.map((unit, i) => {
-                    const unitName = this.cleanText(unit.unit_name || unit.subject_name || unit.name ||
-                        unit.unit_code || unit.course_code || 'Unit ' + (i + 1));
-                    const outcome = this.getPastUnitOutcome(unit);
-                    const passed = outcome === 'PASSED';
-                    const known = outcome !== 'STATUS NOT RECORDED';
-                    const outcomeStyle = passed
-                        ? 'background:#dcfce7;color:#166534;border:1px solid #86efac;'
-                        : (known
-                            ? 'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;'
-                            : 'background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;');
-                    return `
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid #e2e8f0;font-size:13px;">
-                        <span style="font-weight:700;color:#111827;min-width:0;">${i + 1}. ${unitName}</span>
-                        <span style="flex:0 0 auto;padding:4px 10px;border-radius:16px;font-size:10px;font-weight:800;${outcomeStyle}">${outcome}</span>
-                    </div>`;
-                }).join('');
-            }
+            const rows = units.map((unit, i) => {
+                const outcome = this.getPastUnitOutcome(unit);
+                const label = outcome === 'PASSED' ? 'Completed' : outcome === 'NOT PASSED' ? 'Not completed' : '—';
+                return `<tr>
+                    <td class="text-center">${i + 1}</td>
+                    <td><strong>${this.cleanText(unit.unit_code || unit.course_code || '')}</strong></td>
+                    <td>${this.cleanText(unit.unit_name || unit.subject_name || unit.name || '')}</td>
+                    <td class="text-center">${unit.credits || CONFIG.DEFAULT_CREDITS}</td>
+                    <td class="text-center">${label}</td>
+                </tr>`;
+            }).join('');
+            const info = [
+                ['Name:', student.full_name || 'Not Available'],
+                ['REG NO.:', student.student_id || student.admission_number || 'N/A'],
+                ['Program:', student.program || student.program_type || 'N/A'],
+                ['Exam Period:', record.period || record.exam_period || 'N/A'],
+                ['Units:', record.units || record.total_units || units.length],
+                ['Total Credits:', record.credits || record.total_credits || 0]
+            ].map(([name, value]) => `<div class="info-item"><span class="info-label">${name}</span> ${this.cleanText(String(value))}</div>`).join('');
             
             const modal = document.createElement('div');
-            modal.className = 'preview-overlay';
+            modal.className = 'preview-overlay cn-past-card';
             modal.setAttribute('role', 'dialog');
-            modal.setAttribute('aria-label', 'Past Exam Record');
+            modal.setAttribute('aria-label', 'Past examination card');
             
             modal.innerHTML = `
+                <style>.cn-past-card{z-index:2147483600!important;padding:10px!important}.cn-past-card .preview-modal{width:100%!important;max-width:720px!important;padding:12px!important;box-sizing:border-box}.cn-past-card .preview-close{position:static!important;display:block;margin:0 0 8px auto}.cn-past-card .exam-card-compact{width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important}.cn-past-card .institution,.cn-past-card .card-title,.cn-past-card .card-subtitle,.cn-past-card .status-badge{color:#fff!important}.cn-past-card .units-table{width:100%!important;min-width:0!important;table-layout:auto!important}.cn-past-card .units-table th,.cn-past-card .units-table td{padding:7px 4px!important;font-size:12px!important;width:auto!important}</style>
                 <div class="preview-modal">
                     <button class="preview-close" aria-label="Close">×</button>
-                    
-                    <h3 style="color: #1e3a5f; margin: 0 0 20px 0; font-size: 18px;">
-                        📄 Past Exam Record
-                    </h3>
-                    
-                    <div style="background: #f8fafc; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px;">
-                            <div><strong style="color: #64748b;">Period:</strong> ${this.cleanText(record.period || record.exam_period || 'N/A')}</div>
-                            <div><strong style="color: #64748b;">Units Registered:</strong> ${record.units || record.total_units || 0}</div>
-                            <div><strong style="color: #64748b;">Total Credits:</strong> ${record.credits || record.total_credits || 0}</div>
-                            <div><strong style="color: #64748b;">Date:</strong> ${this.formatDate(new Date(record.date || record.completed_date || Date.now()))}</div>
-                            <div style="grid-column: span 2;"><strong style="color: #64748b;">Status:</strong> <span style="color: #059669; font-weight: 600;">${record.status || 'Completed'}</span></div>
-                        </div>
-                    </div>
-                    
-                    ${unitsList ? `
-                        <div style="margin-bottom: 16px;">
-                            <h4 style="font-size: 13px; color: #1e3a5f; margin: 0 0 8px 0;">📋 Units &amp; Results</h4>
-                            <div style="background: #f8fafc; border-radius: 8px; padding: 12px; max-height: 300px; overflow-y: auto;">
-                                ${unitsList}
+                    <div class="exam-card-compact" style="--cn-exam-primary:${branding.primary};--cn-exam-secondary:${branding.secondary}">
+                        <div class="card-header">
+                            <img src="${branding.logoUrl}" alt="" class="card-logo" onerror="this.style.display='none'">
+                            <div class="header-text">
+                                <div class="institution">${this.cleanText(branding.name)}</div>
+                                <div class="card-title">EXAMINATION CARD</div>
+                                <div class="card-subtitle">(Past Record)</div>
                             </div>
+                            <div class="status-badge completed">✅ COMPLETED</div>
                         </div>
-                    ` : ''}
-                    
-                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                        <button onclick="this.closest('.preview-overlay').remove()" style="
-                            flex: 1;
-                            padding: 10px;
-                            border: 1px solid #e2e8f0;
-                            border-radius: 8px;
-                            background: white;
-                            cursor: pointer;
-                            font-weight: 500;
-                            min-width: 100px;
-                        ">Close</button>
-                        <button onclick="window.examCardModule.downloadPastExamPDF('${examId}')" style="
-                            flex: 1;
-                            padding: 10px;
-                            border: none;
-                            border-radius: 8px;
-                            background: #1e3a5f;
-                            color: white;
-                            cursor: pointer;
-                            font-weight: 500;
-                            min-width: 100px;
-                        ">📥 Download PDF</button>
+                        <div class="info-grid">${info}</div>
+                        ${rows ? `<table class="units-table">
+                            <thead><tr><th width="6%">#</th><th width="18%">Unit Code</th><th>Unit Title</th><th width="8%">Cr</th><th width="18%">Status</th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>` : '<div class="no-units">No units were recorded for this period.</div>'}
+                    </div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;">
+                        <button onclick="this.closest('.preview-overlay').remove()" style="flex:1;padding:10px;border:1px solid #e2e8f0;border-radius:8px;background:white;cursor:pointer;font-weight:500;min-width:100px;">Close</button>
+                        <button onclick="window.examCardModule.downloadPastExamPDF('${examId}')" style="flex:1;padding:10px;border:none;border-radius:8px;background:#1e3a5f;color:white;cursor:pointer;font-weight:500;min-width:100px;">📥 Download PDF</button>
                     </div>
                 </div>
             `;

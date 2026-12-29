@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#082f49"><title>Institution Admin | Campus Nexus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261230-students-v1">
+<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261230-sm-order-v2">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261229-nohas-v1">
 
 <script src="/js/inline-documents.js?v=20261229-inline-v1"></script>
@@ -15,7 +15,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" async></script>
 <script src="/platform/js/institution-admin-live-support.js?v=20261225-live-inbox-v4" defer></script><script src="/platform/js/institution-clinical-placement-fix.js?v=20261228-intake-assignment-v3" defer></script>
 <script src="/js/grading-structure.js?v=20261229-grading-v3" defer></script>
-<script src="/platform/js/institution-admin.js?v=20261230-students-v1" defer onerror="window.__cnInstitutionAdminBootScriptFailed=true;var m=document.getElementById('iaBootMessage');if(m)m.textContent='Dashboard startup script failed to load. Check your connection and reload.';var s=document.querySelector('#iaBoot .ia-spinner');if(s)s.hidden=true;"></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261227-institution-config-fix-v4" defer></script>
+<script src="/platform/js/institution-admin.js?v=20261230-sm-order-v1" defer onerror="window.__cnInstitutionAdminBootScriptFailed=true;var m=document.getElementById('iaBootMessage');if(m)m.textContent='Dashboard startup script failed to load. Check your connection and reload.';var s=document.querySelector('#iaBoot .ia-spinner');if(s)s.hidden=true;"></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261227-institution-config-fix-v4" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261220-clinical-dropdown-load-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261229-pct-v1" defer></script>
@@ -678,10 +678,7 @@
                 <i class="fas fa-user-graduate" style="color: #FDB913;"></i> Student Management
             </h2>
             <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
-                <i class="fas fa-exchange-alt"></i> Change of Program &nbsp;|&nbsp; 
-                <i class="fas fa-undo-alt"></i> Readmission &nbsp;|&nbsp;
-                <i class="fas fa-file-alt"></i> Admissions &nbsp;|&nbsp;
-                <i class="fas fa-calendar-check"></i> Session Reporting
+                <i class="fas fa-calendar-check"></i> Session Reporting &nbsp;|&nbsp; <i class="fas fa-file-alt"></i> Admissions &nbsp;|&nbsp; <i class="fas fa-undo-alt"></i> Readmission &nbsp;|&nbsp; <i class="fas fa-exchange-alt"></i> Change of Program
             </p>
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -740,25 +737,25 @@
 
     <!-- TABS -->
     <div style="display: flex; gap: 6px; margin-bottom: 20px; background: white; padding: 6px 10px; border-radius: 60px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04); flex-wrap: wrap;">
-        <button onclick="showSMSubTab('admissions')" id="smTabAdmissions" class="sm-tab-btn active" 
+        <button onclick="showSMSubTab('session-reports')" id="smTabSessionReports" class="sm-tab-btn active" 
+                style="padding: 10px 28px; background: transparent; color: #334155; border: none; border-radius: 40px; cursor: pointer; font-weight: 500; font-size: 16px; transition: all 0.3s; display: flex; align-items: center; gap: 8px;">
+            <i class="fas fa-calendar-check"></i> Session Reports
+            <span id="smSessionReportsBadge" style="background: #fef3c7; padding: 0 10px; border-radius: 20px; font-size: 13.5px; color: #92400e;">0</span>
+        </button>
+        <button onclick="showSMSubTab('admissions')" id="smTabAdmissions" class="sm-tab-btn" 
                 style="padding: 10px 28px; background: linear-gradient(135deg, #0A3D62, #1a6f9f); color: white; border: none; border-radius: 40px; cursor: pointer; font-weight: 600; font-size: 16px; transition: all 0.3s; box-shadow: 0 4px 16px rgba(10,61,98,0.25); display: flex; align-items: center; gap: 8px;" data-module="admissions">
             <i class="fas fa-file-alt"></i> Admissions
             <span id="smAdmissionsBadge" style="background: rgba(255,255,255,0.2); padding: 0 10px; border-radius: 20px; font-size: 13.5px;">0</span>
-        </button>
-        <button onclick="showSMSubTab('change-program')" id="smTabChangeProgram" class="sm-tab-btn" 
-                style="padding: 10px 28px; background: transparent; color: #334155; border: none; border-radius: 40px; cursor: pointer; font-weight: 500; font-size: 16px; transition: all 0.3s; display: flex; align-items: center; gap: 8px;">
-            <i class="fas fa-exchange-alt"></i> Change of Program
-            <span id="smChangePendingBadge" style="background: #fef3c7; padding: 0 10px; border-radius: 20px; font-size: 13.5px; color: #92400e;">0</span>
         </button>
         <button onclick="showSMSubTab('readmission')" id="smTabReadmission" class="sm-tab-btn" 
                 style="padding: 10px 28px; background: transparent; color: #334155; border: none; border-radius: 40px; cursor: pointer; font-weight: 500; font-size: 16px; transition: all 0.3s; display: flex; align-items: center; gap: 8px;">
             <i class="fas fa-undo-alt"></i> Readmission
             <span id="smReadmissionBadge" style="background: #fef3c7; padding: 0 10px; border-radius: 20px; font-size: 13.5px; color: #92400e;">0</span>
         </button>
-        <button onclick="showSMSubTab('session-reports')" id="smTabSessionReports" class="sm-tab-btn" 
+        <button onclick="showSMSubTab('change-program')" id="smTabChangeProgram" class="sm-tab-btn" 
                 style="padding: 10px 28px; background: transparent; color: #334155; border: none; border-radius: 40px; cursor: pointer; font-weight: 500; font-size: 16px; transition: all 0.3s; display: flex; align-items: center; gap: 8px;">
-            <i class="fas fa-calendar-check"></i> Session Reports
-            <span id="smSessionReportsBadge" style="background: #fef3c7; padding: 0 10px; border-radius: 20px; font-size: 13.5px; color: #92400e;">0</span>
+            <i class="fas fa-exchange-alt"></i> Change of Program
+            <span id="smChangePendingBadge" style="background: #fef3c7; padding: 0 10px; border-radius: 20px; font-size: 13.5px; color: #92400e;">0</span>
         </button>
         <button onclick="showSMSubTab('history')" id="smTabHistory" class="sm-tab-btn" 
                 style="padding: 10px 28px; background: transparent; color: #334155; border: none; border-radius: 40px; cursor: pointer; font-weight: 500; font-size: 16px; transition: all 0.3s; display: flex; align-items: center; gap: 8px;">
@@ -771,7 +768,7 @@
     </div>
 
     <!-- TAB 1: ADMISSIONS (unchanged) -->
-    <div id="smAdmissionsTab" class="sm-tab-content">
+    <div id="smAdmissionsTab" class="sm-tab-content" style="display:none;">
         <div id="view-admissions"><div class="ia-page-heading" hidden></div><div class="ia-panel ia-table-panel"><div class="ia-table-scroll"><table><thead><tr><th>Applicant</th><th>Application no.</th><th>Email</th><th>Phone</th><th>Programme</th><th>Intake</th><th>Status</th></tr></thead><tbody id="iaAdmissions"><tr><td colspan="7" class="ia-empty">Loading…</td></tr></tbody></table></div></div></div>
     </div>
 
@@ -893,7 +890,7 @@
     <!-- ============================================================ -->
     <!-- TAB 4: SESSION REPORTS (NEW - ADMIN VIEW)                    -->
     <!-- ============================================================ -->
-    <div id="smSessionReportsTab" class="sm-tab-content" style="display: none;">
+    <div id="smSessionReportsTab" class="sm-tab-content" style="">
         <div style="background: white; border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; border: 1px solid #e5e7eb; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
             <div style="position: relative; flex: 1; min-width: 160px;">
                 <i class="fas fa-search" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #94a3b8;"></i>
