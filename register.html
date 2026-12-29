@@ -33,11 +33,11 @@
     <!-- External CSS -->
     <link rel="stylesheet" href="registration.css?v=20261226-registration-standalone-v13">
 <link rel="stylesheet" href="/css/campus-nexus-buttons.css?v=20261204-global-buttons-v1">
-<link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261227-global-type-v1">
+<link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261229-nohas-v1">
 <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3"></script>
 <link rel="stylesheet" href="/css/campus-nexus-light-mode-system.css?v=20261218-light-system-v1">
-</head>
-<body>
+<link rel="stylesheet" href="/css/login-pages.css?v=20261229-v3"><script>try{if(localStorage.getItem('nchsm_theme')==='dark')document.documentElement.classList.add('lp-dark')}catch(e){}</script></head>
+<body class="lp-reg"><script src="/js/login-theme.js?v=20261228-v1" defer></script>
 
 <div class="register-container">
     <header class="logo-area institution-masthead" id="campus-nexus-registration-brand" aria-live="polite">
@@ -639,24 +639,25 @@
 
     <div class="draft-actions">
         <button type="button" class="btn-secondary" onclick="saveDraft()">
-            💾 Save Draft
+            Save Draft
         </button>
         <button type="button" class="btn-secondary" onclick="loadDraft()">
-            📂 Load Draft
+            Load Draft
         </button>
     </div>
 
 
-</div>
+
 
 
     <button type="submit" id="register-btn" style="width:100%; padding: 14px; background: #0A3D62; color: white; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease;">
-        <span id="button-text">✅ Create Account</span>
+        <span id="button-text">Create Account</span>
     </button>
     
     <button type="button" onclick="goToStep(3)" style="margin-top: 0.5rem; width:100%; padding: 12px; background: #6b7280; color: white; border: none; border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
         ← Back to Documents
     </button>
+</div>
 
     <div id="message" class="message"></div>
     <div id="redirect-countdown" class="redirect-countdown"></div>
@@ -717,7 +718,7 @@
             <p>Email: Contact your institution using its officially published contact details.</p>
         </div>
         <div class="modal-footer">
-            <button onclick="acceptTerms()">✅ I Agree to Terms</button>
+            <button onclick="acceptTerms()">I Agree to Terms</button>
         </div>
     </div>
 </div>
@@ -1337,7 +1338,7 @@ body:before{
  animation:cnRegisterPanelReveal .85s cubic-bezier(.2,.8,.2,1) both;
 }
 body:after{
- content:"WELCOME TO CAMPUS NEXUS\\A One connected platform for every campus";
+ content:"WELCOME TO CAMPUS NEXUS\A One connected platform for every campus";
  white-space:pre-line;position:fixed;z-index:-1;left:clamp(24px,6vw,100px);top:50%;
  width:min(31vw,430px);transform:translateY(-50%);
  color:#fff;font:800 clamp(25px,3vw,44px)/1.12 Poppins,system-ui,sans-serif;

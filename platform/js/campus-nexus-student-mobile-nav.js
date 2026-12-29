@@ -26,9 +26,10 @@
           init();
         });
         window.__cnStudentNavReadyObserver = readyObserver;
-        readyObserver.observe(document.body, {
-          subtree: true, childList: true, attributes: true,
-          attributeFilter: ['style','class','hidden','aria-hidden']
+        // Watch only what portalIsReady() reads. Watching the whole page forced a
+        // full style recalculation on every change and froze the portal.
+        [document.body, appRoot, loadingRoot].forEach(function (node) {
+          if (node) readyObserver.observe(node, {attributes:true, attributeFilter:['style','class','hidden','aria-hidden']});
         });
       }
       return;

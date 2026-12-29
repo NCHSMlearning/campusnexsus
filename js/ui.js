@@ -1,3 +1,36 @@
+// Note when something is saved, so sections reload afterwards instead of being
+// reused. Installed before the database client is created.
+(function () {
+    if (window.__cnSaveWatch || !window.fetch) return;
+    window.__cnSaveWatch = true;
+    const mark = () => { window.__cnLastSaveAt = Date.now(); };
+    const nativeFetch = window.fetch;
+    const inFlight = new Map();
+    window.fetch = function (input, init) {
+        const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+        const url = String((input && input.url) || input || '');
+        // Identical database reads already on their way share one response.
+        if (method === 'GET' && url.includes('/rest/v1/') && !(init && init.signal) && !(input && input.signal)) {
+            const headers = new Headers((init && init.headers) || (input && input.headers) || {});
+            const key = url + '|' + ['authorization', 'accept', 'accept-profile', 'range', 'prefer'].map(h => headers.get(h)).join('|');
+            let pending = inFlight.get(key);
+            if (!pending) {
+                pending = nativeFetch.apply(this, arguments);
+                inFlight.set(key, pending);
+                const done = () => inFlight.delete(key);
+                pending.then(done, done);
+            }
+            return pending.then(response => response.clone());
+        }
+        if (method === 'GET' || method === 'HEAD' || /user_sessions|\/auth\/v1\//.test(url)) return nativeFetch.apply(this, arguments);
+        mark();
+        inFlight.clear();
+        return nativeFetch.apply(this, arguments).finally(mark);
+    };
+    window.addEventListener('online', mark);
+    document.addEventListener('submit', mark, true);
+})();
+
 // js/ui.js - COMPLETE PRODUCTION VERSION
 // All features working: Dashboard, Profile, Courses, Units, Exams, 
 // Finance, Attendance, Messages, Tickets, Reviews, Newsletter, NurseIQ,
@@ -387,10 +420,22 @@ class UIModule {
                     window.unitRegistrationModule.loadSupplementaryData();
                 }
             }
-            this.loadTabModule(tabId);
+            if (!this.isTabFresh(tabId)) this.loadTabModule(tabId);
         }, 100);
     }
     
+    // A section opened again within a minute keeps what it already shows, so
+    // switching back and forth does not refetch. Any save clears this.
+    isTabFresh(tabId) {
+        this.tabLoadedAt = this.tabLoadedAt || {};
+        const loaded = this.tabLoadedAt[tabId], element = document.getElementById(tabId);
+        const fresh = !!loaded && !!element && Date.now() - loaded < 60000 &&
+            loaded > (window.__cnLastSaveAt || 0) &&
+            !/loading\b[^\n]{0,40}(\.\.\.|…)|could not|failed to|try again/i.test(element.innerText);
+        if (!fresh) this.tabLoadedAt[tabId] = Date.now();
+        return fresh;
+    }
+
     navigateToTab(tabId) {
         if (!this.isValidTab(tabId)) tabId = 'dashboard';
         console.log(`🖱️ Navigating to tab: ${tabId}`);

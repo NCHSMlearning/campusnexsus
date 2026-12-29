@@ -1,0 +1,42 @@
+/* Student sidebar, desktop only. The phone drawer keeps its own layout.
+   The four-ID :not() outranks portal-theme.css, which uses !important. */
+@media (min-width:1024px) and (pointer:fine){
+html:not(#_#_#_#_) body #sidebar#sidebar{--sb-bg:#fff;--sb-text:#1f2a3d;--sb-muted:#5a6579;--sb-line:#e5e8ee;--sb-hover:#f3f5f8;--sb-field:#f6f7fa;--sb-brand:var(--lt-brand,#1d4f91);background:var(--sb-bg)!important;border-radius:0!important;border-right:1px solid var(--sb-line)!important;box-shadow:none!important}
+html:not(#_#_#_#_) body.dark-mode #sidebar#sidebar{--sb-bg:#0e2035;--sb-text:#e8f2fb;--sb-muted:#a9bfd3;--sb-line:#243c56;--sb-hover:#172f4b;--sb-field:#162d49}
+/* header: name, programme and level */
+html:not(#_#_#_#_) body #sidebar#sidebar .sidebar-header-premium{flex:none!important;margin:0!important;padding:12px 14px 10px!important;border:0!important;border-bottom:1px solid var(--sb-line)!important;background:transparent!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .user-profile-mini{display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .user-avatar-wrapper,html:not(#_#_#_#_) body #sidebar#sidebar .user-avatar{width:40px!important;height:40px!important;min-width:40px!important;flex:none!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .user-info-mini{min-width:0!important;text-align:left!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .user-name{display:block!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;font-size:14px!important;font-weight:700!important;color:var(--sb-text)!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .user-program{display:block!important;font-size:12.5px!important;font-weight:500!important;color:var(--sb-muted)!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .sidebar-last-login{display:flex!important;gap:6px!important;align-items:center!important;margin:8px 0 0!important;padding:0!important;border:0!important;background:transparent!important}
+html:not(#_#_#_#_) body #sidebar#sidebar :is(.last-login-icon,.last-login-device,.last-login-label .online-dot){display:none!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .last-login-content{display:flex!important;flex-direction:row!important;gap:5px!important;align-items:baseline!important}
+html:not(#_#_#_#_) body #sidebar#sidebar :is(.last-login-label,.last-login-time){font-size:11.5px!important;font-weight:500!important;text-transform:none!important;letter-spacing:0!important;color:var(--sb-muted)!important;margin:0!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .xp-mini-premium{margin:6px 0 0!important;padding:0!important;border:0!important;background:transparent!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .xp-row{display:flex!important;justify-content:space-between!important;font-size:12px!important;color:var(--sb-muted)!important;margin:0 0 4px!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .xp-row :is(span,strong){font-size:12px!important;color:var(--sb-muted)!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .xp-progress-premium{height:4px!important}
+/* search */
+html:not(#_#_#_#_) body #sidebar#sidebar .sidebar-search-premium{flex:none!important;margin:0!important;padding:10px 12px 6px!important;border:0!important;background:transparent!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .sidebar-search-box input{height:38px!important;min-height:38px!important;background:var(--sb-field)!important;border:1px solid var(--sb-line)!important;border-radius:9px!important;color:var(--sb-text)!important;font-size:14px!important}
+/* menu */
+html:not(#_#_#_#_) body #sidebar#sidebar nav.sidebar-nav-premium{flex:1 1 0!important;padding:2px 12px 12px!important;scrollbar-width:thin}
+html:not(#_#_#_#_) body #sidebar#sidebar .nav-section-label{margin:0!important;padding:12px 10px 4px!important;background:transparent!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .nav-section-label span{font-size:12px!important;font-weight:700!important;letter-spacing:.04em!important;color:var(--sb-muted)!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .nav-premium li{margin:1px 0!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .nav-premium li>a{min-height:40px!important;padding:5px 8px!important;gap:10px!important;border-radius:8px!important;font-size:14px!important;font-weight:500!important;color:var(--sb-text)!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .nav-premium li>a:hover:not(.active){background:var(--sb-hover)!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .nav-premium li>a.active{background:var(--sb-brand)!important;color:#fff!important;font-weight:600!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .nav-premium li>a.active span{color:#fff!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .nav-premium .nav-icon-wrapper{width:28px!important;height:28px!important;min-width:28px!important;border-radius:8px!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .nav-premium .nav-icon-wrapper i{font-size:14px!important}
+/* footer: one row */
+html:not(#_#_#_#_) body #sidebar#sidebar .sidebar-footer-premium{flex:none!important;margin:0!important;padding:8px 10px!important;border:0!important;border-top:1px solid var(--sb-line)!important;background:var(--sb-bg)!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .sidebar-footer-premium .footer-actions{display:flex!important;gap:6px!important;align-items:stretch!important;margin:0!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .sidebar-footer-premium .footer-actions .footer-btn{flex:1 1 0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;width:auto!important;height:46px!important;min-width:0!important;min-height:46px!important;margin:0!important;padding:4px!important;border:0!important;border-radius:8px!important;box-shadow:none!important;background:var(--sb-field)!important;color:var(--sb-text)!important;font-size:11.5px!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .sidebar-footer-premium .footer-actions .footer-btn.lt-power{flex:0 0 46px!important;background:#fdf0f0!important;color:#b42318!important}
+html:not(#_#_#_#_) body.dark-mode #sidebar#sidebar .sidebar-footer-premium .footer-actions .footer-btn.lt-power{background:#4a1d2a!important;color:#ffb8c2!important}
+html:not(#_#_#_#_) body #sidebar#sidebar .sidebar-footer-premium>:not(.footer-actions){display:none!important}
+}

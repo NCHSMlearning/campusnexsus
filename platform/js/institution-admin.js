@@ -486,7 +486,7 @@ function dashLinkRow(container,icon,title,detail,count,view,tone="blue"){
 }
 async function loadOverviewCommandCentre(){
  const actionUpdated=$("iaActionUpdated");
- document.querySelectorAll("[data-action-module]").forEach(el=>{el.hidden=!state.modules.has(el.dataset.actionModule);});
+ document.querySelectorAll("[data-action-module]").forEach(el=>{const key=el.dataset.actionModule;el.hidden=!!key&&!state.modules.has(key);});
  const safeCount=async(table,filters={})=>{try{return await count(table,filters);}catch(e){console.warn("[Dashboard action count]",table,e.message);return null;}};
  const [pendingStudents,pendingAdmissions]=await Promise.all([
   safeCount("consolidated_user_profiles_table",{role:"student",status:"pending"}),
@@ -2797,7 +2797,7 @@ function bind(){
    activate(view);closeMenu();loadView(view);
   });
  document.querySelectorAll(".ia-stat-card-clickable[data-open-view]").forEach(el=>el.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();el.click();}}));
- document.querySelectorAll("[data-action-module]").forEach(el=>{el.hidden=!state.modules.has(el.dataset.actionModule);});
+ document.querySelectorAll("[data-action-module]").forEach(el=>{const key=el.dataset.actionModule;el.hidden=!!key&&!state.modules.has(key);});
 $("iaStaffSearch")?.addEventListener("input",renderStaff);
  $("iaResourceAdd")?.addEventListener("click",()=>{iaResourceResetForm();$("iaResourceDialogHeading").textContent="Add learning resource";$("iaResourceDialog")?.showModal?.();});
  $("iaResourceDialogClose")?.addEventListener("click",()=>{$("iaResourceDialog")?.close?.();});
