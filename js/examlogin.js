@@ -7,6 +7,34 @@ const credentialsPanel=$('loginCredentialsPanel');
 const schoolCodeField=$('schoolCodeField');
 let examTurnstileWidgetId=null;
 let examTurnstileToken='';
+// If Cloudflare cannot load or fails, offer the same server-checked sum as the main login page.
+let examArithmetic=null;
+let examFallbackTimer=null;
+async function showExamArithmetic(){
+ const panel=$('arithmeticFallback'),question=$('arithmeticQuestion'),answer=$('arithmeticAnswer'),note=$('arithmeticNote');
+ if(!panel||!selectedInstitution||examTurnstileToken)return;
+ panel.hidden=false;
+ note.textContent='Cloudflare verification is unavailable. Solve this question to continue.';
+ examArithmetic=null;question.textContent='Loading question…';answer.value='';
+ try{
+  const {data,error}=await clientReady().functions.invoke('login-arithmetic-challenge',{body:{action:'challenge'}});
+  if(error||!data?.success||!data.challenge||!data.signature)throw new Error('unavailable');
+  examArithmetic={challenge:data.challenge,signature:data.signature};
+  question.textContent=data.a+' + '+data.b+' = ?';
+ }catch(_){
+  question.textContent='Security check unavailable';
+  note.textContent='Please check your connection and refresh the page.';
+ }
+}
+function hideExamArithmetic(){
+ const panel=$('arithmeticFallback');if(panel)panel.hidden=true;
+ examArithmetic=null;clearTimeout(examFallbackTimer);
+}
+function watchExamTurnstile(){
+ clearTimeout(examFallbackTimer);
+ examFallbackTimer=setTimeout(()=>{if(!examTurnstileToken)showExamArithmetic()},12000);
+}
+document.addEventListener('cn:turnstile-unavailable',()=>showExamArithmetic());
 window.onExamTurnstileLoad=function(){
  if(selectedInstitution)renderExamTurnstile();
 };
@@ -18,15 +46,22 @@ function renderExamTurnstile(){
   sitekey:'0x4AAAAAAGspBRW7fb7D3u9X',
   theme:'light',
   size:'flexible',
-  callback:token=>{examTurnstileToken=String(token||'')},
+  callback:token=>{examTurnstileToken=String(token||'');hideExamArithmetic()},
   'expired-callback':()=>{examTurnstileToken=''},
-  'error-callback':()=>{examTurnstileToken=''}
+  'error-callback':()=>{examTurnstileToken='';showExamArithmetic()},
+  'timeout-callback':()=>{examTurnstileToken='';showExamArithmetic()}
  });
 }
 async function verifyExamTurnstile(){
  const token=examTurnstileToken||document.querySelector('#examLoginForm [name="cf-turnstile-response"]')?.value?.trim()||'';
- if(!token)throw new Error('Please complete the Cloudflare security verification.');
- return token;
+ if(token)return token;
+ if(!examArithmetic)throw new Error('Please complete the security verification before signing in.');
+ const answer=$('arithmeticAnswer').value.trim();
+ if(!answer)throw new Error('Answer the security question before signing in.');
+ const {data,error}=await clientReady().functions.invoke('login-arithmetic-challenge',{body:{action:'verify',...examArithmetic,answer}});
+ if(error||data?.verified!==true)throw new Error('Incorrect or expired security answer. Please try the new question.');
+ examArithmetic=null;
+ return null;
 }
 
 credentialsPanel.hidden=true;
@@ -131,6 +166,7 @@ function paintInstitution(institution){
  loadButton.disabled=true;loadButton.textContent='School loaded';
  credentialsPanel.hidden=false;
  renderExamTurnstile();
+ watchExamTurnstile();
  $('examLoginTitle').textContent='Welcome back';
  $('examLoginIntro').textContent='Sign in with your registered Campus Nexus account. You will be directed to the correct examination dashboard for your role.';
  email.focus();
@@ -205,6 +241,7 @@ schoolCode.addEventListener('input',()=>{
   loadButton.disabled=false;loadButton.textContent='Continue';
   schoolCodeField.classList.remove('is-verified');
   credentialsPanel.hidden=true;
+  hideExamArithmetic();
   $('examLoginTitle').textContent='Welcome to your examination portal';
   $('examLoginIntro').textContent='Enter your institution school code to securely load your school identity and continue to the correct examination sign-in.';
   schoolStatus.textContent='Load the school again after changing its code.';
@@ -228,7 +265,7 @@ form.addEventListener('submit',async e=>{
   const response=await fetch(authBase+'/auth/v1/token?grant_type=password',{
    method:'POST',
    headers:{'Content-Type':'application/json','apikey':publicKey},
-   body:JSON.stringify({email:email.value.trim(),password:password.value,gotrue_meta_security:{captcha_token:captchaToken}})
+   body:JSON.stringify({email:email.value.trim(),password:password.value,...(captchaToken?{gotrue_meta_security:{captcha_token:captchaToken}}:{})})
   });
   const authPayload=await response.json().catch(()=>({}));
   if(!response.ok||!authPayload.access_token||!authPayload.refresh_token||!authPayload.user?.id){
@@ -285,6 +322,6 @@ form.addEventListener('submit',async e=>{
    return;
   }
   throw new Error('This account is not authorised for the examination portal. Use your institution administrator or student login.');
- }catch(error){show(error?.message||'Unable to sign in. Check your details and try again.');try{if(window.turnstile&&examTurnstileWidgetId!==null)window.turnstile.reset(examTurnstileWidgetId)}catch(_){}examTurnstileToken='';button.disabled=false;button.textContent='Sign in to examinations'}
+ }catch(error){show(error?.message||'Unable to sign in. Check your details and try again.');try{if(window.turnstile&&examTurnstileWidgetId!==null)window.turnstile.reset(examTurnstileWidgetId)}catch(_){}examTurnstileToken='';if(!$('arithmeticFallback')?.hidden)showExamArithmetic();button.disabled=false;button.textContent='Sign in to examinations'}
 });
 })();
