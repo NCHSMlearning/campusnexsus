@@ -4639,3 +4639,12 @@ html:not(#_#_#_#_) body dialog#iaUsersDialog.cnx-edit .cnx-foot button.ia-users-
 html:not(#_#_#_#_) body #iaApp[data-theme="dark"] dialog#iaUsersDialog.cnx-edit{--cnx-bg:#0b1220;--cnx-card:#121b2e;--cnx-ink:#eef2fb;--cnx-mute:#9aa8c2;--cnx-line:#24314c}
 #view-students #view-admissions{padding:0}
 #view-students #view-admissions>.ia-page-heading{display:none!important}
+
+/* Student management follows the institution's colour. */
+html:not(#_#_#_#_) body #view-students {--sm:var(--institution-primary,#7a113e)}
+html:not(#_#_#_#_) body #view-students>div:first-child{background:linear-gradient(135deg,var(--sm),color-mix(in srgb,var(--sm) 62%,#0b1b3a))!important;box-shadow:0 10px 28px color-mix(in srgb,var(--sm) 28%,transparent)!important}
+html:not(#_#_#_#_) body #view-students>div:first-child :is(h2,p,h2 i,p i){color:#fff!important;-webkit-text-fill-color:#fff!important}
+html:not(#_#_#_#_) body #view-students>div:first-child button{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.38)!important;color:#fff!important;box-shadow:none!important}
+html:not(#_#_#_#_) body #view-students button.sm-tab-btn.active{background:var(--sm)!important;color:#fff!important;box-shadow:0 6px 14px color-mix(in srgb,var(--sm) 32%,transparent)!important}
+html:not(#_#_#_#_) body #view-students button.sm-tab-btn.active :is(i,span){color:#fff!important}
+html:not(#_#_#_#_) body #view-students .cn-adm-tabs button.is-active,html:not(#_#_#_#_) body #view-students .ia-primary-btn{background:var(--sm)!important;border-color:var(--sm)!important;color:#fff!important}
