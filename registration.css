@@ -2123,3 +2123,11 @@ body {
   body.lp-reg .campus-nexus-credit{margin:0!important}
   body.lp-reg .cn-register-back{margin-bottom:10px!important}
 }
+
+/* Arithmetic check shown when Cloudflare verification is unavailable */
+.arithmetic-fallback{width:min(100%,360px);margin:10px auto 0;padding:14px;border:1px solid #d7e2ed;border-radius:12px;background:#f8fbff;text-align:center}
+.arithmetic-fallback[hidden]{display:none}
+.arithmetic-fallback label{display:block;font-size:12px;font-weight:700;color:#334155}
+.arithmetic-fallback .arithmetic-question{margin:8px 0;font-size:22px;font-weight:800;color:#0b4965}
+.arithmetic-fallback input{width:100%;min-height:42px;padding:9px 12px;border:1px solid #b8c8d8;border-radius:8px;font:inherit;text-align:center;background:#fff;color:#0f172a}
+.arithmetic-fallback button{margin-top:8px;border:0;background:none;color:#475569;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}

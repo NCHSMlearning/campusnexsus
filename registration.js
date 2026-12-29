@@ -570,15 +570,68 @@ async function loadDraft(options = {}) {
     let widgetId = null;
     let token = '';
     const status = message => { if ($('registration-turnstile-status')) $('registration-turnstile-status').textContent = message; };
+    // Arithmetic fallback for when Cloudflare will not load or finish, as on the login page.
+    // The question is signed and checked by the login-arithmetic-challenge function.
+    let challenge = null, panel = null, fallbackTimer = 0, expiryTimer = 0;
+    const onStep4 = () => document.querySelector('.form-section[data-section="4"]')?.style.display !== 'none';
+    const askArithmetic = body => sb.functions.invoke('login-arithmetic-challenge', { body });
+
+    async function newQuestion(message) {
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.className = 'arithmetic-fallback';
+            panel.innerHTML = '<label for="arithmeticAnswer">Alternative security check</label>' +
+                '<p class="arithmetic-question" aria-live="polite"></p>' +
+                '<input id="arithmeticAnswer" type="number" inputmode="numeric" autocomplete="off" placeholder="Your answer">' +
+                '<button type="button">New question</button>';
+            panel.querySelector('button').onclick = () => newQuestion();
+            $('registration-turnstile-status').after(panel);
+        }
+        panel.hidden = false;
+        challenge = null;
+        clearTimeout(expiryTimer);
+        const question = panel.querySelector('.arithmetic-question');
+        question.textContent = 'Loading question…';
+        $('arithmeticAnswer').value = '';
+        status(message || 'Cloudflare verification is unavailable. Answer the question below instead.');
+        const { data, error } = await askArithmetic({ action: 'challenge' });
+        if (error || !data?.challenge) {
+            question.textContent = 'Security check unavailable';
+            status('Security verification is unavailable. Check your connection and tap "New question".');
+            return;
+        }
+        challenge = { challenge: data.challenge, signature: data.signature };
+        question.textContent = `${data.a} + ${data.b} = ?`;
+        // Questions last two minutes.
+        expiryTimer = setTimeout(() => { if (!token) newQuestion('That question expired. Here is a new one.'); }, 115000);
+    }
+
+    function hideFallback() {
+        clearTimeout(expiryTimer);
+        challenge = null;
+        if (panel) panel.hidden = true;
+    }
+
+    window.verifyRegistrationArithmetic = async () => {
+        const answer = $('arithmeticAnswer')?.value.trim();
+        if (!challenge || !answer) throw new Error('Please complete the security verification.');
+        const { data, error } = await askArithmetic({ action: 'verify', ...challenge, answer });
+        if (error || data?.verified !== true) throw new Error('Incorrect or expired security answer. Please try the new question.');
+    };
+
     function render() {
         const node = $('registration-turnstile');
+        if (onStep4() && !token && !fallbackTimer) {
+            fallbackTimer = setTimeout(() => { if (!token && !challenge) newQuestion(); }, 12000);
+        }
         const section = document.querySelector('.form-section[data-section="4"]');
         if (!node || !section || section.style.display === 'none' || !window.turnstile || widgetId !== null) return;
         widgetId = window.turnstile.render(node, {
             sitekey: node.dataset.sitekey, theme: 'auto', size: 'flexible', action: 'registration',
-            callback: value => { token = value; status('Security verification complete.'); },
+            callback: value => { token = value; hideFallback(); status('Security verification complete.'); },
             'expired-callback': () => { token = ''; status('Security verification expired. Please verify again.'); },
-            'error-callback': () => { token = ''; status('Security verification could not load. Check your connection and retry.'); }
+            'error-callback': () => { token = ''; if (!challenge) newQuestion(); return true; },
+            'timeout-callback': () => { token = ''; if (!challenge) newQuestion(); }
         });
     }
     window.cnRegistrationTurnstileOnload = render;
@@ -587,6 +640,7 @@ async function loadDraft(options = {}) {
     window.resetRegistrationTurnstile = () => {
         token = '';
         if (window.turnstile && widgetId !== null) window.turnstile.reset(widgetId);
+        if (challenge) newQuestion();
     };
 })();
 
@@ -642,7 +696,7 @@ async function submitForm(event) {
         if (password !== $('confirm_password').value) throw new Error('Passwords do not match.');
         if (!$('terms').checked) throw new Error('Please agree to the Terms & Conditions.');
         const captchaToken = window.getRegistrationTurnstileToken();
-        if (!captchaToken) throw new Error('Please complete the security verification.');
+        if (!captchaToken) await window.verifyRegistrationArithmetic();
 
         const isStudent = role() === 'student';
         const type = isStudent ? studentType() : null;
@@ -693,7 +747,7 @@ async function submitForm(event) {
         }
 
         const { data, error } = await sb.auth.signUp({
-            email, password, options: { captchaToken, data: metadata, emailRedirectTo: loginUrl() }
+            email, password, options: { captchaToken: captchaToken || undefined, data: metadata, emailRedirectTo: loginUrl() }
         });
         if (error) {
             if (/already registered/i.test(error.message)) throw new Error('This email is already registered. Use a different email or sign in.');
