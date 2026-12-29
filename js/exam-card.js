@@ -491,12 +491,41 @@
                 }
                 this.publishedMarks = rows.filter(m => m && m.published === true &&
                     String(m.approval_status || '').trim().toLowerCase() === 'approved');
+                await this.applyRecordedRetakes(supabase);
                 return true;
             } catch (error) {
                 console.warn('Could not verify completed units; retaining registrations:', error);
                 this.publishedMarks = [];
                 return false;
             }
+        }
+
+        // Retake passes are recorded in student_retakes, not always on the mark itself.
+        async applyRecordedRetakes(supabase) {
+            const ids = [...new Set([this.userProfile?.admission_number, this.userProfile?.student_id]
+                .filter(Boolean).map(value => String(value).trim()))];
+            if (!ids.length) return;
+            const { data, error } = await supabase.from('student_retakes').select('*')
+                .in('admission_number', ids).eq('institution_id', this.userProfile?.institution_id);
+            if (error) {
+                console.warn('Could not read recorded retakes:', error.message);
+                return;
+            }
+            const program = String(this.userProfile?.program || this.userProfile?.program_type || '').toUpperCase();
+            const isTVET = TVET_PROGRAMS.includes(program) || program === 'TVET';
+            const passMark = window.CampusGrading?.passMark(isTVET) ?? (isTVET ? 50 : 60);
+            (data || []).forEach(record => {
+                const raw = record.total_score ?? record.exam_score;
+                const score = raw === null || raw === undefined || raw === '' ? null : Number(raw);
+                const status = String(record.status || '').trim().toLowerCase();
+                const passed = status ? ['pass', 'passed', 'competent'].includes(status) : score !== null && score >= passMark;
+                const name = this.normalizeUnitIdentity(record.subject_name);
+                if (!passed || !name) return;
+                const result = { retake_status: 'PASS', retake_score: score, published_grade: score === null ? 'PASS' : record.grade || 'PASS' };
+                const matches = this.publishedMarks.filter(mark => this.normalizeUnitIdentity(mark.subject_name) === name);
+                if (matches.length) matches.forEach(mark => Object.assign(mark, result));
+                else this.publishedMarks.push({ subject_name: record.subject_name, block: record.block, published: true, approval_status: 'approved', ...result });
+            });
         }
 
         normalizeUnitIdentity(value) {
@@ -507,12 +536,13 @@
         findPublishedMarkForUnit(unit) {
             const code = this.normalizeUnitIdentity(unit.unit_code || unit.course_code || unit.code);
             const name = this.normalizeUnitIdentity(unit.unit_name || unit.subject_name || unit.name);
-            return this.publishedMarks.find(mark => {
+            const matches = this.publishedMarks.filter(mark => {
                 const markCode = this.normalizeUnitIdentity(mark.unit_code || mark.course_code || mark.subject_code);
                 const markName = this.normalizeUnitIdentity(mark.subject_name || mark.unit_name || mark.course_name);
                 if (code && markCode && code === markCode) return true;
                 return Boolean(name && markName && name === markName);
-            }) || null;
+            });
+            return matches.find(mark => this.isUnitPassed(mark)) || matches[0] || null;
         }
 
         isUnitPassed(mark) {
