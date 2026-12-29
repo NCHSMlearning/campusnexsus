@@ -4582,3 +4582,21 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 /* The users table scrolls inside its own box, so its sideways bar stays on screen. */
 #iaApp #view-user-management .ia-users-table-wrap{max-height:max(320px,calc(100vh - 170px))!important;overflow:auto!important;overscroll-behavior-x:contain;scrollbar-width:auto;scrollbar-color:#8a9bb5 #e8eef6}
 #iaApp[data-theme="dark"] #view-user-management .ia-users-table-wrap{scrollbar-color:#64748b #172033}
+
+/* A profile opened from another page shows only its dialog. */
+#iaApp #view-user-management.ia-profile-only{display:contents!important}
+#iaApp #view-user-management.ia-profile-only>:not(dialog){display:none!important}
+#iaApp #view-user-management #iaUsersDialog .ia-users-dialog-head h2,html:not(#_#_) body #iaUsersDialogTitle{color:#fff!important}
+
+/* Intake clusters above the users table */
+#iaApp #view-user-management .ia-intake-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 0 12px}
+#iaApp #view-user-management .ia-intake-bar strong{font-size:13px;margin-right:2px}
+#iaApp #view-user-management .ia-intake-chip{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:99px;border:1px solid #d7deea!important;background:#fff!important;color:#24344d!important;font-weight:700;font-size:13px;cursor:pointer;min-height:0;box-shadow:none}
+#iaApp #view-user-management .ia-intake-chip span{padding:1px 8px;border-radius:99px;background:#eef2f8;color:#24344d;font-size:12px}
+#iaApp #view-user-management .ia-intake-chip.active{background:#7a113e!important;border-color:#7a113e!important;color:#fff!important}
+#iaApp #view-user-management .ia-intake-chip.active span{background:rgba(255,255,255,.22);color:#fff}
+#iaApp #view-user-management .ia-users-table tr.ia-intake-group td{background:#f3e8ee!important;color:#7a113e!important;font-weight:900;text-align:left;width:auto}
+#iaApp[data-theme="dark"] #view-user-management .ia-intake-chip{background:#172033!important;border-color:#2c3a55!important;color:#e5ecf8!important}
+#iaApp[data-theme="dark"] #view-user-management .ia-intake-chip.active{background:#9d174d!important;border-color:#9d174d!important;color:#fff!important}
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table tr.ia-intake-group td{background:#2a1a2a!important;color:#f9c9dd!important}
+#iaApp #view-user-management .ia-intake-bar{padding:0 16px 12px}

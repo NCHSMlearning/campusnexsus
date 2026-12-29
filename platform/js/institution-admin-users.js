@@ -4,7 +4,7 @@
  */
 (() => {
   'use strict';
-  const state = { api:null, rows:[], tab:'all', search:'', role:'all', status:'all', program:'all', block:'all', page:0, pageSize:20, loading:false, selected:new Set() };
+  const state = { api:null, rows:[], tab:'all', search:'', role:'all', status:'all', program:'all', block:'all', intake:'all', group:false, page:0, pageSize:20, loading:false, selected:new Set() };
   const $ = id => document.getElementById(id);
   const norm = v => String(v ?? '').trim().toLowerCase();
   const label = v => String(v ?? 'Unknown').replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
@@ -27,8 +27,20 @@
   const intakeLabelOf = u => {
     const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
     const raw=String(u.intake_month||'').trim();
-    const month=/^\\d{1,2}$/.test(raw)?months[Number(raw)-1]:(raw?raw.charAt(0).toUpperCase()+raw.slice(1).toLowerCase():'');
+    const month=/^\d{1,2}$/.test(raw)?months[Number(raw)-1]:(raw?raw.charAt(0).toUpperCase()+raw.slice(1).toLowerCase():'');
     return [month,u.intake_year].filter(Boolean).join(' ') || u.intake_year || '—';
+  };
+  const intakeKeyOf = u => {
+    const names=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+    const raw=String(u.intake_month||'').trim().toLowerCase();
+    const month=/^\d{1,2}$/.test(raw)?Number(raw):names.indexOf(raw.slice(0,3))+1;
+    return (Number(u.intake_year)||0)*100+(month>0&&month<13?month:0);
+  };
+  const intakeName = key => {
+    if(!key)return 'No intake recorded';
+    const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const month=key%100,year=Math.floor(key/100);
+    return [months[month-1],year||''].filter(Boolean).join(' ');
   };
   const identityOf = u => u.admission_number || u.student_id || u.staff_id || u.id || '—';
   const message = (v,bad=false) => { const n=$('iaUsersMessage'); if(n){n.textContent=v||'';n.classList.toggle('error',!!bad);} };
@@ -44,6 +56,7 @@
       if(state.status!=='all' && s!==state.status) return false;
       if(state.program!=='all' && norm(u.program || u.department)!==norm(state.program)) return false;
       if(state.block!=='all' && block!==norm(state.block)) return false;
+      if(state.intake!=='all' && intakeKeyOf(u)!==Number(state.intake)) return false;
       if(q && ![identityOf(u),u.full_name,u.email,u.phone,u.role,u.program,u.department,u.admission_number,u.student_id,u.staff_id,u.intake_year,u.block,u.current_block,u.current_year,u.current_term,u.current_semester,u.semester,u.intake_month].some(x=>norm(x).includes(q))) return false;
       return true;
     });
@@ -69,16 +82,43 @@
     populateFilter('iaUsersProgramFilter',all.map(u=>u.program||u.department),'All programmes');
     populateFilter('iaUsersBlockFilter',all.map(blockOf),'All academic periods / years');
   }
+  function renderIntakes(){
+    const host=$('iaUsersIntakes');if(!host)return;
+    const counts=new Map();
+    state.rows.filter(u=>roleOf(u)==='student').forEach(u=>{const key=intakeKeyOf(u);counts.set(key,(counts.get(key)||0)+1);});
+    const total=[...counts.values()].reduce((a,b)=>a+b,0);
+    host.replaceChildren();
+    const chip=(text,count,active,action)=>{
+      const b=document.createElement('button');b.type='button';b.className='ia-intake-chip'+(active?' active':'');b.setAttribute('aria-pressed',String(active));
+      b.textContent=text;if(count!==null){const n=document.createElement('span');n.textContent=count;b.append(n);}
+      b.addEventListener('click',action);host.append(b);
+    };
+    const title=document.createElement('strong');title.textContent='Student intakes';host.append(title);
+    chip('All intakes',total,state.intake==='all',()=>{state.intake='all';state.page=0;render();});
+    [...counts.keys()].sort((a,b)=>b-a).forEach(key=>chip(intakeName(key),counts.get(key),state.intake===String(key),()=>{state.intake=String(key);state.tab='students';state.page=0;render();}));
+    chip(state.group?'✓ Grouped by intake':'Group by intake',null,state.group,()=>{state.group=!state.group;if(state.group)state.tab='students';state.page=0;render();});
+  }
   function cell(tr,value){
     const td=document.createElement('td'); td.textContent=val(value); tr.append(td); return td;
   }
+  function ordered(){
+    const data=filtered();
+    return state.group?data.slice().sort((a,b)=>intakeKeyOf(b)-intakeKeyOf(a)||String(a.full_name||'').localeCompare(String(b.full_name||''))):data;
+  }
   function render(){
-    const data=filtered(), start=state.page*state.pageSize, page=data.slice(start,start+state.pageSize), body=$('iaUsersRows');
+    renderIntakes();
+    const data=ordered(), start=state.page*state.pageSize, page=data.slice(start,start+state.pageSize), body=$('iaUsersRows');
     if(!body)return;
     body.replaceChildren();
     if(!page.length){
       const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=9;td.className='ia-users-empty';td.textContent=state.loading?'Loading users…':'No users match this view or filter.';tr.append(td);body.append(tr);
-    } else page.forEach(u=>{
+    } else page.forEach((u,index)=>{
+      if(state.group && (!index || intakeKeyOf(page[index-1])!==intakeKeyOf(u))){
+        const key=intakeKeyOf(u),head=document.createElement('tr'),th=document.createElement('td');
+        head.className='ia-intake-group';th.colSpan=10;
+        const members=data.filter(x=>intakeKeyOf(x)===key).length;
+        th.textContent=intakeName(key)+' · '+members+(members===1?' account':' accounts');head.append(th);body.append(head);
+      }
       const tr=document.createElement('tr'), checkCell=document.createElement('td'), check=document.createElement('input');
       check.type='checkbox';check.checked=state.selected.has(u.id);check.setAttribute('aria-label','Select '+(u.full_name||u.email||'user'));
       check.addEventListener('change',()=>{if(check.checked)state.selected.add(u.id);else state.selected.delete(u.id);updateSelectAll();});
@@ -159,7 +199,7 @@
   }
   function updateSelectAll(){
     const master=$('iaUsersSelectAll');if(!master)return;
-    const visible=filtered().slice(state.page*state.pageSize,(state.page+1)*state.pageSize);
+    const visible=ordered().slice(state.page*state.pageSize,(state.page+1)*state.pageSize);
     master.checked=visible.length>0&&visible.every(u=>state.selected.has(u.id));
     master.indeterminate=visible.some(u=>state.selected.has(u.id))&&!master.checked;
   }
@@ -266,92 +306,16 @@
     return await resolveUserPhoto(path,user.user_id);
   }
   function showDetails(u){
-    const dialog=$('iaUsersDialog'), body=$('iaUsersDialogBody');if(!dialog||!body)return;
-    $('iaUsersDialogTitle').textContent=u.full_name||u.email||'User profile';
-    body.replaceChildren();
-    const summary=document.createElement('div');summary.className='ia-users-detail-summary';
-    const avatar=document.createElement('span');avatar.className='ia-users-avatar large';
-    const initials=(u.full_name||u.email||'U').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
-    avatar.textContent=initials;
-    resolveUserPhoto(u.profile_photo_url||u.passport_url,u.user_id).then(url=>{
-      if(!url||!avatar.isConnected)return;
-      const img=document.createElement('img');img.src=url;img.alt='Profile photo';img.referrerPolicy='no-referrer';img.style.cursor='zoom-in';img.title='Click to view full image';img.addEventListener('click',()=>window.open(img.src,'_blank','noopener,noreferrer'));
-      img.onerror=()=>{img.remove();avatar.textContent=initials;};avatar.replaceChildren(img);
-    }).catch(()=>{});
-    summary.classList.add('ia-users-profile-hero');
-    const meta=document.createElement('div');meta.className='ia-users-profile-meta';
-    const nm=document.createElement('strong'),em=document.createElement('small');
-    nm.textContent=u.full_name||'Name unavailable';
-    em.textContent=u.email||'No email address';
-    const chips=document.createElement('div');chips.className='ia-users-profile-chips';
-    [[label(u.role||u.role_id),'role'],[label(u.status||statusOf(u)),'status'],[u.login_enabled===false?'Login disabled':'Login enabled','access']].forEach(([text,type])=>{const chip=document.createElement('span');chip.className='ia-users-profile-chip '+type;chip.textContent=text;chips.append(chip);});
-    meta.append(nm,em,chips);summary.append(avatar,meta);body.append(summary);
-    const sections=[
-      ['Personal information',[['Full name',u.full_name],['Email address',u.email],['Phone',u.phone],['Alternative phone',u.alt_phone],['Gender',u.gender],['Date of birth',u.date_of_birth],['National ID',u.national_id],['Address',u.address],['Profile photo',u.profile_photo_url?'Uploaded':'Not uploaded']]],
-      ['Guardian / parent information',[['Guardian name',u.guardian_name],['Guardian phone',u.guardian_phone],['Parent email',u.parent_email],['Parent address',u.parent_address]]],
-      ['Academic & employment information',[['Role',u.role],['Role ID',u.role_id],['Student ID',u.student_id],['Admission number',u.admission_number],['Staff ID',u.staff_id],['Programme',u.program],['Programme type',u.program_type],['Department',u.department],['Intake month',u.intake_month],['Intake year',u.intake_year],['Admission year',u.admission_year],['Admission date',u.admission_date],['Current academic period',academicPeriodOf(u)],['Semester',u.current_semester||u.semester],['Current term',u.current_term||u.term],['Current academic year',u.current_year],['Year of study',u.year_of_study],['Academic period progress',u.block_progress],['Employment date',u.employment_date],['Designation',u.designation],['Employment type',u.employment_type],['Employment status',u.employment_status],['Contract end date',u.contract_end_date],['Qualifications',u.qualifications],['Specialization',u.specialization],['Professional bio',u.professional_bio]]],
-      ['Documents',[['KCSE document status',u.doc_kcse],['ID document status',u.doc_id],['Passport / ID document URL',u.passport_url]]],
-      ['Account status & access',[['Account status',u.status],['Login access',u.login_enabled===false?'Disabled':'Enabled'],['Username',u.username],['Last login',date(u.last_login)],['Last activity',date(u.last_activity)],['Login count',u.login_count],['Two-factor authentication',u.two_factor_enabled?'Enabled':'Disabled'],['Registered',date(u.created_at)],['Last updated',date(u.updated_at)],['User ID',u.user_id],['Profile ID',u.id],['Institution ID',u.institution_id]]]
-    ];
-    sections.forEach(([heading,fields])=>{
-      const section=document.createElement('section');section.className='ia-users-detail-section';
-      const h=document.createElement('h3');h.textContent=heading;section.append(h);
-      const grid=document.createElement('div');grid.className='ia-users-detail-grid';
-      fields.forEach(([k,v])=>{const item=document.createElement('div'),dt=document.createElement('small'),dd=document.createElement('strong');dt.textContent=k;dd.textContent=val(v);item.append(dt,dd);grid.append(item);});
-      section.append(grid);body.append(section);
+    $('iaUsersDialog')?.close();
+    if(!window.CampusProfileWindow){message('The profile window is still loading. Try again.',true);return;}
+    window.CampusProfileWindow.open(u,{
+      photo:()=>resolveUserPhoto(u.profile_photo_url||u.passport_url,u.user_id),
+      onEdit:u.user_id&&u.id?()=>{
+        const section=$('view-user-management');
+        if(section&&!section.classList.contains('active'))document.querySelector('#iaNav .ia-nav-item[data-view="user-management"]')?.click();
+        openEditForm(u);
+      }:null
     });
-    // Put the complete user profile into the same premium two-panel layout
-    // as the editor, with navigation across every information category.
-    const profileShell=document.createElement('div');profileShell.className='ia-users-view-shell';
-    const profileSide=document.createElement('aside');profileSide.className='ia-users-view-sidebar';
-    const profileMain=document.createElement('div');profileMain.className='ia-users-view-main';
-    const profileIdentity=document.createElement('div');profileIdentity.className='ia-users-view-identity';
-    const identityAvatar=avatar.cloneNode(true);profileIdentity.append(identityAvatar);
-    resolveUserPhoto(u.profile_photo_url||u.passport_url,u.user_id).then(url=>{
-      if(!url||!identityAvatar.isConnected)return;
-      const img=document.createElement('img');img.src=url;img.alt='Profile photo';img.referrerPolicy='no-referrer';
-      img.onerror=()=>{img.remove();identityAvatar.textContent=(u.full_name||u.email||'U').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();};
-      identityAvatar.replaceChildren(img);
-    }).catch(()=>{});
-    const identityName=document.createElement('strong');identityName.textContent=u.full_name||'Name unavailable';
-    const identityCode=document.createElement('small');identityCode.textContent=identityOf(u);
-    profileIdentity.append(identityName,identityCode);
-    const profileNav=document.createElement('nav');profileNav.className='ia-users-view-nav';profileNav.setAttribute('aria-label','User profile sections');
-    const viewIcons=['fa-user','fa-people-roof','fa-graduation-cap','fa-folder-open','fa-shield-halved','fa-clock-rotate-left'];
-    sections.forEach(([heading],index)=>{
-      const section=body.querySelectorAll('.ia-users-detail-section')[index];
-      if(!section)return;
-      const nav=document.createElement('button');nav.type='button';nav.className='ia-users-view-nav-item'+(index===0?' is-active':'');
-      nav.innerHTML='<i class="fa-solid '+viewIcons[index]+'"></i><span>'+safe(heading)+'</span>';
-      nav.addEventListener('click',()=>{profileNav.querySelectorAll('button').forEach(x=>x.classList.toggle('is-active',x===nav));section.scrollIntoView({behavior:'smooth',block:'start'});});
-      profileNav.append(nav);
-    });
-    profileSide.append(profileIdentity,profileNav);
-    const profileHeading=document.createElement('div');profileHeading.className='ia-users-view-heading';
-    profileHeading.innerHTML='<span class="ia-users-eyebrow">USER PROFILE</span><h3>Account overview</h3><p>Complete personal, academic, document and access information.</p>';
-    profileMain.append(profileHeading);
-    const detailSections=[...body.querySelectorAll('.ia-users-detail-section')];
-    detailSections.forEach(section=>profileMain.append(section));
-
-    const uploadedSection=document.createElement('section');uploadedSection.className='ia-users-detail-section';
-    const uploadedHeading=document.createElement('h3');uploadedHeading.textContent='Uploaded files & image previews';
-    const uploadedHost=document.createElement('div');uploadedHost.className='ia-users-document-host';
-    uploadedSection.append(uploadedHeading,uploadedHost);profileMain.append(uploadedSection);
-    renderUserDocuments(uploadedHost,u).catch(error=>{uploadedHost.textContent=error.message||'Unable to load uploaded files.';});
-    const historySection=document.createElement('section');historySection.className='ia-users-detail-section ia-users-view-history';
-    const historyHeading=document.createElement('h3');historyHeading.textContent='Academic history';historySection.append(historyHeading);
-    const historyHost=document.createElement('div');historyHost.id='iaUsersAcademicHistory';historyHost.className='ia-users-history';historyHost.textContent='Loading academic history…';historySection.append(historyHost);profileMain.append(historySection);
-    const historyNav=document.createElement('button');historyNav.type='button';historyNav.className='ia-users-view-nav-item';historyNav.innerHTML='<i class="fa-solid fa-clock-rotate-left"></i><span>Academic history</span>';
-    historyNav.addEventListener('click',()=>{profileNav.querySelectorAll('button').forEach(x=>x.classList.toggle('is-active',x===historyNav));historySection.scrollIntoView({behavior:'smooth',block:'start'});});
-    profileNav.append(historyNav);
-    const filesNav=document.createElement('button');filesNav.type='button';filesNav.className='ia-users-view-nav-item';
-    filesNav.innerHTML='<i class="fa-solid fa-images"></i><span>Uploaded files</span>';
-    filesNav.addEventListener('click',()=>{profileNav.querySelectorAll('button').forEach(x=>x.classList.toggle('is-active',x===filesNav));uploadedSection.scrollIntoView({behavior:'smooth',block:'start'});});
-    profileNav.append(filesNav);
-    loadAcademicHistory(u).catch(error=>{historyHost.textContent=error.message||'Unable to load academic history.';});
-    const editButton=document.createElement('button');editButton.type='button';editButton.className='ia-users-review-btn ia-users-edit-btn';editButton.innerHTML='<i class="fa-solid fa-user-pen"></i> Edit user details';editButton.addEventListener('click',()=>openEditForm(u));
-    profileMain.append(editButton);profileShell.append(profileSide,profileMain);body.replaceChildren(profileShell);
-    if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
   }
   async function openEditForm(u){
     const dialog=$('iaUsersDialog'),body=$('iaUsersDialogBody');if(!dialog||!body)return;
@@ -817,11 +781,62 @@
       else message('Account approved successfully. Approval email accepted for delivery.');
     }catch(error){console.error('[Institution user approval]',error);message(error.message||'Unable to approve this account.',true);button.disabled=false;button.textContent=oldLabel;await load();}
   }
-  async function loadAcademicHistory(user){
-    const host=$('iaUsersAcademicHistory');if(!host)return;
+  const isStaffProfile=u=>String(u.role||u.role_id||'').toLowerCase()!=='student'&&!u.admission_number;
+  function historyGroup(host,title,count){
+    const section=document.createElement('div');section.className='ia-users-history-group';
+    const heading=document.createElement('strong');heading.textContent=title+' ('+count+')';section.append(heading);host.append(section);return section;
+  }
+  function historyLine(section,text){const line=document.createElement('div');line.className='ia-users-history-row';line.textContent=text;section.append(line);return line;}
+  async function loadStaffRecord(host,client,user){
+    const institutionId=(state.api||window.CampusInstitutionAdmin)?.institutionId;
+    const ids=new Set([user.staff_record_id,user.staff_id,user.user_id].filter(Boolean).map(String));
+    const name=String(user.full_name||'').trim().toLowerCase();
+    const [assignments,documents]=await Promise.all([
+      client.from('lecturer_subject_assignments').select('lecturer_id,lecturer_name,program,block,subject_name,subject_code,academic_year').eq('institution_id',institutionId),
+      user.user_id?client.rpc('institution_admin_list_staff_documents',{p_user_id:user.user_id}):Promise.resolve({data:[]})
+    ]);
+    host.replaceChildren();
+    const units=(assignments.data||[]).filter(a=>ids.has(String(a.lecturer_id))||(name&&String(a.lecturer_name||'').trim().toLowerCase()===name));
+    const teaching=historyGroup(host,'Assigned units',units.length);
+    if(assignments.error)historyLine(teaching,'Not available with current institution permissions.');
+    else if(!units.length)historyLine(teaching,'No units are assigned.');
+    else units.forEach(a=>historyLine(teaching,[a.subject_code,a.subject_name,a.program,a.block,a.academic_year].filter(Boolean).join(' · ')));
+    const docs=Array.isArray(documents.data)?documents.data:[];
+    const files=historyGroup(host,'Staff documents',docs.length);
+    if(documents.error)historyLine(files,'Not available: '+documents.error.message);
+    else if(!docs.length)historyLine(files,'No staff documents have been uploaded.');
+    else docs.forEach(doc=>{
+      const line=historyLine(files,label(doc.document_type||'Document')+' · '+(doc.file_name||'File')+' ');
+      const button=document.createElement('button');button.type='button';button.className='ia-users-review-btn';button.textContent='View';
+      button.addEventListener('click',async()=>{
+        button.disabled=true;
+        try{
+          const audit=await client.rpc('staff_profile_log_document_access',{p_document_id:doc.id,p_action:'view'});if(audit.error)throw audit.error;
+          const signed=await client.storage.from('staff-profile-vault').createSignedUrl(doc.storage_path,300);if(signed.error)throw signed.error;
+          window.CampusViewer.open(signed.data.signedUrl,doc.file_name||'Staff document');
+        }catch(error){alert('Unable to open the document: '+(error.message||'Please try again.'));}
+        finally{button.disabled=false;}
+      });
+      line.append(button);
+    });
+  }
+  // Opens the same full profile from another page, such as the staff directory.
+  async function openProfile(person){
+    state.api=state.api||window.CampusInstitutionAdmin;
+    let record={...person};
+    if(person.user_id&&state.api?.db){
+      const found=await state.api.db.from('consolidated_user_profiles_table').select('*').eq('user_id',person.user_id).eq('institution_id',state.api.institutionId).maybeSingle();
+      if(found.data){record={...person};Object.entries(found.data).forEach(([k,v])=>{if(v!==null&&v!=='')record[k]=v;});}
+    }
+    showDetails(record);
+  }
+  window.CampusUserProfile={open:openProfile};
+  async function loadAcademicHistory(user,target){
+    const host=target||$('iaUsersAcademicHistory');if(!host)return;
     host.textContent='Loading academic history…';
     const client=state.api?.db||window.CampusInstitutionAdmin?.db;
     const id=user.user_id;
+    if(isStaffProfile(user))return loadStaffRecord(host,client,user);
     if(!client||!id){host.textContent='Academic history is unavailable for this account.';return;}
     const [regs,grades,attendance]=await Promise.all([
       client.from('student_unit_registrations').select('unit_code,unit_name,status,reg_type,submitted_date').eq('student_id',id).order('submitted_date',{ascending:false}).limit(20),
@@ -847,6 +862,11 @@
       else rows.data.forEach(row=>{const line=document.createElement('div');line.className='ia-users-history-row';line.textContent=renderRow(row);section.append(line);});
       host.append(section);
     };
+    const institution=(state.api||window.CampusInstitutionAdmin)?.institutionId;
+    const marks=user.admission_number?await client.from('student_marks').select('subject_name,block,final_score,final_grade,grade,published,approval_status').eq('institution_id',institution).eq('admission_number',user.admission_number).order('block').limit(200):{data:[]};
+    const retakes=user.admission_number?await client.from('student_retakes').select('subject_name,block,total_score,grade,attempt_number').eq('institution_id',institution).eq('admission_number',user.admission_number).limit(200):{data:[]};
+    const retakeOf=m=>(retakes.data||[]).filter(r=>r.subject_name===m.subject_name&&r.block===m.block&&r.total_score!==null).sort((x,y)=>Number(y.attempt_number||0)-Number(x.attempt_number||0))[0];
+    addGroup('Examination marks',marks,m=>[m.block,m.subject_name,m.final_score===null?'no score':m.final_score+'%',m.final_grade||m.grade,m.published&&m.approval_status==='approved'?'Released':'Not released',retakeOf(m)?'★ retake '+retakeOf(m).total_score+'% '+(retakeOf(m).grade||''):''].filter(Boolean).join(' · '));
     addGroup('Registered units',regs,r=>[r.unit_code,r.unit_name,r.reg_type,r.status,r.submitted_date?new Date(r.submitted_date).toLocaleDateString():null].filter(Boolean).join(' · '));
     addGroup('Exam grades',gradesWithExams,r=>{const ex=r.exams||{};return [ex.course_code||ex.course_name,ex.exam_name,r.total_score==null?null:String(r.total_score)+'%',r.graded_at?new Date(r.graded_at).toLocaleDateString():null].filter(Boolean).join(' · ');});
     addGroup('Attendance',attendance,r=>[r.target_name,r.session_type,r.is_verified?'Verified':'Unverified',r.check_in_time?new Date(r.check_in_time).toLocaleString():null].filter(Boolean).join(' · '));
@@ -958,7 +978,7 @@
     try{
       const columns='id,user_id,email,full_name,phone,alt_phone,date_of_birth,gender,national_id,address,profile_photo_url,role,role_id,student_id,admission_number,staff_id,program,program_type,department,status,created_at,updated_at,current_block,block,block_program_year,block_progress,intake_year,intake_month,semester,current_semester,current_term,term,year_of_study,admission_year,admission_date,employment_date,designation,employment_type,employment_status,contract_end_date,login_enabled,username,last_login,last_activity,login_count,two_factor_enabled,guardian_name,guardian_phone,parent_email,parent_address,qualifications,specialization,professional_bio,doc_kcse,doc_id,passport_url,institution_id';
       const {data,error}=await api.db.from('consolidated_user_profiles_table').select(columns)
-        .eq('institution_id',api.institutionId).order('created_at',{ascending:false}).limit(2000);
+        .eq('institution_id',api.institutionId).or(window.cnNotApplicant).order('created_at',{ascending:false}).limit(2000);
       if(error)throw error;
       state.rows=Array.isArray(data)?data:[];
       // Merge missing academic progression from the tenant-scoped students row.

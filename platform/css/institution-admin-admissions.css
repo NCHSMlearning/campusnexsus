@@ -15,7 +15,6 @@
 .cn-adm-sub, .cn-adm-note { color: var(--ia-muted, #64748b); font-size: .82rem; }
 .cn-adm-pack { padding: 18px; }
 .cn-adm-pack form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-#cnAdmFormat { flex: 1 1 260px; font-family: ui-monospace, Consolas, monospace; }
 .cn-adm-file { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--ia-border, #dbe3ee); }
 .cn-adm-file small { color: var(--ia-muted, #64748b); }
 .cn-adm-manual { margin-top: 6px !important; }
@@ -46,4 +45,10 @@
 .cn-adm-decision { position: sticky; bottom: -20px; padding: 12px 0 20px; background: inherit; border-top: 1px solid #dbe3ee; }
 .cn-adm-decision label, .cn-adm-decision > div { display: grid; gap: 2px; margin-right: auto; }
 .cn-adm-decision input { min-width: 250px; }
+.cn-adm-decision .cn-adm-delete { color: #b91c1c; border-color: #fca5a5; }
 @media (max-width: 640px) { .cn-adm-docs { grid-template-columns: 1fr; } .cn-adm-decision input { min-width: 0; width: 100%; } }
+
+/* The dashboard pins table headers; inside the review they would cover the decision buttons. */
+.cn-adm-subjects th { position: static !important; }
+.cn-adm-decision { z-index: 5; }
+@media (max-height: 640px), (max-width: 640px) { .cn-adm-decision { position: static; } }

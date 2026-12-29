@@ -33,7 +33,19 @@ function cell(tr,value,bold=false){const td=document.createElement("td");if(bold
 function empty(id,cols,text){const body=$(id);if(body)body.innerHTML='<tr><td class="ia-empty" colspan="'+cols+'">'+text+'</td></tr>';}
 function rows(id,data,cols,mapper,emptyText="No records found."){const body=$(id);if(!body)return;body.replaceChildren();if(!data?.length){empty(id,cols,emptyText);return;}data.forEach(item=>{const tr=document.createElement("tr");mapper(tr,item);body.append(tr);});}
 function statusLabel(v){return String(v||"pending").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());}
-async function count(table,filters={}){let q=state.db.from(table).select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId);Object.entries(filters).forEach(([k,v])=>{q=v===null?q.is(k,null):q.eq(k,v);});const r=await q;if(r.error)throw r.error;return r.count||0;}
+// New admission applicants belong to Admissions only, until they are approved and
+// issued a number. Every other list and count leaves them out with these two helpers.
+const APPLICANT_STATUSES=["pending","pending_application","submitted","awaiting_approval","rejected"];
+window.cnNotApplicant="role.neq.student,student_type.is.null,student_type.not.ilike.new,status.is.null,status.not.in.("+APPLICANT_STATUSES.join(",")+")";
+// The "students" table has no student_type, so it is filtered by applicant account instead.
+window.cnWithoutApplicants=async(db,institutionId,query)=>{
+ const r=await db.from("consolidated_user_profiles_table").select("user_id").eq("institution_id",institutionId).eq("role","student").ilike("student_type","new").in("status",APPLICANT_STATUSES).limit(1000);
+ if(r.error)throw r.error;
+ const ids=(r.data||[]).map(x=>x.user_id).filter(Boolean);
+ // Wrapped so that awaiting this helper does not run the query early.
+ return {query:ids.length?query.or("user_id.is.null,user_id.not.in.("+ids.join(",")+")"):query};
+};
+async function count(table,filters={}){let q=state.db.from(table).select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId);Object.entries(filters).forEach(([k,v])=>{q=v===null?q.is(k,null):q.eq(k,v);});if(table==="students")q=(await window.cnWithoutApplicants(state.db,state.institutionId,q)).query;else if(table==="consolidated_user_profiles_table")q=q.or(window.cnNotApplicant);const r=await q;if(r.error)throw r.error;return r.count||0;}
 async function loadRows(table,select,limit=100,order="created_at"){let q=state.db.from(table).select(select).eq("institution_id",state.institutionId);if(order)q=q.order(order,{ascending:false}).limit(limit);else q=q.limit(limit);const r=await q;if(r.error)throw r.error;return r.data||[];}
 async function verifyAccess(){
  bootStage("Checking your sign-in session…");
@@ -411,7 +423,7 @@ async function loadStudentAnalytics(){
  try{
   studentAnalyticsRows=[];const pageSize=1000;
   for(let offset=0;;offset+=pageSize){
-   const result=await state.db.from("students").select("id,course,status,intake_year,created_at").eq("institution_id",state.institutionId).range(offset,offset+pageSize-1);
+   const result=await (await window.cnWithoutApplicants(state.db,state.institutionId,state.db.from("students").select("id,course,status,intake_year,created_at").eq("institution_id",state.institutionId).range(offset,offset+pageSize-1))).query;
    if(result.error)throw result.error;
    const page=result.data||[];studentAnalyticsRows.push(...page);if(page.length<pageSize)break;
   }
@@ -492,7 +504,7 @@ async function loadOverviewCommandCentre(){
  const safeCount=async(table,filters={})=>{try{return await count(table,filters);}catch(e){console.warn("[Dashboard action count]",table,e.message);return null;}};
  const [pendingStudents,pendingAdmissions]=await Promise.all([
   safeCount("consolidated_user_profiles_table",{role:"student",status:"pending"}),
-  (async()=>{try{return await countIn("institution_admissions","status",["pending","submitted","under_review","awaiting_review","in_review"]);}catch(e){console.warn("[Dashboard admissions]",e.message);return null;}})()
+  (async()=>{try{const manual=await countIn("institution_admissions","status",["pending","submitted","under_review","awaiting_review","in_review"]);const online=await state.db.from("consolidated_user_profiles_table").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("role","student").ilike("student_type","new").in("status",APPLICANT_STATUSES.filter(x=>x!=="rejected"));if(online.error)throw online.error;return manual+(online.count||0);}catch(e){console.warn("[Dashboard admissions]",e.message);return null;}})()
  ]);
  const setMetric=(id,value)=>{const el=$(id);if(el)el.textContent=value===null?"Unavailable":Number(value).toLocaleString("en-KE");};
  setMetric("iaActionStudentsCount",pendingStudents);setMetric("iaActionAdmissionsCount",pendingAdmissions);
@@ -1055,6 +1067,12 @@ async function saveNewStaff(event){
   button.disabled=false;button.innerHTML='<i class="fas fa-user-plus"></i> Save Staff';
  }
 }
+function viewStaffProfile(x){
+ if(!window.CampusUserProfile){message("The profile viewer is still loading. Try again.",true);return;}
+ const profile=x.portalProfile;
+ window.CampusUserProfile.open({user_id:profile?.user_id||null,staff_record_id:x.id,staff_id:x.id,full_name:[x.title,x.first_name,x.other_names].filter(Boolean).join(" "),email:x.email,phone:x.phone,department:x.department,program:x.program,designation:x.designation,role:profile?.role||profile?.role_id||"staff",status:x.status,login_enabled:profile?profile.login_enabled:false})
+  .catch(error=>message("Unable to open the profile: "+(error.message||"Unknown error"),true));
+}
 function renderStaff(){
  const search=String($("staffDirectorySearch")?.value||"").trim().toLowerCase();
  const department=$("staffDirectoryDepartment")?.value||"all";
@@ -1124,6 +1142,8 @@ function renderStaff(){
    assign.title=!x.email?"Staff record has no email":!profile?"No existing Campus Nexus account matches this email":profile.login_enabled===false?"Portal login is disabled":String(profile.role||profile.role_id)==="student"?"A student account cannot be converted here":"Assign Finance Officer access to this existing account";
    assign.addEventListener("click",()=>assignStaffFinanceAccess(x,assign));accessCell.append(assign);tr.append(accessCell);
    const actions=document.createElement("td");
+   const view=document.createElement("button");view.type="button";view.className="btn-action";view.textContent="View";view.style.cssText="margin-right:6px;padding:7px 12px;background:#7a113e;color:#fff;border:0;border-radius:8px;font-size:11px;font-weight:700";
+   view.addEventListener("click",()=>viewStaffProfile(x));actions.append(view);
    const edit=document.createElement("button");edit.type="button";edit.className="btn-action";edit.textContent="Edit";edit.style.cssText="padding:7px 10px;background:#334155;color:#fff;border:0;border-radius:8px;font-size:11px;font-weight:700";
    edit.addEventListener("click",()=>openStaffEditModal(x));actions.append(edit);
    const docs=document.createElement("button");docs.type="button";docs.className="btn-action";docs.textContent="Documents";docs.style.cssText="margin-left:6px;padding:7px 10px;background:#0f766e;color:#fff;border:0;border-radius:8px;font-size:11px;font-weight:700";
@@ -1145,6 +1165,7 @@ function renderStaff(){
    card.append(meta);
    const access=document.createElement("div");access.className="staff-directory-mobile-access";access.textContent="Portal access: "+(profile?(profile.login_enabled===false?"Login disabled":String(profile.role||profile.role_id||"Account").replace(/[_-]/g," ")):"No portal account");card.append(access);
    const actions=document.createElement("div");actions.className="staff-directory-mobile-actions";
+   const view=document.createElement("button");view.type="button";view.className="btn-action";view.textContent="View profile";view.style.cssText="background:#7a113e;color:#fff;border:0;padding:10px";view.addEventListener("click",()=>viewStaffProfile(x));actions.append(view);
    const edit=document.createElement("button");edit.type="button";edit.className="btn-action";edit.textContent="Edit details";edit.style.cssText="background:#334155;color:#fff;border:0;padding:10px";edit.addEventListener("click",()=>openStaffEditModal(x));actions.append(edit);
    const docs=document.createElement("button");docs.type="button";docs.className="btn-action";docs.textContent="View documents";docs.disabled=!profile?.user_id;docs.title=profile?.user_id?"View staff documents":"No linked portal account";docs.style.cssText="background:#0f766e;color:#fff;border:0;padding:10px";docs.addEventListener("click",()=>openStaffDocsModal(x));actions.append(docs);
    const finance=document.createElement("button");finance.type="button";finance.className="btn-action staff-mobile-finance";const active=["active","approved"].includes(String(x.status||"").toLowerCase());
@@ -1215,7 +1236,7 @@ async function loadLearning(){
   const all=result.data||[];state.rows.resources=all;
   const [activityResult,studentsResult,lecturersResult]=await Promise.all([
    state.db.from("student_resource_activity").select("id,resource_id,student_user_id,student_name,admission_number,event_type,progress_seconds,duration_seconds,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1500),
-   state.db.from("consolidated_user_profiles_table").select("id,user_id,full_name,admission_number,student_id,program,program_type,intake_year,intake_month,year_of_study,current_block,current_semester,semester,current_term,term,role,institution_id").eq("institution_id",state.institutionId).eq("role","student").limit(5000),
+   state.db.from("consolidated_user_profiles_table").select("id,user_id,full_name,admission_number,student_id,program,program_type,intake_year,intake_month,year_of_study,current_block,current_semester,semester,current_term,term,role,institution_id").eq("institution_id",state.institutionId).eq("role","student").or(window.cnNotApplicant).limit(5000),
    state.db.from("consolidated_user_profiles_table").select("user_id,full_name,role,institution_id").eq("institution_id",state.institutionId).eq("role","lecturer").limit(2000)
   ]);
   const activity=activityResult.error?[]:(activityResult.data||[]);

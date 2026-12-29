@@ -113,7 +113,7 @@ async function load(){
   // Read every account in bounded pages so institution-wide totals are not silently
   // truncated at the previous 2,000-row cap.
   accounts=[];
-  const roster=await api.db.from("consolidated_user_profiles_table").select("id,user_id,student_uuid,student_id,admission_number,full_name,email,program,intake_year,current_block").eq("institution_id",api.institutionId).ilike("role","student").order("full_name");
+  const roster=await api.db.from("consolidated_user_profiles_table").select("id,user_id,student_uuid,student_id,admission_number,full_name,email,program,intake_year,current_block").eq("institution_id",api.institutionId).ilike("role","student").or(window.cnNotApplicant).order("full_name");
   if(roster.error)throw roster.error;
   studentProfiles=roster.data||[];
   const pageSize=1000;
