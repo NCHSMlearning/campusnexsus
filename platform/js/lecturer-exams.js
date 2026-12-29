@@ -287,9 +287,9 @@ const FROM_ADDRESS =
 
         normalizeIntakeYear(value) {
             const raw = String(value || '').trim();
-            const fullYear = raw.match(/20\\d{2}/);
+            const fullYear = raw.match(/20\d{2}/);
             if (fullYear) return fullYear[0];
-            const shortYear = raw.match(/\\b(\\d{2})\\b/);
+            const shortYear = raw.match(/\b(\d{2})\b/);
             if (shortYear) return '20' + shortYear[1];
             return raw.toLowerCase().replace(/[^a-z0-9]/g, '');
         },
@@ -317,11 +317,11 @@ const FROM_ADDRESS =
         normalizeStudentBlock(value) {
             const raw = String(value || '').trim().toLowerCase();
             if (!raw) return '';
-            const yearTerm = raw.match(/(?:y|year)\\s*0*(\\d+)\\D+(?:t|term)\\s*0*(\\d+)/);
+            const yearTerm = raw.match(/(?:y|year)\s*0*(\d+)\D+(?:t|term)\s*0*(\d+)/);
             if (yearTerm) return 'term ' + Number(yearTerm[2]);
-            const term = raw.match(/\\bterm\\s*0*(\\d+)/) || raw.match(/^t(?:erm)?0*(\\d+)$/);
+            const term = raw.match(/\bterm\s*0*(\d+)/) || raw.match(/^t(?:erm)?0*(\d+)$/);
             if (term) return 'term ' + Number(term[1]);
-            const block = raw.match(/\\bblock\\s*0*(\\d+)/) || raw.match(/^b(?:lock)?0*(\\d+)$/);
+            const block = raw.match(/\bblock\s*0*(\d+)/) || raw.match(/^b(?:lock)?0*(\d+)$/);
             if (block) return 'block ' + Number(block[1]);
             return raw.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
         },
@@ -585,7 +585,7 @@ const FROM_ADDRESS =
             const add = (value, sequence = 9999) => {
                 const raw = String(value || '').trim();
                 if (!raw) return;
-                const key = raw.toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ').trim();
+                const key = raw.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
                 if (!periods.has(key)) periods.set(key, { label: raw, sequence });
             };
             try {
@@ -636,7 +636,7 @@ const FROM_ADDRESS =
                         student.semester || student.term || student.block;
                     if (!raw) return;
                     const value = String(raw).trim();
-                    const numeric = value.match(/^\\d+$/);
+                    const numeric = value.match(/^\d+$/);
                     if (numeric) {
                         const row = programRows[0] || {};
                         const configQueryLabel = String(row.structure_type || 'Block').trim();
