@@ -46,3 +46,8 @@
 .cn-adm-decision label, .cn-adm-decision > div { display: grid; gap: 2px; margin-right: auto; }
 .cn-adm-decision input { min-width: 250px; }
 @media (max-width: 640px) { .cn-adm-docs { grid-template-columns: 1fr; } .cn-adm-decision input { min-width: 0; width: 100%; } }
+
+/* The dashboard pins table headers; inside the review they would cover the decision buttons. */
+.cn-adm-subjects th { position: static !important; }
+.cn-adm-decision { z-index: 5; }
+@media (max-height: 640px), (max-width: 640px) { .cn-adm-decision { position: static; } }
