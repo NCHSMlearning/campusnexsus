@@ -319,13 +319,13 @@
 
       const lightFilter = createLightFilter();
       let screenLightOn = false, darkChecks = 0, previewBoost = 1, lastExposureComp = null, lastExposureAt = 0;
-      // In a dark room, light the face with a white screen and let the camera take
-      // longer exposures. Once on it stays on, because it changes the reading.
+      // In dim conditions, brighten the preview and screen; exposure compensation
+      // above also responds in either direction when the camera supports it.
       const helpInLowLight = faceLight => {
         const boost = faceLight < 75 ? Math.max(1, Math.min(2.2, 105 / Math.max(faceLight, 1))) : faceLight > 175 ? 0.86 : 1;
         if (Math.abs(boost - previewBoost) > 0.15) {
           previewBoost = boost;
-          video.style.filter = boost > 1.1 ? `brightness(${boost.toFixed(2)})` : '';
+          video.style.filter = Math.abs(boost - 1) > 0.05 ? `brightness(${boost.toFixed(2)})` : '';
         }
         darkChecks = faceLight < 60 ? darkChecks + 1 : 0;
         // Adapt the camera sensor itself in both directions where the device supports it.
