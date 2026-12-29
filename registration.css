@@ -2097,3 +2097,18 @@ body {
 
 /* The hidden attribute must win over .form-group and button display rules. */
 .register-container [hidden]{display:none!important}
+
+/* Desktop split layout: compact masthead, card clear of the side panel and theme button. */
+@media (min-width: 1001px) {
+  body.lp-reg{grid-template-columns:42vw minmax(0,1fr)!important;column-gap:28px!important;padding:24px 76px 24px 0!important}
+  body.lp-reg::after{left:4vw!important;font-size:clamp(22px,1.8vw,30px)!important;line-height:1.3!important}
+  body.lp-reg .register-container{max-width:900px!important;padding:24px 36px!important}
+  body.lp-reg #campus-nexus-registration-brand{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 0 14px!important;padding:0 0 14px!important;text-align:left!important}
+  body.lp-reg .institution-identity{display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;justify-items:start!important;column-gap:16px;row-gap:4px;width:100%;margin:0!important;text-align:left!important}
+  body.lp-reg .institution-logo-frame{grid-row:1 / span 2;width:72px!important;height:72px!important;margin:0!important;border-radius:14px!important}
+  body.lp-reg .institution-name{align-self:end;margin:0!important;font-size:1.3rem!important;line-height:1.3!important;text-align:left!important}
+  body.lp-reg .institution-school-code{align-self:start;margin:0!important}
+  body.lp-reg .institution-portal-label{margin:0!important;padding:6px 14px!important;font-size:.68rem!important}
+  body.lp-reg .campus-nexus-credit{margin:0!important}
+  body.lp-reg .cn-register-back{margin-bottom:10px!important}
+}
