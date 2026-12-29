@@ -88,6 +88,20 @@ const LecturerDashboard = {
         return identifiers;
     },
 
+    // A mark can be keyed by Auth UUID or by the student's admission number.
+    isMarkForAssignedRegistration(mark) {
+        // Match the same key format used when assignedEnrollmentKeys are built.
+        // Do not strip Roman numerals: units such as "Clinical Pharmacology II"
+        // must keep matching their own registrations.
+        const norm = value => String(value || '').trim().toLowerCase();
+        const unitKey = norm(mark?.subject_name) + '|' + norm(mark?.block);
+        const registered = this.assignedEnrollmentKeys || new Set();
+        return [mark?.student_id, mark?.admission_number]
+            .map(value => String(value || '').trim())
+            .filter(Boolean)
+            .some(id => registered.has(id + '|' + unitKey));
+    },
+
     getSupabaseClient() {
         const candidates = [
             window.lecturerDB?.supabase,
