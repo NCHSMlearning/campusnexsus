@@ -426,49 +426,72 @@ async function handleWebhook(req: Request, paymentId: string) {
         const institutionAddress = [institutionBrand.physical_address,institutionBrand.postal_address,institutionBrand.county,institutionBrand.country].filter(Boolean).join(" · ");
         const institutionContact = [institutionBrand.contact_phone,institutionBrand.contact_email || institutionBrand.admin_email,institutionBrand.website_url].filter(Boolean).join(" | ");
         const logoMarkup = logoUrl
-          ? `<img src="${esc(logoUrl)}" alt="${esc(institutionName)} logo" style="width:68px;height:68px;object-fit:contain;vertical-align:middle;margin-right:14px">`
-          : "";
-        const htmlContent = `
-          <div style="margin:0;padding:32px 12px;background:#f4f3f8;background-image:linear-gradient(#f4f3f8,#f4f3f8);font-family:Arial,Helvetica,sans-serif;color:#241b32!important;color-scheme:light;-webkit-text-size-adjust:100%">
-            <div style="max-width:620px;margin:0 auto;background:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);border:1px solid #e8e2ee;border-radius:18px;overflow:hidden;color:#241b32!important">
-              <div style="height:6px;background:linear-gradient(90deg,${primary},#c69a32,#e4c879,${secondary})"></div>
-              <div style="padding:25px 30px;background:#0b2945;background-image:linear-gradient(120deg,#0b2945,#174568);color:#ffffff!important">
-                <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse"><tr>
-                  <td style="width:78px;vertical-align:middle">${logoMarkup}</td>
-                  <td style="vertical-align:middle;padding-left:14px;color:#ffffff!important"><div style="font-size:10px;letter-spacing:1.8px;color:#ffffff!important;font-weight:bold">CAMPUS NEXUS · FINANCE NOTICE</div><div style="font-size:17px;font-weight:bold;line-height:1.35;margin-top:6px;color:#ffffff!important">${esc(institutionName)}</div></td>
-                </tr></table>
-                <h1 style="font-size:23px;line-height:1.3;margin:22px 0 0;color:#ffffff!important">Payment successfully received</h1>
-                <p style="margin:7px 0 0;font-size:13px;line-height:1.6;color:#e7eef7!important">Official institutional payment confirmation</p>
+          ? \`<img src="\${esc(logoUrl)}" width="54" height="54" alt="\${esc(institutionName)} logo" style="display:block;width:54px;height:54px;object-fit:contain;border:0;border-radius:12px;background:#ffffff;padding:5px;margin:0 auto 12px">\`
+          : \`<div style="width:54px;height:54px;line-height:54px;border-radius:15px;background:#ffffff;color:\${primary};font-size:24px;font-weight:800;text-align:center;margin:0 auto 12px">\${esc(String(institutionName||"C").trim().charAt(0).toUpperCase())}</div>\`;
+        const institutionAddress = [institutionBrand.physical_address,institutionBrand.postal_address,institutionBrand.county,institutionBrand.country].filter(Boolean).join(" · ");
+        const institutionContact = [institutionBrand.contact_phone,institutionBrand.contact_email || institutionBrand.admin_email,institutionBrand.website_url].filter(Boolean).join(" | ");
+        const amountText = Number(completedPayment.amount || payment.amount).toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2});
+        const htmlContent = \`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light">
+  <title>Official payment confirmation</title>
+</head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#172b42;-webkit-text-size-adjust:100%;color-scheme:light">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">Your payment of KES \${amountText} has been verified and posted to your student finance account.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f5f9" style="width:100%;background:#f1f5f9">
+    <tr><td align="center" style="padding:28px 12px">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e2e8f0">
+        <tr><td align="center" bgcolor="\${primary}" style="padding:30px 24px 28px;background-color:\${primary};background-image:linear-gradient(135deg,\${primary},\${secondary});color:#ffffff">
+          \${logoMarkup}
+          <div style="font-size:11px;line-height:16px;letter-spacing:2px;font-weight:700;color:#ffffff">OFFICIAL FINANCE NOTIFICATION</div>
+          <div style="font-size:25px;line-height:32px;font-weight:800;color:#ffffff;margin-top:9px">Your payment is confirmed</div>
+          <div style="font-size:14px;line-height:21px;color:#ffffff;margin-top:8px">\${esc(institutionName)}</div>
+        </td></tr>
+        <tr><td bgcolor="#ffffff" style="padding:30px 30px 12px;background:#ffffff;color:#142d48">
+          <div style="font-size:17px;line-height:25px;font-weight:700;color:#142d48">Dear \${esc(studentName)},</div>
+          <p style="font-size:15px;line-height:24px;color:#52657a;margin:12px 0 0">Your payment has been verified and posted to your student finance account. Please keep this email as your official payment confirmation.</p>
+        </td></tr>
+        <tr><td bgcolor="#ffffff" style="padding:14px 30px 8px;background:#ffffff">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f8fafc" style="width:100%;background:#f8fafc;border:1px solid #e5edf5;border-radius:13px">
+            <tr><td style="padding:18px 20px">
+              <div style="font-size:11px;line-height:16px;letter-spacing:1.2px;font-weight:700;color:#64748b">PAYMENT SUMMARY</div>
+              <div style="margin:14px 0 12px;padding:16px 17px;background:#ffffff;border:1px solid #e5d5a7;border-radius:11px">
+                <div style="font-size:10px;line-height:15px;letter-spacing:1.5px;font-weight:700;color:#8a6b25">AMOUNT RECEIVED</div>
+                <div style="font-size:28px;line-height:36px;font-weight:800;color:#142d48;margin-top:5px">KES \${amountText}</div>
+                <div style="font-size:11px;line-height:17px;color:#64748b">KENYA SHILLINGS</div>
               </div>
-              <div style="padding:28px 30px;background:#ffffff;color:#241b32!important">
-                <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#241b32!important">Hello <strong style="color:#241b32!important">${esc(studentName)}</strong>,</p>
-                <p style="margin:0 0 18px;font-size:14px;line-height:1.7;color:#3f4652!important">Your payment has been verified and posted to your student finance account. Keep this email as confirmation of your payment.</p>
-                <div style="padding:18px;background:#fcf5fb;background-image:linear-gradient(#fcf5fb,#fcf5fb);border:1px solid #d8bd7d;border-radius:12px;color:#241b32!important">
-                  <div style="font-size:10px;letter-spacing:1.6px;font-weight:bold;color:#805f18!important">AMOUNT RECEIVED</div>
-                  <div style="font-size:29px;font-weight:bold;line-height:1.3;margin:8px 0;color:#241b32!important;-webkit-text-fill-color:#241b32">${Number(completedPayment.amount || payment.amount).toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2})} KES</div>
-                  <div style="font-size:11px;color:#665a48!important">KENYA SHILLINGS</div>
-                </div>
-                <h2 style="font-size:16px;margin:24px 0 10px;color:#241b32!important">Official payment details</h2>
-                <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;font-size:13px;color:#241b32!important">
-                  <tr><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;color:#64748b!important">Official receipt number</td><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;text-align:right;font-weight:bold;color:#241b32!important;-webkit-text-fill-color:#241b32">${esc(receipt)}</td></tr>
-                  <tr><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;color:#64748b!important">Student</td><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;text-align:right;color:#241b32!important;-webkit-text-fill-color:#241b32">${esc(studentName)}</td></tr>
-                  <tr><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;color:#64748b!important">Programme</td><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;text-align:right;color:#241b32!important;-webkit-text-fill-color:#241b32">${esc(payment.program || "—")}</td></tr>
-                  <tr><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;color:#64748b!important">Fee period</td><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;text-align:right;color:#241b32!important;-webkit-text-fill-color:#241b32">${esc(payment.period || "—")}</td></tr>
-                  <tr><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;color:#64748b!important">Payment method</td><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;text-align:right;color:#241b32!important;-webkit-text-fill-color:#241b32">${esc(payment.payment_method || "M-Pesa")}</td></tr>
-                  <tr><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;color:#64748b!important">Gateway reference</td><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;text-align:right;color:#241b32!important;-webkit-text-fill-color:#241b32">${esc(receiptNumber || "—")}</td></tr>
-                  <tr><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;color:#64748b!important">Date received</td><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;text-align:right;color:#241b32!important;-webkit-text-fill-color:#241b32">${esc(date)}</td></tr>
-                  <tr><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;color:#64748b!important">Posting status</td><td style="padding:10px 8px;border-bottom:1px solid #e7eaf0;text-align:right;font-weight:bold;color:#17643a!important;-webkit-text-fill-color:#17643a">VERIFIED · COMPLETED</td></tr>
-                </table>
-                <div style="margin-top:20px;padding:13px 14px;background:#faf9f5;border-left:3px solid #c69a32;border-radius:7px;font-size:12px;line-height:1.7;color:#514735!important">This receipt confirms that the payment has been verified and recorded in the institution finance ledger. Retain it for your records.</div>
-              </div>
-              <div style="padding:17px 25px;background:#f8f5fa;background-image:linear-gradient(#f8f5fa,#f8f5fa);border-top:1px solid #eee9f1;text-align:center;color:#241b32!important">
-                <strong style="font-size:13px;color:#241b32!important">${esc(institutionName)} · Finance Office</strong>
-                <p style="margin:7px 0;font-size:11px;color:#596579!important">${esc(institutionContact)}</p>
-                <small style="font-size:9px;color:#805f18!important;letter-spacing:1px">OFFICIAL INSTITUTIONAL FINANCIAL RECORD</small>
-                <p style="margin:9px 0 0;font-size:10px;color:#697789!important">Secure finance notifications powered by Campus Nexus</p>
-              </div>
-            </div>
-          </div>`;
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;font-size:14px">
+                <tr><td style="padding:13px 0 9px;color:#64748b;border-bottom:1px solid #e2e8f0">Official receipt number</td><td align="right" style="padding:13px 0 9px;color:#142d48;font-weight:700;border-bottom:1px solid #e2e8f0">\${esc(receipt)}</td></tr>
+                <tr><td style="padding:10px 0;color:#64748b;border-bottom:1px solid #e2e8f0">Student</td><td align="right" style="padding:10px 0;color:#142d48;font-weight:700;border-bottom:1px solid #e2e8f0">\${esc(studentName)}</td></tr>
+                <tr><td style="padding:10px 0;color:#64748b;border-bottom:1px solid #e2e8f0">Programme</td><td align="right" style="padding:10px 0;color:#142d48;font-weight:700;border-bottom:1px solid #e2e8f0">\${esc(payment.program || "—")}</td></tr>
+                <tr><td style="padding:10px 0;color:#64748b;border-bottom:1px solid #e2e8f0">Fee period</td><td align="right" style="padding:10px 0;color:#142d48;font-weight:700;border-bottom:1px solid #e2e8f0">\${esc(payment.period || "—")}</td></tr>
+                <tr><td style="padding:10px 0;color:#64748b;border-bottom:1px solid #e2e8f0">Payment method</td><td align="right" style="padding:10px 0;color:#142d48;font-weight:700;border-bottom:1px solid #e2e8f0">\${esc(payment.payment_method || "M-Pesa")}</td></tr>
+                <tr><td style="padding:10px 0;color:#64748b;border-bottom:1px solid #e2e8f0">Gateway reference</td><td align="right" style="padding:10px 0;color:#142d48;font-weight:700;border-bottom:1px solid #e2e8f0">\${esc(receiptNumber || "—")}</td></tr>
+                <tr><td style="padding:10px 0;color:#64748b;border-bottom:1px solid #e2e8f0">Date received</td><td align="right" style="padding:10px 0;color:#142d48;font-weight:700;border-bottom:1px solid #e2e8f0">\${esc(date)}</td></tr>
+                <tr><td style="padding:10px 0 2px;color:#64748b">Payment status</td><td align="right" style="padding:10px 0 2px"><span style="display:inline-block;padding:5px 12px;background:#dcfce7;color:#166534;border-radius:20px;font-weight:800;font-size:12px">VERIFIED · COMPLETED</span></td></tr>
+              </table>
+            </td></tr>
+          </table>
+        </td></tr>
+        <tr><td bgcolor="#ffffff" style="padding:22px 30px 12px;background:#ffffff">
+          <div style="border-top:1px solid #e8eef5;padding-top:18px;font-size:13px;line-height:21px;color:#64748b">This receipt confirms that your payment has been verified and recorded in the institution finance ledger. Retain it for your records.</div>
+        </td></tr>
+        <tr><td align="center" bgcolor="#f8fafc" style="padding:21px 20px;background:#f8fafc;border-top:1px solid #e8eef5">
+          <div style="font-size:13px;font-weight:700;color:#334b63">\${esc(institutionName)} · Finance Office</div>
+          <div style="font-size:12px;line-height:19px;color:#8291a2;margin-top:5px">\${esc(institutionContact)}</div>
+          <div style="font-size:11px;line-height:17px;color:#94a3b8;margin-top:8px">Powered by Campus Nexus</div>
+          <div style="font-size:11px;line-height:17px;color:#94a3b8;margin-top:5px">This is an automated finance notification. Please do not reply to this email.</div>
+        </td></tr>
+      </table>
+      <div style="font-size:11px;line-height:17px;color:#94a3b8;padding:14px 8px">© \${new Date().getFullYear()} Campus Nexus · Secure financial communication</div>
+    </td></tr>
+  </table>
+</body>
+</html>\`;
         const emailPayload: any = {
           sender:{name:institutionName+" Finance Office",email:senderEmail},
           to:[{email:recipient,name:studentName}],
