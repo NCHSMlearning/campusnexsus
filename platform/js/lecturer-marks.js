@@ -74,7 +74,9 @@ function getMarksEntryInputValues(index) {
         const value = String(input.value ?? '').trim();
         return value === '' ? 0 : (Number(value) || 0);
     };
-    return {cat1:read('me_cat1_',source.cat1),cat2:read('me_cat2_',source.cat2),exam:read('me_exam_',source.exam)};
+    const typed = id => String(document.getElementById(id + index)?.value ?? '').trim() !== '';
+    return {cat1:read('me_cat1_',source.cat1),cat2:read('me_cat2_',source.cat2),exam:read('me_exam_',source.exam),
+        entered:{cat1:typed('me_cat1_'),cat2:typed('me_cat2_'),exam:typed('me_exam_')}};
 }
 function updateMarksEntryDirtyState(index) {
     const source=me_currentMarks?.[index]; if(!source) return;
@@ -537,8 +539,6 @@ async function recordLecturerRetakeExam(admission, studentName, unit, block, pro
             updateData.published = false;
             updateData.published_at = null;
             updateData.published_by = null;
-            updateData.unpublished_at = new Date().toISOString();
-            updateData.unpublished_reason = 'Retake recorded - needs re-publishing';
             
             if (existingMark.approval_status === 'approved') {
                 updateData.approval_status = 'draft';
@@ -547,19 +547,24 @@ async function recordLecturerRetakeExam(admission, studentName, unit, block, pro
             console.log(`🔓 Unpublished marks for ${studentName} (${admission}) - retake recorded, needs re-publishing`);
         }
         
-        const { error: updateError } = await supabase
+        const { data: updatedRows, error: updateError } = await supabase
             .from('student_marks')
             .update(updateData)
             .eq('admission_number', admission)
             .eq('subject_name', unit)
             .eq('block', block)
-            .eq('academic_year', year);
+            .eq('academic_year', year)
+            .select('id');
         
-        if (updateError) {
-            console.warn('Could not update student_marks with retake info:', updateError);
+        // The retake row is already saved, so report this instead of inviting a duplicate attempt.
+        const markNotUpdated = Boolean(fetchError || updateError || (existingMark && !updatedRows?.length));
+        if (markNotUpdated) {
+            console.warn('Could not update student_marks with retake info:', updateError || fetchError || 'No row updated');
         }
         
         await loadLecturerRetakeData(block, unit, year);
+        
+        if (markNotUpdated) return 'marks-not-updated';
         
         let message = `✅ Retake recorded for ${studentName} (Attempt #${attemptNumber})`;
         if (existingMark && existingMark.published === true) {
@@ -755,7 +760,12 @@ async function saveLecturerRetakeExam() {
         if (success) {
             closeLecturerRetakeModal();
             
-            if (wasPublished) {
+            if (success === 'marks-not-updated') {
+                showNotification(
+                    `⚠️ Retake saved for ${name}, but the student's marks record was not updated. Do not enter the retake again; ask an administrator to check the marks.`,
+                    'error'
+                );
+            } else if (wasPublished) {
                 showNotification(
                     `✅ Retake recorded for ${name} (${examScore}%) 🔓 Marks were auto-unpublished. Please review and re-publish.`,
                     'warning'
@@ -2416,8 +2426,9 @@ async function saveMarksEntry() {
                 if(!isAdmin&&!institutionId) throw new Error('Your lecturer profile has no institution mapping. Ask the institution administrator to correct your profile.');
                 const data={admission_number:mark.admission,student_name:mark.name||'Unknown',
                     ...(mark.student_id?{student_id:mark.student_id}:{}),...(institutionId?{institution_id:institutionId}:{}),
-                    program,block,subject_name:unit,assessment_type:assessmentType,cat1_score:mark.cat1||null,
-                    cat2_score:mark.cat2||null,exam_score:mark.exam||null,final_score:total||null,grade:grade.grade||null,
+                    program,block,subject_name:unit,assessment_type:assessmentType,cat1_score:mark.entered.cat1?mark.cat1:null,
+                    cat2_score:mark.entered.cat2?mark.cat2:null,exam_score:mark.entered.exam?mark.exam:null,
+                    final_score:Object.values(mark.entered).some(Boolean)?total:null,grade:grade.grade||null,
                     academic_year:year,approval_status:isAdmin?'approved':'draft',created_at:new Date().toISOString(),updated_at:new Date().toISOString()};
                 if(isAdmin){data.approved_at=new Date().toISOString();data.approved_by=window.currentUser?.id||null;}
                 inserts.push({data,index:mark.index});
@@ -2720,20 +2731,23 @@ async function withdrawMarksFromApproval() {
             const progress = 30 + (i / ids.length) * 60;
             updateLoadingProgress(progress, 3, `Withdrawing ${Math.min(i + batch.length, ids.length)}/${ids.length} marks...`);
             
-            const { error: updateError } = await supabase
+            const { data: changed, error: updateError } = await supabase
                 .from('student_marks')
                 .update({
                     approval_status: 'draft',
                     submitted_at: null,
                     submitted_by: null
                 })
-                .in('id', batch);
+                .in('id', batch)
+                .eq('approval_status', 'pending')
+                .select('id');
             
             if (updateError) {
                 errors += batch.length;
                 console.error('Error withdrawing batch:', updateError);
             } else {
-                withdrawn += batch.length;
+                withdrawn += changed?.length || 0;
+                errors += batch.length - (changed?.length || 0);
             }
         }
         
