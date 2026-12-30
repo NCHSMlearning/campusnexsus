@@ -4501,6 +4501,10 @@ function handleExamPrintScreen(e) {
 }
 
 function blockApplications() {
+    // Laptop/desktop Chrome and Edge in full screen: the page also receives Alt+Tab, the Windows key,
+    // Ctrl+W and Esc, so the handlers below can block them. Ordinary typing is unaffected.
+    // Other browsers ignore this, and Windows keeps Ctrl+Alt+Del and Win+L for itself.
+    navigator.keyboard?.lock?.().catch(error => console.warn('Keyboard lock unavailable:', error));
     // Capture phase runs before page-level handlers. Ordinary typing remains
     // available in answer fields; only system/browser shortcuts are blocked.
     document.addEventListener('keydown', blockKeyboardShortcuts, true);
@@ -4575,6 +4579,7 @@ function blockKeyboardShortcuts(e) {
     }
 }
 function unblockApplications() {
+    navigator.keyboard?.unlock?.();
     document.removeEventListener('keydown', blockKeyboardShortcuts, true);
     document.removeEventListener('keyup', handleExamPrintScreen, true);
     document.removeEventListener('contextmenu', preventDefault, true);
