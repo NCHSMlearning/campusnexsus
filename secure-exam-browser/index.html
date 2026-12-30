@@ -7,7 +7,7 @@
 <title>Opening Secure Exam Browser | Campus Nexus</title>
 <script>
 (function () {
-  var target = new URL('/secure-exam-browser.html', window.location.origin);
+  var target = new URL('/secure-exam-browser', window.location.origin);
   target.search = window.location.search;
   target.hash = window.location.hash;
   window.location.replace(target.toString());

@@ -7,7 +7,7 @@
   <title>Campus Nexus | Sign in</title>
   <script>
     (function () {
-      var target = new URL('/platform/login.html', window.location.origin);
+      var target = new URL('/platform/login', window.location.origin);
       target.search = window.location.search;
       target.hash = window.location.hash;
       window.location.replace(target.toString());
@@ -16,6 +16,6 @@
 </head>
 <body>
   <p>Opening Campus Nexus sign in…</p>
-  <a href="/platform/login.html">Continue to sign in</a>
+  <a href="/platform/login">Continue to sign in</a>
 </body>
 </html>
