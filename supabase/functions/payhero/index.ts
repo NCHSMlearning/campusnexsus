@@ -428,8 +428,6 @@ async function handleWebhook(req: Request, paymentId: string) {
         const logoMarkup = logoUrl
           ? `<img src="${esc(logoUrl)}" width="54" height="54" alt="${esc(institutionName)} logo" style="display:block;width:54px;height:54px;object-fit:contain;border:0;border-radius:12px;background:#ffffff;padding:5px;margin:0 auto 12px">`
           : `<div style="width:54px;height:54px;line-height:54px;border-radius:15px;background:#ffffff;color:${primary};font-size:24px;font-weight:800;text-align:center;margin:0 auto 12px">${esc(String(institutionName||"C").trim().charAt(0).toUpperCase())}</div>`;
-        const institutionAddress = [institutionBrand.physical_address,institutionBrand.postal_address,institutionBrand.county,institutionBrand.country].filter(Boolean).join(" · ");
-        const institutionContact = [institutionBrand.contact_phone,institutionBrand.contact_email || institutionBrand.admin_email,institutionBrand.website_url].filter(Boolean).join(" | ");
         const amountText = Number(completedPayment.amount || payment.amount).toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2});
         const htmlContent = `<!doctype html>
 <html lang="en">
