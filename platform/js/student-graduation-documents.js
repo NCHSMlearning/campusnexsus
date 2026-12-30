@@ -26,33 +26,116 @@
   const passDecision = (row, passMark) => { const state=norm(row?.final_status||row?.status); if(['pass','passed','competent','complete','completed'].includes(state))return true; if(['fail','failed','not competent','not passed'].includes(state))return false; const grade=norm(row?.final_grade||row?.grade); if(['pass','passed','competent'].includes(grade))return true; if(['fail','failed','not competent'].includes(grade))return false; const score=Number(row?.final_score); if(row?.final_score!==null&&row?.final_score!==undefined&&Number.isFinite(score)&&Number.isFinite(Number(passMark)))return score>=Number(passMark); return null; };
   const approvedPublished = row => row?.published===true && (!norm(row?.approval_status) || ['approved','published'].includes(norm(row?.approval_status)));
   const unitKey = row => norm(row?.unit_code || row?.unit_name);
-  const groupName = unit => [unit.block,unit.term,unit.year?('Year '+unit.year):''].filter(Boolean).join(' · ') || 'Programme units';
+  const groupName = unit => [...new Set([unit.year?('Year '+unit.year):'',unit.term||unit.block].filter(Boolean))].join(' · ') || 'Programme units';
+
+  const STAGES=[[100,'All units passed. Ready for review!'],[75,'The final stretch'],[50,'More than halfway there'],[25,'Building real momentum'],[1,'You are on your way'],[0,'Your journey starts here']];
+  const MILESTONES=[10,25,50,75,100];
+
+  function injectStyles(){
+    if(byId('sdj-styles'))return;
+    const style=document.createElement('style');style.id='sdj-styles';
+    style.textContent=`
+#graduation-documents .sdj{--c:var(--cn-institution-primary,#4C1D95);--c2:var(--cn-institution-secondary,#7c3aed);display:grid;gap:14px;color:#1e293b}
+#graduation-documents .sdj h3{margin:0;font-size:16px;font-weight:800;color:#1e293b}
+#graduation-documents .sdj-hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:20px;border-radius:18px;background:linear-gradient(135deg,var(--c),var(--c2));color:#fff}
+#graduation-documents .sdj-hero *{color:#fff!important}
+#graduation-documents .sdj-ring{width:122px;height:122px;flex:0 0 122px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#fbbf24 calc(var(--p)*1%),rgba(255,255,255,.22) 0)}
+#graduation-documents .sdj-ring>div{width:96px;height:96px;border-radius:50%;background:var(--c);display:grid;place-content:center;text-align:center}
+#graduation-documents .sdj-ring strong{font-size:28px;line-height:1}
+#graduation-documents .sdj-hero-text{flex:1 1 200px;min-width:0}
+#graduation-documents .sdj-hero-text h3{font-size:21px;margin:0 0 6px}
+#graduation-documents .sdj-hero-text p{margin:0 0 4px;font-size:13.5px;opacity:.93}
+#graduation-documents .sdj-goal{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.18);font-size:12.5px;font-weight:700}
+#graduation-documents .sdj-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:16px}
+#graduation-documents .sdj-new{background:#fffbeb;border-color:#fcd34d;animation:sdj-pop .5s ease}
+#graduation-documents .sdj-new ul{margin:8px 0 0;padding-left:18px;font-size:13.5px}
+@keyframes sdj-pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+#graduation-documents .sdj-badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:12px}
+#graduation-documents .sdj-badge{text-align:center;padding:12px 6px;border-radius:14px;background:#f8fafc;border:1px dashed #cbd5e1;font-size:12px;font-weight:700;color:#94a3b8}
+#graduation-documents .sdj-badge i{display:block;font-size:22px;margin-bottom:6px;color:#cbd5e1}
+#graduation-documents .sdj-badge.on{background:#fffbeb;border:1px solid #fcd34d;color:#92400e}
+#graduation-documents .sdj-badge.on i{color:#f59e0b}
+#graduation-documents .sdj-road{margin-top:12px;display:grid;gap:8px}
+#graduation-documents .sdj-section{border:1px solid #e5e7eb;border-radius:13px;background:#fff;overflow:hidden}
+#graduation-documents .sdj-section summary{cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px;font-weight:700;list-style:none}
+#graduation-documents .sdj-section summary::-webkit-details-marker{display:none}
+#graduation-documents .sdj-stop{width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;background:#eef2f7;color:#64748b;font-size:13px}
+#graduation-documents .sdj-section.done .sdj-stop{background:#059669;color:#fff}
+#graduation-documents .sdj-section.now .sdj-stop{background:var(--c);color:#fff}
+#graduation-documents .sdj-name{flex:1;min-width:0}
+#graduation-documents .sdj-track{display:block;height:6px;margin-top:6px;border-radius:6px;background:#e8eef4;overflow:hidden}
+#graduation-documents .sdj-track span{display:block;height:100%;background:linear-gradient(90deg,var(--c),#10b981)}
+#graduation-documents .sdj-count{font-size:12.5px;color:#64748b;white-space:nowrap}
+#graduation-documents .sdj-list{border-top:1px solid #eef2f7;padding:4px 12px 10px}
+#graduation-documents .sdj-item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #f1f5f9}
+#graduation-documents .sdj-item:last-child{border-bottom:0}
+#graduation-documents .sdj-item strong{display:block;font-size:13.5px}
+#graduation-documents .sdj-item small{display:block;color:#64748b;font-size:12px}
+#graduation-documents .sdj-dot{width:20px;height:20px;flex:0 0 20px;border-radius:50%;display:grid;place-items:center;background:#e2e8f0;color:#64748b;font-size:11px;font-weight:800}
+#graduation-documents .sdj-dot.is-done{background:#d1fae5;color:#047857}
+#graduation-documents .sdj-next ol{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;font-size:13.5px}
+#graduation-documents .sdj-next small{display:block;color:#64748b}
+@media(prefers-reduced-motion:reduce){#graduation-documents .sdj-new{animation:none}}`;
+    document.head.appendChild(style);
+  }
+
+  // Units passed since this student last opened the page, remembered on this device.
+  let fresh=[];
+  function newlyPassed(labels,key){
+    try{
+      const seen=JSON.parse(localStorage.getItem(key)||'null');
+      localStorage.setItem(key,JSON.stringify(labels));
+      if(Array.isArray(seen))fresh=[...new Set(fresh.concat(labels.filter(x=>!seen.includes(x))))];
+    }catch(_){}
+    return fresh;
+  }
 
   function renderJourney(items, context) {
     const host=byId('studentDocsSmartItems'); if(!host)return;
+    injectStyles();setText('studentDocsSmartStage','');
     const units=items.filter(x=>x.kind==='unit'), checks=items.filter(x=>x.kind!=='unit');
-    const doneUnits=units.filter(x=>x.done).length, registeredUnits=units.filter(x=>x.registered).length, publishedUnits=units.filter(x=>/Approved result|Published score|Published result is below/.test(x.detail)).length;
-    const unknownUnits=units.filter(x=>x.unknown).length, academicPct=units.length?Math.round(doneUnits/units.length*100):null;
-    const knownChecks=checks.filter(x=>!x.unknown), doneChecks=knownChecks.filter(x=>x.done).length;
-    const next=items.filter(x=>!x.done).slice(0,3);
-    const measurable=academicPct!==null&&unknownUnits===0;
-    setText('studentDocsSmartPercent',!measurable?'Review':academicPct+'%');
-    const bar=byId('studentDocsSmartBar'); if(bar)bar.style.width=(measurable?academicPct:0)+'%';
-    setText('studentDocsSmartStage',academicPct===null?'Your curriculum mapping needs institutional verification.':unknownUnits?doneUnits+' of '+units.length+' units confirmed passed · '+unknownUnits+' published result(s) need the institution to verify the pass rule.':doneUnits+' of '+units.length+' required units passed · '+doneChecks+' of '+knownChecks.length+' known clearance checks complete.');
-    const program=context.program||'Programme not confirmed', intake=context.intake||'Intake not confirmed';
-    const grouped=new Map(); units.forEach(u=>{const k=u.group;if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(u);});
-    const unitSections=Array.from(grouped.entries()).map(([name,rows],i)=>{
-      const count=rows.filter(x=>x.done).length;
-      return '<details '+(i===0?'open':'')+' class="sdj-section"><summary><span>'+esc(name)+'</span><b>'+count+'/'+rows.length+' passed</b></summary><div class="sdj-list">'+rows.map(u=>'<article class="sdj-item"><span class="sdj-dot '+(u.done?'is-done':'')+'">'+(u.done?'✓':'•')+'</span><div><strong>'+esc(u.label)+'</strong><small>'+esc(u.detail)+'</small></div><em class="'+(u.done?'is-done':'')+'">'+(u.done?'PASSED':u.unknown?'VERIFY':'PENDING')+'</em></article>').join('')+'</div></details>';
-    }).join('');
-    const checkSections=Array.from(new Map(checks.map(x=>[x.group,x])).keys()).map(name=>{
-      const rows=checks.filter(x=>x.group===name);
-      return '<details class="sdj-section"><summary><span>'+esc(name)+'</span><b>'+rows.filter(x=>x.done).length+'/'+rows.length+' complete</b></summary><div class="sdj-list">'+rows.map(x=>'<article class="sdj-item"><span class="sdj-dot '+(x.done?'is-done':'')+'">'+(x.done?'✓':'•')+'</span><div><strong>'+esc(x.label)+'</strong><small>'+esc(x.detail)+'</small></div><em class="'+(x.done?'is-done':'')+'">'+(x.done?'DONE':x.unknown?'VERIFY':'PENDING')+'</em></article>').join('')+'</div></details>';
-    }).join('');
-    host.innerHTML='<section class="sdj-overview"><div><span class="sdj-kicker">YOUR ACADEMIC SNAPSHOT</span><h3>'+esc(program)+'</h3><p>'+esc(intake)+' · '+esc(context.institutionName||'Your institution')+'</p></div><div class="sdj-metrics"><div><strong>'+(academicPct===null?'—':academicPct+'%')+'</strong><small>Curriculum passed</small></div><div><strong>'+doneUnits+'/'+units.length+'</strong><small>Units completed</small></div><div><strong>'+checks.filter(x=>x.done).length+'/'+checks.length+'</strong><small>Other checks</small></div></div></section>'+
-      '<section class="sdj-next"><div><span class="sdj-kicker">YOUR NEXT BEST STEPS</span><h3>'+(next.length?'What to do next':'You are up to date on all mapped requirements')+'</h3></div>'+(next.length?'<ol>'+next.map(x=>'<li><strong>'+esc(x.label)+'</strong><small>'+esc(x.detail)+'</small></li>').join('')+'</ol>':'<p>There are no outstanding mapped actions. Your institution still controls the official graduation decision.</p>')+'</section>'+
-      '<section class="sdj-group"><div class="sdj-group-head"><h3>Academic units</h3><span>'+doneUnits+' of '+units.length+' passed</span></div>'+(unitSections||'<p class="student-docs-loading">No verified curriculum units were found for this programme. Contact your academic office to confirm the programme mapping.</p>')+'</section>'+
-      '<section class="sdj-group"><div class="sdj-group-head"><h3>Graduation requirements</h3><span>'+checks.filter(x=>x.done).length+' of '+checks.length+' complete</span></div>'+checkSections+'</section>';
+    const passed=units.filter(x=>x.done), total=units.length, count=passed.length;
+    const pct=total?Math.round(count/total*100):0;
+    const unknown=units.filter(x=>x.unknown).length;
+    const stage=STAGES.find(([min])=>pct>=min)[1];
+    const milestone=MILESTONES.find(m=>count<Math.ceil(total*m/100));
+    const toGo=milestone?Math.ceil(total*milestone/100)-count:0;
+    const goal=!total?'':!milestone?'🎓 Every mapped unit is passed':'🎯 '+toGo+' more '+(toGo===1?'unit':'units')+' to reach '+milestone+'%';
+
+    const grouped=new Map();
+    units.slice().sort((a,b)=>a.year-b.year||a.group.localeCompare(b.group,undefined,{numeric:true}))
+      .forEach(u=>{if(!grouped.has(u.group))grouped.set(u.group,[]);grouped.get(u.group).push(u);});
+    const groups=[...grouped.entries()].map(([name,rows])=>{
+      const done=rows.filter(x=>x.done).length;
+      return {name,rows,done,complete:done===rows.length,active:done<rows.length&&rows.some(x=>x.registered)};
+    });
+    const openIndex=Math.max(0,groups.findIndex(g=>g.active));
+    const unitRow=x=>'<div class="sdj-item"><span class="sdj-dot '+(x.done?'is-done':'')+'">'+(x.done?'✓':'•')+'</span><div><strong>'+esc(x.label)+'</strong><small>'+esc(x.detail)+'</small></div></div>';
+    const road=groups.map((g,i)=>'<details class="sdj-section '+(g.complete?'done':g.active?'now':'')+'"'+(i===openIndex?' open':'')+'><summary><span class="sdj-stop">'+(g.complete?'✓':i+1)+'</span><span class="sdj-name">'+esc(g.name)+'<span class="sdj-track"><span style="width:'+Math.round(g.done/g.rows.length*100)+'%"></span></span></span><span class="sdj-count">'+g.done+'/'+g.rows.length+'</span></summary><div class="sdj-list">'+g.rows.map(unitRow).join('')+'</div></details>').join('');
+
+    const cleared=name=>checks.some(x=>x.label===name&&x.done);
+    const badges=[
+      ['fa-seedling','First unit',count>=1],
+      ['fa-fire','10 units',count>=10],
+      ['fa-layer-group','Full semester',groups.some(g=>g.complete)],
+      ['fa-star-half-stroke','Halfway',total>0&&pct>=50],
+      ['fa-graduation-cap','All units',total>0&&count===total],
+      ['fa-wallet','Fees cleared',cleared('Finance clearance')],
+      ['fa-book','Library cleared',cleared('Library clearance')],
+      ['fa-stethoscope','Clinical cleared',cleared('Clinical clearance')]
+    ];
+    const earned=badges.filter(b=>b[2]).length;
+
+    const news=newlyPassed(passed.map(x=>x.label),'sdj-passed:'+context.studentKey);
+    const next=units.filter(x=>x.registered&&!x.done).concat(units.filter(x=>!x.registered&&!x.done),checks.filter(x=>!x.done)).slice(0,3);
+
+    host.innerHTML='<div class="sdj">'+
+      '<section class="sdj-hero"><div class="sdj-ring" style="--p:'+pct+'"><div><strong>'+pct+'%</strong><small>passed</small></div></div><div class="sdj-hero-text"><h3>'+esc(stage)+'</h3><p>'+count+' of '+total+' units passed'+(unknown?' · '+unknown+' awaiting verification':'')+'</p><p>'+esc(context.program)+' · Intake '+esc(context.intake)+'</p>'+(goal?'<span class="sdj-goal">'+esc(goal)+'</span>':'')+'</div></section>'+
+      (news.length?'<section class="sdj-card sdj-new"><h3>🎉 New since your last visit</h3><ul>'+news.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>':'')+
+      '<section class="sdj-card"><h3>Achievements · '+earned+' of '+badges.length+'</h3><div class="sdj-badges">'+badges.map(([icon,name,on])=>'<div class="sdj-badge '+(on?'on':'')+'" title="'+(on?'Earned':'Not yet earned')+'"><i class="fas '+(on?icon:'fa-lock')+'"></i>'+esc(name)+'</div>').join('')+'</div></section>'+
+      '<section class="sdj-card sdj-next"><h3>'+(next.length?'Your next steps':'You are up to date')+'</h3>'+(next.length?'<ol>'+next.map(x=>'<li><strong>'+esc(x.label)+'</strong><small>'+esc(x.detail)+'</small></li>').join('')+'</ol>':'')+'</section>'+
+      '<section class="sdj-card"><h3>Your road to graduation</h3><div class="sdj-road">'+(road||'<p>No verified curriculum units were found for this programme. Contact your academic office.</p>')+'</div></section>'+
+      '<section class="sdj-card"><h3>Other requirements · '+checks.filter(x=>x.done).length+' of '+checks.length+'</h3><div class="sdj-road">'+checks.map(unitRow).join('')+'</div></section></div>';
   }
 
   async function queryRows(sb,table,columns,institutionId,configure) {
@@ -86,6 +169,10 @@
     if(!curriculum.length)throw new Error('No active curriculum is mapped to '+program+'. The readiness percentage is withheld until the programme mapping is verified.');
     const studentRegs=regs.filter(r=>(!r.program||norm(r.program)===norm(program))&&(!r.intake_year||String(r.intake_year)===intake)&&(!admission||!r.admission_number||norm(r.admission_number)===norm(admission)));
     const studentMarks=marks.filter(m=>(!m.program||norm(m.program)===norm(program))&&(!admission||!m.admission_number||norm(m.admission_number)===norm(admission)));
+    let outcomes=new Map(),dashboard=window.studentDashboard;
+    if(dashboard?.loadUnitOutcomes){
+      try{outcomes=await dashboard.loadUnitOutcomes(sb);}catch(error){console.warn('[Graduation Journey] retake records unavailable:',error.message);}
+    }
     const items=[];
     curriculum.forEach(unit=>{
       const key=unitKey(unit);
@@ -94,9 +181,11 @@
       const released=!!result&&approvedPublished(result);
       const decision=released?passDecision(result,null):false;
       const registered=!!registration&&['approved','registered','active','completed','passed'].includes(norm(registration.status));
-      const done=registered&&released&&decision===true;
-      const unknown=registered&&released&&decision===null;
-      items.push({kind:'unit',group:groupName(unit),registered, label:(unit.unit_code?unit.unit_code+' · ':'')+unit.unit_name,done,unknown,detail:!registration?'Unit not registered for this student':!registered?'Registration is not yet approved':!released?'Official result has not been approved and published':unknown?'Published score needs the institution’s configured pass mark':done?'Approved result recorded':'Published result is below the configured pass requirement'});
+      const outcome=outcomes.get(dashboard?.unitKey(unit.unit_name));
+      const done=registered&&(outcome?outcome.passed:released&&decision===true);
+      const unknown=registered&&!done&&!outcome&&released&&decision===null;
+      const detail=done?(outcome?.viaRetake?'Passed on retake':'Passed'):!registration?'Not registered yet':!registered?'Registration awaiting approval':outcome?'Not passed yet · supplementary or retake needed':!released?'Registered · result not yet published':unknown?'Published score needs the institution’s pass mark':'Not passed yet';
+      items.push({kind:'unit',group:groupName(unit),year:Number(unit.year)||0,registered,label:(unit.unit_code?unit.unit_code+' · ':'')+unit.unit_name,done,unknown,detail});
     });
     const checks=[];
     const add=(group,label,done,detail,unknown)=>checks.push({kind:'check',group,label,done:!!done,detail,unknown:!!unknown});
@@ -129,12 +218,12 @@
     const paid=payments.filter(x=>['completed','success','successful','verified'].includes(norm(x.status))&&(!x.program||norm(x.program)===norm(program))).reduce((s,x)=>s+Number(x.amount||0),0);
     add('Finance account','Fee account',!!clearance&&['cleared','waived'].includes(norm(clearance.finance_status)),feeRows.length&&total>0?'Approved fee schedule found for '+program+' · KES '+Math.round(total).toLocaleString()+' scheduled; official finance clearance controls completion.':'Fee schedule needs finance-office verification.',!feeRows.length||!total);
     const itemsAll=items.concat(checks);
-    renderJourney(itemsAll,{program,intake,institutionName:window.CURRENT_INSTITUTION_NAME||'Your institution'});
+    renderJourney(itemsAll,{program,intake,studentKey:userId,institutionName:window.CURRENT_INSTITUTION_NAME||'Your institution'});
   }
 
   let loading=false,loadedFor='';
   async function waitForContext() {
-    for(let i=0;i<24;i++){
+    for(let i=0;i<75;i++){
       const p=profile(),id=String(window.currentUserId||window.db?.currentUserId||'').trim();
       const institution=String(p.institution_id||window.CURRENT_INSTITUTION_ID||'').trim();
       if(client()&&id&&institution)return {p,id,institution};
@@ -143,7 +232,7 @@
     throw new Error('Your student account is still initializing. Please wait a moment and reopen this section.');
   }
   async function load() {
-    if(loading)return;loading=true;
+    if(loading)return;loading=true;lastAttempt=Date.now();
     const button=byId('studentDocsRefresh'),host=byId('studentDocsIssuedList');
     if(button){button.disabled=true;button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Loading…';}
     if(host)host.innerHTML='<div class="student-docs-loading">Preparing your academic journey…</div>';
@@ -177,17 +266,27 @@
       loading=false;
     }
   }
+  // Start whenever the section is on screen. The portal clones its menu links,
+  // so listeners attached to them are lost; watch the section itself instead.
+  let lastAttempt=0;
+  function isOpen(){const section=byId('graduation-documents');return !!section&&getComputedStyle(section).display!=='none';}
+  function autoLoad(){
+    if(!isOpen()||loading)return;
+    const now=Date.now();
+    if(now-lastAttempt<(loadedFor?60000:4000))return;
+    load();
+  }
   function bind(){
-    const button=byId('studentDocsRefresh');
-    if(button&&button.dataset.bound!=='true'){button.dataset.bound='true';button.addEventListener('click',load);}
-    document.querySelectorAll('[data-tab="graduation-documents"]').forEach(nav=>{
-      if(nav.dataset.docsBound!=='true'){nav.dataset.docsBound='true';nav.addEventListener('click',()=>{setTimeout(load,120);});}
-    });
     const section=byId('graduation-documents');
-    if(window.location.hash==='#graduation-documents'||(section&&getComputedStyle(section).display!=='none'))load();
+    if(!section||section.dataset.docsBound==='true')return autoLoad();
+    section.dataset.docsBound='true';
+    byId('studentDocsRefresh')?.addEventListener('click',load);
+    new MutationObserver(autoLoad).observe(section,{attributes:true,attributeFilter:['class','style','hidden']});
+    document.addEventListener('click',event=>{if(event.target.closest?.('[data-tab="graduation-documents"]'))setTimeout(autoLoad,150);},true);
+    window.addEventListener('hashchange',()=>setTimeout(autoLoad,150));
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoLoad();});
+    autoLoad();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
   document.addEventListener('appReady',bind);document.addEventListener('studentInstitutionReady',bind);
-  window.addEventListener('hashchange',()=>{if(window.location.hash==='#graduation-documents')load();});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){const section=byId('graduation-documents');if(section&&getComputedStyle(section).display!=='none')load();}});
 })();

@@ -8665,11 +8665,9 @@ body.dark-mode #attendance .att-session-meta,body.dark-mode #attendance .att-not
     <div><span class="student-docs-eyebrow">ACADEMIC SERVICES</span><h2>Graduation &amp; Academic Documents</h2><p>Track your academic completion, school clearances and officially issued documents.</p></div>
     <button type="button" id="studentDocsRefresh" class="student-docs-refresh"><i class="fas fa-rotate"></i> Refresh status</button>
   </div>
-  <div class="student-docs-smart" style="background:#fff;border:1px solid #dce7f1;border-radius:16px;padding:18px;margin:0 0 16px;box-shadow:0 5px 18px rgba(15,40,70,.05)">
-   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><span class="student-docs-eyebrow" style="color:#0d7095">LIVE GRADUATION READINESS</span><h3 style="margin:5px 0;color:#173b5e">Your graduation journey</h3><p style="margin:0;color:#64748b">Based on your programme, intake, registered units, released results, NCK clinical records and finance account.</p></div><strong id="studentDocsSmartPercent" style="font-size:30px;color:#0c5d80">—</strong></div>
-   <div style="height:10px;background:#e8eef4;border-radius:12px;overflow:hidden;margin:14px 0"><div id="studentDocsSmartBar" style="height:100%;width:0;background:linear-gradient(90deg,#0c668b,#13a67a);border-radius:12px"></div></div>
-   <div id="studentDocsSmartStage" style="font-size:13px;color:#64748b;margin-bottom:12px">Calculating your academic and clearance progress…</div>
-   <div id="studentDocsSmartItems" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px"></div>
+  <div class="student-docs-smart" style="margin:0 0 16px">
+   <div id="studentDocsSmartStage" style="font-size:13px;color:#64748b;margin-bottom:8px"></div>
+   <div id="studentDocsSmartItems"><div class="student-docs-loading">Preparing your graduation journey…</div></div>
    <p id="studentDocsSmartNote" style="font-size:12.5px;color:#64748b;margin:12px 0 0">Progress is an indicator only. Official graduation approval remains an institutional decision.</p>
   </div>
   <div class="student-docs-status-grid">
@@ -14233,7 +14231,7 @@ html,body{max-width:100%!important}
 <script src="/platform/js/institution-portal-branding.js?v=20261230-nav-v1" defer></script>
 <script src="/js/campus-nexus-code-guard.js?v=20261124-global-guard-v1" defer></script>
 <script src="/js/campus-nexus-scroll-repair.js?v=20261229-loop-fix" defer></script>
-<script src="/platform/js/student-graduation-documents.js?v=20261227-smart-journey-v11" defer></script><style id="student-graduation-journey-polish">
+<script src="/platform/js/student-graduation-documents.js?v=20261230-journey-v12" defer></script><style id="student-graduation-journey-polish">
 #graduation-documents #studentDocsSmartItems{display:block!important;min-width:0}
 #graduation-documents .sdj-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,1.1fr);gap:16px;padding:18px;border:1px solid #dbe7f1;border-radius:16px;background:linear-gradient(135deg,#f5faff,#fff);margin-bottom:12px}
 #graduation-documents .sdj-kicker{display:block;color:#0b789c;font-size:10px;font-weight:850;letter-spacing:1.1px}
