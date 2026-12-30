@@ -2877,6 +2877,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <option value="Other">Other</option>
 </select>
 </div>
+<div id="studentBlogMine" style="margin:0 0 14px"></div>
 <div aria-live="polite" class="student-blog-status" id="studentBlogStatus" role="status"></div>
 <div class="student-blog-grid" id="studentBlogGrid">
 <div class="student-blog-empty"><i class="fas fa-spinner fa-spin"></i><h3>Loading posts...</h3><p>Connecting to the NCHSM blog.</p></div>
@@ -2893,7 +2894,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <label>Featured image URL <span>(optional)</span><input id="studentBlogImage" name="featured_image" placeholder="https://..." type="url"/></label>
 </div>
 <label>Content<textarea id="studentBlogContent" maxlength="12000" name="content" placeholder="Write your story, experience, advice or article..." required="" rows="10"></textarea></label>
-<div class="student-blog-form-note"><i class="fas fa-shield-alt"></i> Posts are submitted for review. Only approved posts are published publicly.</div>
+<div class="student-blog-form-note"><i class="fas fa-shield-alt"></i> Posts are reviewed first. If published, your post appears on the public website with your name and institution.</div>
 <div class="student-blog-form-actions"><button class="student-blog-secondary" data-blog-close="" type="button">Cancel</button><button class="student-blog-primary" id="studentBlogSubmitBtn" type="submit"><i class="fas fa-paper-plane"></i> Submit for Review</button></div>
 </form>
 </div>
@@ -13365,7 +13366,7 @@ body.dark-mode #attendance .att-session-meta,body.dark-mode #attendance .att-not
 <!-- ===== 6️⃣ SIXTH: Cleanup and Chatbot ===== -->
 <script src="/js/cleanup.js"></script>
 <script src="/platform/js/student-ai-assistant.js?v=20261225-live-chat-v6"></script>
-<script src="/js/student-blog.js"></script>
+<script src="/js/student-blog.js?v=20261230-blog-v1"></script>
 <script src="/js/student-clinical-placements.js?v=20261228-institution-placement-link-v1"></script>
 <!-- ============================================================ -->
 <!-- MAIN NAVIGATION HANDLER                                      -->

@@ -257,6 +257,7 @@
             }
 
             this.showLoading();
+            this.loadMyPosts();
 
             const supabase = this.getSupabase();
 
@@ -781,19 +782,14 @@
                     updated_at: now
                 };
 
-                const { data, error } =
+                const { error } =
                     await supabase
                         .from(this.TABLE_NAME)
-                        .insert([postData])
-                        .select()
-                        .single();
+                        .insert([postData]);
 
                 if (error) throw error;
 
-                console.log(
-                    '✅ Student Blog post submitted:',
-                    data
-                );
+                console.log('✅ Student Blog post submitted');
 
                 this.form.reset();
                 this.closeModal();
@@ -828,10 +824,37 @@
         // UNIQUE SLUG
         // ========================================================
 
-        async createUniqueSlug(title) {
+        // The student's own posts, so they can follow a submission.
+        async loadMyPosts() {
+            const host = document.getElementById('studentBlogMine');
             const supabase = this.getSupabase();
+            this.updateUserData();
+            if (!host || !supabase || !this.userId) return;
 
-            let baseSlug =
+            const { data, error } = await supabase
+                .from(this.TABLE_NAME)
+                .select('id,title,status,rejection_reason,created_at')
+                .eq('author_id', this.userId)
+                .order('created_at', { ascending: false })
+                .limit(10);
+            if (error || !data?.length) { host.innerHTML = ''; return; }
+
+            const escape = value => String(value || '').replace(/[&<>"']/g,
+                ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+            const states = { pending: ['Waiting for review', '#b45309'], approved: ['Published', '#0f7b4f'], rejected: ['Not published', '#b42318'] };
+            host.innerHTML = '<strong>My posts</strong>' + data.map(post => {
+                const [label, colour] = states[post.status] || [post.status, '#64748b'];
+                return '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:9px 12px;margin-top:6px;border:1px solid rgba(120,140,165,.3);border-radius:10px">' +
+                    '<span style="overflow-wrap:anywhere">' + escape(post.title) + '</span>' +
+                    '<b style="color:' + colour + ';font-size:12px">' + escape(label) + '</b>' +
+                    (post.status === 'rejected' && post.rejection_reason
+                        ? '<small style="flex-basis:100%">' + escape(post.rejection_reason) + '</small>' : '') +
+                    '</div>';
+            }).join('');
+        }
+
+        async createUniqueSlug(title) {
+            const baseSlug =
                 String(title)
                     .toLowerCase()
                     .trim()
@@ -839,63 +862,11 @@
                     .replace(/\s+/g, '-')
                     .replace(/-+/g, '-')
                     .replace(/^-|-$/g, '')
-                    .substring(0, 100);
+                    .substring(0, 100) || 'student-post';
 
-            if (!baseSlug) {
-                baseSlug = 'student-post';
-            }
-
-            if (!supabase) {
-                return `${baseSlug}-${Date.now()}`;
-            }
-
-            try {
-                const { data, error } =
-                    await supabase
-                        .from(this.TABLE_NAME)
-                        .select('slug')
-                        .ilike(
-                            'slug',
-                            `${baseSlug}%`
-                        )
-                        .limit(100);
-
-                if (error) {
-                    console.warn(
-                        '⚠️ Could not check slug uniqueness:',
-                        error
-                    );
-
-                    return `${baseSlug}-${Date.now()}`;
-                }
-
-                const existingSlugs =
-                    new Set(
-                        (data || []).map(
-                            (row) =>
-                                String(row.slug || '')
-                        )
-                    );
-
-                if (!existingSlugs.has(baseSlug)) {
-                    return baseSlug;
-                }
-
-                let counter = 2;
-
-                while (
-                    existingSlugs.has(
-                        `${baseSlug}-${counter}`
-                    )
-                ) {
-                    counter++;
-                }
-
-                return `${baseSlug}-${counter}`;
-
-            } catch (error) {
-                return `${baseSlug}-${Date.now()}`;
-            }
+            // Other students' waiting posts are private, so a short random
+            // ending keeps two posts with the same title apart.
+            return `${baseSlug}-${Math.random().toString(36).slice(2, 7)}`;
         }
 
         // ========================================================
