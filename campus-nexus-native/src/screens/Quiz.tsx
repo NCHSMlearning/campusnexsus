@@ -14,6 +14,11 @@ type Round = { unit: Unit; at: number; again: boolean };
 export type Mix = 'quick' | 'mistakes' | 'challenge';
 const MIXES: Record<Mix, { name: string; size: number }> = { quick: { name: 'Quick quiz', size: 10 }, mistakes: { name: 'Review mistakes', size: 50 }, challenge: { name: 'Mixed challenge', size: 50 } };
 
+/** Avoid repeating the answer indicator when an explanation starts by naming the correct answer. */
+function explanationText(value: string): string {
+  return String(value ?? '').replace(/^\s*(?:the\s+)?correct\s+answer\s+(?:is\s+)?(?:option\s+)?[A-E]?\s*(?:because\s*)?[:,-]?\s*/i, '').trim();
+}
+
 function group(questions: Question[]): Unit[] {
   const units = new Map<string, Question[]>();
   for (const q of questions) units.set(q.unitId, [...(units.get(q.unitId) ?? []), q]);
@@ -182,7 +187,7 @@ function Quiz({ unit, at: first, again, answers, store, onAnswers, onFinished, o
           ) : <Notice tone="bad" icon="close-circle">{`Not quite. The correct answer is ${'ABCDE'[question.answer]}.`}</Notice>}
         </Enter>
       )}
-      {answered && !!question.explanation && <Card style={{ gap: 6 }}><Text variant="strong">Explanation</Text><Text>{question.explanation}</Text></Card>}
+      {answered && !!question.explanation && <Card style={{ gap: 6 }}><Text variant="strong">Explanation</Text><Text>{explanationText(question.explanation)}</Text></Card>}
       {Object.keys(unsaved).length > 0 && <Notice tone="warn" icon="cloud-offline">Not saved yet. It will be saved with your next answer.</Notice>}
       {answered && <Button label={at === questions.length - 1 ? 'See score' : 'Next question'} onPress={() => at === questions.length - 1 ? finish() : go(at + 1)} />}
       <View style={s.between}>
