@@ -253,13 +253,16 @@
         resolve(value);
       };
 
+      const darkTheme = document.body.classList.contains('dark-mode') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' || document.body.getAttribute('data-theme') === 'dark';
+
       modal = document.createElement('div');
       modal.id = 'cn-attendance-camera-modal';
       modal.style.cssText = 'position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(15,10,20,.9);transition:background .3s;font-family:Inter,Arial,sans-serif';
       // Only the primary colour is safe behind white text: institutions choose
       // their own palettes and the other colours can be very light.
       modal.innerHTML = `
-        <section role="dialog" aria-modal="true" aria-labelledby="cnFaceTitle" style="--cn-face-brand:var(--cn-institution-color-1,#7A113E);width:min(520px,100%);max-height:94vh;overflow:auto;background:#fff;color:#1f2937;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.45)">
+        <section role="dialog" aria-modal="true" aria-labelledby="cnFaceTitle" style="--cn-face-brand:var(--cn-institution-color-1,#7A113E);width:min(520px,100%);max-height:94vh;overflow:auto;background:var(--cnf-card);color:var(--cnf-ink);border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.45)">
           <div style="display:flex;align-items:center;gap:12px;padding:16px 18px;background:var(--cn-face-brand);color:#fff">
             <div style="flex:1;min-width:0">
               <div id="cnFaceTitle" style="font-size:19px;font-weight:700;line-height:1.25;color:#fff">Face check</div>
@@ -275,12 +278,25 @@
                 <span style="display:inline-block;padding:9px 18px;border-radius:999px;background:#15803d;color:#fff;font-size:16px;font-weight:700">✓ Face confirmed</span>
               </div>
             </div>
-            <div id="cnFaceStatus" role="status" aria-live="polite" style="display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;min-height:66px;margin:14px 0;padding:10px 14px;border-radius:14px;background:#f3f4f6;color:#374151;font-size:16px;line-height:1.4;font-weight:600">Starting camera…</div>
-            <button type="button" id="cnFaceCancel" style="font-family:inherit;width:100%;min-height:48px;border:1px solid #d1d5db;background:#fff;color:#374151;border-radius:14px;font-size:16px;font-weight:600;cursor:pointer">Cancel</button>
-            <p style="font-size:13px;line-height:1.45;text-align:center;color:#6b7280;margin:12px 0 0">${savePicture ? 'A picture from this check is saved with your attendance. Your lecturer and school administrators can see it.' : 'Your picture is not saved or uploaded.'} This only checks that a face is present, not who you are.</p>
+            <div id="cnFaceStatus" role="status" aria-live="polite" style="display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;min-height:66px;margin:14px 0;padding:10px 14px;border-radius:14px;background:var(--cnf-soft);color:var(--cnf-text);font-size:16px;line-height:1.4;font-weight:600">Starting camera…</div>
+            <button type="button" id="cnFaceCancel" style="font-family:inherit;width:100%;min-height:48px;border:1px solid var(--cnf-line);background:var(--cnf-card);color:var(--cnf-text);border-radius:14px;font-size:16px;font-weight:600;cursor:pointer">Cancel</button>
+            <p style="font-size:13px;line-height:1.45;text-align:center;color:var(--cnf-muted);margin:12px 0 0">${savePicture ? 'A picture from this check is saved with your attendance. Your lecturer and school administrators can see it.' : 'Your picture is not saved or uploaded.'} This only checks that a face is present, not who you are.</p>
           </div>
         </section>`;
       document.body.appendChild(modal);
+
+      // Dark theme colours, except while the screen is being used as a light.
+      const paintCard = dark => {
+        const card = modal.querySelector('section');
+        const colours = dark
+          ? { card: '#14243a', ink: '#e8eef7', text: '#e8eef7', soft: '#1d3150', line: '#355674', muted: '#a9bdd4' }
+          : { card: '#fff', ink: '#1f2937', text: '#374151', soft: '#f3f4f6', line: '#d1d5db', muted: '#6b7280' };
+        Object.entries(colours).forEach(([name, value]) => card.style.setProperty('--cnf-' + name, value));
+      };
+      paintCard(darkTheme);
+      const backdrop = modal.style.background;
+      const cardShadow = modal.querySelector('section').style.boxShadow;
+      const defaultHint = modal.querySelector('#cnFaceHint').textContent;
 
       const video = modal.querySelector('#cnFaceVideo');
       const stage = modal.querySelector('#cnFaceStage');
@@ -318,12 +334,12 @@
       };
 
       const lightFilter = createLightFilter();
-      let screenLightOn = false, darkChecks = 0, previewBoost = 1, lastExposureComp = null, lastExposureAt = 0;
+      let screenLightOn = false, darkChecks = 0, brightChecks = 0, lightSwitchedOff = 0, previewBoost = 1, lastExposureComp = null, lastExposureAt = 0;
       // In dim conditions, brighten the preview and screen; exposure compensation
       // above also responds in either direction when the camera supports it.
       const helpInLowLight = faceLight => {
         const boost = faceLight < 75 ? Math.max(1, Math.min(2.2, 105 / Math.max(faceLight, 1))) : faceLight > 175 ? 0.86 : 1;
-        if (Math.abs(boost - previewBoost) > 0.15) {
+        if (Math.abs(boost - previewBoost) > 0.1) {
           previewBoost = boost;
           video.style.filter = Math.abs(boost - 1) > 0.05 ? `brightness(${boost.toFixed(2)})` : '';
         }
@@ -344,8 +360,22 @@
             }
           }
         }
+        // Switch the screen light off once the room is clearly bright again. The
+        // light itself brightens the face, so if it is needed a second time it
+        // stays on instead of flashing on and off.
+        brightChecks = screenLightOn && faceLight > 125 ? brightChecks + 1 : 0;
+        if (brightChecks >= 8 && lightSwitchedOff < 1) {
+          screenLightOn = false; lightSwitchedOff += 1; brightChecks = 0; darkChecks = 0;
+          modal.style.background = backdrop;
+          modal.querySelector('section').style.boxShadow = cardShadow;
+          modal.querySelector('#cnFaceHint').textContent = defaultHint;
+          paintCard(darkTheme);
+          track?.applyConstraints?.({ frameRate: { ideal: 24, max: 30 } }).catch(err => console.debug('[Campus Nexus] Frame-rate adjustment unavailable.', err));
+          return;
+        }
         if (screenLightOn || darkChecks < 3) return;
         screenLightOn = true;
+        paintCard(false);
         modal.style.background = '#fff';
         modal.querySelector('section').style.boxShadow = '0 0 0 1px #e5e7eb';
         modal.querySelector('#cnFaceHint').textContent = 'Dark room: screen light is on. Turn your screen brightness up.';
