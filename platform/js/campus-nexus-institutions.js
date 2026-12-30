@@ -723,7 +723,7 @@
       "#cnInstitutionEditModal .cn-step-title{scroll-margin-top:12px}",
       "#cnInstitutionEditModal #cnInstitutionForm .cn-form-footer{position:sticky;bottom:-30px;z-index:5;background:#fff;padding:12px 0;border-top:1px solid #e2e8f0}",
       "#cnInstitutionEditModal .cn-institution-modal-body{overscroll-behavior:contain}",
-      "@media(max-width:700px){#cnInstitutionEditModal #cnInstitutionForm .cn-grid{grid-template-columns:minmax(0,1fr)}#cnInstitutionEditModal #cnInstitutionForm{padding:14px}#cnInstitutionEditModal #cnInstitutionForm .cn-form-footer{bottom:-16px}}"
+      "@media(max-width:700px){#cnInstitutionEditModal .cn-institution-modal-head{flex-direction:row!important;align-items:center!important;min-height:0;padding:12px 16px}#cnInstitutionEditModal .cn-institution-modal-head p{display:none}#cnInstitutionEditModal #cnInstitutionForm .cn-grid{grid-template-columns:minmax(0,1fr)}#cnInstitutionEditModal #cnInstitutionForm{padding:14px}#cnInstitutionEditModal #cnInstitutionForm .cn-form-footer{bottom:-16px}}"
     ].join("");
     institutionModal.appendChild(style);
     const nav = document.createElement("nav");
