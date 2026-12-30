@@ -2537,6 +2537,16 @@ body{
           <div class="ready-item"><i class="fa-solid fa-circle-check"></i><span>Your examination responses will be saved progressively</span></div>
         </div>
         <div class="quote">“Focus on one question at a time. You are prepared for this.”</div>
+        <div id="iosGuidedAccessStep" hidden style="text-align:left;margin:0 0 18px;padding:14px 16px;border:2px solid #f59e0b;border-radius:14px;background:#fffbeb;color:#1f2937;">
+          <strong style="display:block;font-size:15px;margin-bottom:6px"><i class="fa-solid fa-lock"></i> iPhone / iPad: turn on Guided Access</strong>
+          <span style="display:block;font-size:13px;line-height:1.55">It keeps you inside the examination and stops notifications popping up.</span>
+          <ol style="margin:8px 0 10px;padding-left:20px;font-size:13px;line-height:1.7">
+            <li>If it is not set up yet, ask your invigilator. It is in <b>Settings &rarr; Accessibility &rarr; Guided Access</b>.</li>
+            <li>On this screen, press the <b>side button three times</b> (the Home button on older models), then tap <b>Start</b>.</li>
+            <li>After you submit, press three times again and enter the passcode.</li>
+          </ol>
+          <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:700;cursor:pointer"><input type="checkbox" id="iosGuidedAccessCheck" style="width:20px;height:20px;flex:0 0 20px;margin:0"><span>Guided Access is on</span></label>
+        </div>
         <div class="action-row">
           <button class="btn btn-secondary" onclick="goToStep(2)"><i class="fa-solid fa-arrow-left"></i> Back</button>
           <button id="startExamBtn" class="btn btn-success" disabled onclick="startExam()"><i class="fa-solid fa-play"></i> <span id="startExamText">Waiting for verification...</span></button>
@@ -2892,7 +2902,7 @@ body{
 })();
 </script>
 <script src="/js/exam-supabase.js?v=20261122-shared-client"></script>
-<script src="/exam.js?v=20261230-fullscreen-v1"></script>
+<script src="/exam.js?v=20261230-guided-access-v1"></script>
 <script id="cn-disable-mandatory-geo-attendance">
 /* Attendance is recorded separately; it must never gate exam start or submission. */
 (function(){

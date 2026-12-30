@@ -1877,7 +1877,26 @@ function isNativeSecureExamKiosk() {
     }
 }
 
+// iPhone/iPad browsers cannot lock the screen, so the student turns on Apple's Guided Access.
+function needsGuidedAccessStep() {
+    return isAppleMobileBrowser() && !isNativeSecureExamKiosk();
+}
+(function showGuidedAccessStep() {
+    const show = () => {
+        const step = document.getElementById('iosGuidedAccessStep');
+        if (step && needsGuidedAccessStep()) step.hidden = false;
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show, { once: true });
+    else show();
+})();
+
 window.startExam = async function() {
+    const guidedAccess = document.getElementById('iosGuidedAccessCheck');
+    if (needsGuidedAccessStep() && guidedAccess && !guidedAccess.checked) {
+        showToast('Turn on Guided Access, then tick "Guided Access is on" before starting. Your attempt has not been started.', 'warning', 8000);
+        document.getElementById('iosGuidedAccessStep').scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+    }
     // Exam start no longer depends on the deployment-version manifest.
     // Eligibility, publication, attempt/session and proctoring checks remain in
     // their existing exam-start and server-side validation flows.
@@ -1887,7 +1906,7 @@ window.startExam = async function() {
     // remain active, but the unsupported/unstable iOS fullscreen API is not required.
     if (!isNativeSecureExamKiosk() && isAppleMobileBrowser()) {
         if (supportsExamFullscreen()) await enterSecureFullscreen(); // iPad: ask, but never block the start
-        showToast('iPhone/iPad: keep this exam open and turn on Guided Access if your invigilator asks. Camera monitoring, autosave and tab-switch records stay on.', 'warning', 9000);
+        showToast('iPhone/iPad: keep this exam open with Guided Access on. Camera monitoring, autosave and tab-switch records stay on.', 'warning', 9000);
     } else if (!isNativeSecureExamKiosk()) {
         if (!supportsExamFullscreen()) {
             showToast('This browser does not support the required full-screen examination mode. Your attempt has not been started.', 'error', 8000);
