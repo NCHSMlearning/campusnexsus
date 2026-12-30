@@ -160,9 +160,11 @@ let isVideoAutoRefresh = true;
     }
 
     function formatKenyaTime(date) {
-        const d = new Date(date);
-        const kenyaTime = new Date(d.getTime() + (3 * 60 * 60 * 1000));
-        return kenyaTime.toLocaleString('en-KE', {
+        // Columns without a time zone come back with no offset but hold UTC. The Nairobi
+        // conversion below is the only shift needed.
+        const bare = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(date.trim());
+        const d = new Date(bare ? date.trim().replace(' ', 'T') + 'Z' : date);
+        return d.toLocaleString('en-KE', {
             timeZone: 'Africa/Nairobi',
             year: 'numeric',
             month: 'short',
