@@ -17,6 +17,46 @@ const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&am
 const validEmail = (v: unknown): v is string => typeof v === "string" && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+// Email layout shared with the results email. Light surfaces use solid colours only:
+// a gradient or background image on them stops dark-mode mail apps from darkening the
+// background while they still lighten the text, which leaves the message unreadable.
+type Brand = { name: string; logo_url?: unknown; primary_color?: unknown; secondary_color?: unknown };
+const hex = (v: unknown, fallback: string) => /^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v) : fallback;
+
+function emailShell(brand: Brand, eyebrow: string, title: string, preview: string, rows: string) {
+  const primary = hex(brand.primary_color, "#123B63");
+  const secondary = hex(brand.secondary_color, "#16A6A1");
+  const name = esc(brand.name);
+  const logoUrl = String(brand.logo_url || "").trim();
+  const logo = /^https:\/\//i.test(logoUrl)
+    ? `<img src="${esc(logoUrl)}" width="54" height="54" alt="${name} logo" style="display:block;width:54px;height:54px;object-fit:contain;border:0;border-radius:12px;background:#ffffff;padding:5px;margin:0 auto 12px">`
+    : `<div style="width:54px;height:54px;line-height:54px;border-radius:15px;background:#ffffff;color:${primary};font-size:24px;font-weight:800;text-align:center;margin:0 auto 12px">${esc(brand.name.trim().charAt(0).toUpperCase())}</div>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#172b42;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(preview)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#f1f5f9"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e2e8f0;text-align:left">
+<tr><td align="center" style="padding:30px 24px 28px;background:${primary};background-image:linear-gradient(135deg,${primary},${secondary});color:#ffffff;text-align:center">${logo}<div style="font-size:11px;line-height:16px;letter-spacing:2px;font-weight:700;color:#dbeafe">${esc(eyebrow)}</div><div style="font-size:25px;line-height:32px;font-weight:800;color:#ffffff;margin-top:9px">${esc(title)}</div><div style="font-size:14px;line-height:21px;color:#eaf4ff;margin-top:8px">${name}</div></td></tr>
+${rows}
+<tr><td align="center" style="padding:21px 20px;background:#f8fafc;border-top:1px solid #e8eef5;text-align:center"><div style="font-size:13px;font-weight:700;color:#334b63">${name}</div><div style="font-size:12px;line-height:19px;color:#64748b;margin-top:5px">Powered by Campus Nexus</div><div style="font-size:11px;line-height:17px;color:#64748b;margin-top:8px">This is an automated notification. For help, contact your institution's administration office.</div></td></tr>
+</table><div style="font-size:11px;line-height:17px;color:#64748b;padding:14px 8px">&copy; ${new Date().getFullYear()} Campus Nexus</div></td></tr></table></body></html>`;
+}
+
+// Body blocks. Arguments named "html" must already be escaped.
+const greeting = (name: string, html: string) =>
+  `<tr><td style="padding:30px 30px 12px"><div style="font-size:17px;line-height:25px;font-weight:700;color:#142d48">Dear ${esc(name)},</div><p style="font-size:15px;line-height:24px;color:#52657a;margin:12px 0 0">${html}</p></td></tr>`;
+const summary = (heading: string, items: [string, unknown][]) =>
+  `<tr><td style="padding:14px 30px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#f8fafc;border:1px solid #e5edf5;border-radius:13px"><tr><td style="padding:18px 20px"><div style="font-size:11px;line-height:16px;letter-spacing:1.2px;font-weight:700;color:#64748b">${esc(heading)}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;font-size:14px">${
+    items.map(([label, value], i) => {
+      const line = i < items.length - 1 ? "border-bottom:1px solid #e2e8f0;" : "";
+      return `<tr><td valign="top" style="padding:10px 12px 10px 0;color:#64748b;white-space:nowrap;${line}">${esc(label)}</td><td align="right" style="padding:10px 0;color:#142d48;font-weight:700;word-break:break-word;${line}">${esc(value)}</td></tr>`;
+    }).join("")
+  }</table></td></tr></table></td></tr>`;
+const button = (brand: Brand, url: string, label: string, note: string) => {
+  const primary = hex(brand.primary_color, "#123B63");
+  return `<tr><td align="center" style="padding:22px 30px 12px;text-align:center"><a href="${esc(url)}" style="display:inline-block;background:${primary};color:#ffffff;text-decoration:none;font-size:15px;line-height:20px;font-weight:700;padding:15px 28px;border-radius:9px">${esc(label)}</a><p style="font-size:12px;line-height:19px;color:#64748b;margin:14px 0 0">${esc(note)}</p></td></tr>`;
+};
+
 type Attachment = { name: string; content: string };
 async function send(to: string, subject: string, htmlContent: string, textContent: string, attachment: Attachment[] = []) {
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -102,7 +142,7 @@ Deno.serve(async (req: Request) => {
     }
     failureStage = "institution_lookup";
     const {data:inst,error:instError}=await admin.from("institutions")
-      .select("name,logo_url,primary_color,portal_domain,custom_login_url,website_url,school_code")
+      .select("name,logo_url,primary_color,secondary_color,portal_domain,custom_login_url,website_url,school_code")
       .eq("id",profile.institution_id).maybeSingle();
     if(instError || !inst) return reply({success:false,error:"Institution details could not be loaded."},409,origin);
 
@@ -121,42 +161,22 @@ Deno.serve(async (req: Request) => {
     const role=String(profile.role).toLowerCase();
     const program=role==="student" ? String(profile.program||"Not specified") : String(profile.department||"Not specified");
     const identifier=String(profile.admission_number||profile.student_id||profile.staff_id||"To be assigned");
-    const accent=/^#[0-9a-f]{6}$/i.test(String(inst.primary_color||""))?String(inst.primary_color):"#087f79";
-    const logo=String(inst.logo_url||"").startsWith("https://")?'<img src="'+esc(inst.logo_url)+'" alt="'+esc(institution)+'" style="max-width:76px;max-height:64px;object-fit:contain;display:block;margin:0 auto 14px">':"";
+    const brand: Brand = { ...inst, name: institution };
     const subject="Your account has been approved — "+institution;
-    const html=`
-      <div style="margin:0;padding:36px 12px;background:#f4f3f8;background-image:linear-gradient(#f4f3f8,#f4f3f8);font-family:Arial,Helvetica,sans-serif;color:#241b32">
-        <div style="max-width:640px;margin:0 auto;border-radius:18px;overflow:hidden;background:#fff;background-image:linear-gradient(#fff,#fff);border:1px solid #e8e2ee">
-          <div style="padding:30px 32px 34px;text-align:center;background:linear-gradient(125deg,#35105f 0%,#4a145f 65%,${esc(accent)} 100%);color:#fff">
-            <div style="font-size:11px;letter-spacing:3px;font-weight:700;color:#f2c5e6">CAMPUS NEXUS</div>
-            <div style="width:66px;height:66px;line-height:66px;border-radius:50%;margin:20px auto 14px;background:#f7e5f2;background-image:linear-gradient(#f7e5f2,#f7e5f2);color:#92146f;font-size:34px;font-weight:bold">✓</div>
-            <div style="font-size:27px;line-height:1.2;font-weight:800">You're officially approved!</div>
-            <p style="margin:10px 0 0;color:#f3dced;font-size:14px">${esc(institution)}</p>
-          </div>
-          <div style="padding:34px 36px 30px">
-            ${logo}
-            <p style="font-size:16px;margin:0 0 14px">Hello <strong>${esc(name)}</strong>,</p>
-            <p style="font-size:14px;line-height:1.8;color:#625b6b;margin:0 0 22px">Great news! Your ${esc(role)} account has been reviewed and approved by <strong>${esc(institution)}</strong>. Your account is now active and your portal access has been enabled.</p>
-            <div style="padding:20px 22px;border:1px solid #ead8e8;border-radius:13px;background:#fcf5fb;background-image:linear-gradient(#fcf5fb,#fcf5fb);margin:0 0 24px">
-              <div style="font-size:11px;letter-spacing:1.5px;font-weight:700;color:#a41478;margin-bottom:12px">YOUR APPROVED ACCOUNT</div>
-              <table style="width:100%;border-collapse:collapse;font-size:13px">
-                <tr><td style="padding:8px 0;color:#7a7182;width:38%">Full name</td><td style="padding:8px 0;font-weight:700;color:#30243d">${esc(name)}</td></tr>
-                <tr><td style="padding:8px 0;color:#7a7182">Account type</td><td style="padding:8px 0;font-weight:700;text-transform:capitalize">${esc(role)}</td></tr>
-                <tr><td style="padding:8px 0;color:#7a7182">${role==="student"?"Admission number":"Staff number"}</td><td style="padding:8px 0;font-weight:700">${esc(identifier)}</td></tr>
-                <tr><td style="padding:8px 0;color:#7a7182">${role==="student"?"Programme":"Department"}</td><td style="padding:8px 0;font-weight:700">${esc(program)}</td></tr>
-                <tr><td style="padding:8px 0;color:#7a7182">Institution</td><td style="padding:8px 0;font-weight:700">${esc(institution)}</td></tr>
-              </table>
-            </div>
-            <!--admission-pack-->
-            <div style="text-align:center;margin:28px 0 22px">
-              <a href="${esc(portalUrl)}" style="display:inline-block;padding:16px 30px;border-radius:11px;background:#a41478;background-image:linear-gradient(#a41478,#a41478);color:#fff;text-decoration:none;font-weight:700;font-size:14px">${portalLabel}&nbsp; →</a>
-            </div>
-            <p style="font-size:12px;line-height:1.7;color:#817889;text-align:center">Sign in with the email address and password you set when you applied. If you have not set a password or cannot sign in, use the password reset option on the login page.</p>
-            <div style="border-top:1px solid #edf1f5;margin-top:26px;padding-top:18px;font-size:12px;line-height:1.7;color:#718096">Welcome aboard. We look forward to supporting your learning and professional journey.</div>
-          </div>
-          <div style="padding:18px 30px;background:#f8f5fa;background-image:linear-gradient(#f8f5fa,#f8f5fa);text-align:center;color:#776b80;font-size:11px">Campus Nexus · Secure digital campus platform<br>Automated account notification — please do not reply to this email.</div>
-        </div>
-      </div>`;
+    const html=emailShell(
+      brand,
+      "ACCOUNT APPROVAL",
+      "You're officially approved!",
+      "Your "+role+" account is now active.",
+      greeting(name, "Great news! Your "+esc(role)+" account has been reviewed and approved by <strong>"+esc(institution)+"</strong>. Your account is now active and your portal access has been enabled.") +
+      summary("YOUR APPROVED ACCOUNT", [
+        ["Full name", name], ["Account type", role.charAt(0).toUpperCase()+role.slice(1)],
+        [role==="student"?"Admission number":"Staff number", identifier],
+        [role==="student"?"Programme":"Department", program],
+      ]) +
+      "<!--admission-pack-->" +
+      button(brand, portalUrl, portalLabel, "Sign in with the email address and password you set when you applied. If you have not set a password or cannot sign in, use the password reset option on the login page."),
+    );
     const textContent=`Hello ${name}, your ${role} account at ${institution} has been approved. Your login access is enabled. Programme/Department: ${program}. Account number: ${identifier}. ${portalLabel}: ${portalUrl}`;
 
     failureStage = "admission_pack";
@@ -186,7 +206,7 @@ Deno.serve(async (req: Request) => {
       }
     }
     const packHtml = links.length
-      ? '<div style="margin:0 0 20px;font-size:13px;line-height:1.8;color:#30243d"><strong>Your admission documents</strong><ul style="margin:8px 0 0;padding-left:20px">'+links.join("")+"</ul></div>"
+      ? '<tr><td style="padding:14px 30px 0;font-size:13px;line-height:1.8;color:#142d48"><strong>Your admission documents</strong><ul style="margin:8px 0 0;padding-left:20px">'+links.join("")+"</ul></td></tr>"
       : "";
     failureStage = "brevo_delivery";
     const messageId=await send(recipientEmail,subject,html.replace("<!--admission-pack-->",packHtml),textContent,attachments);
