@@ -331,8 +331,8 @@
                 const maxAccuracy = Number(options.maxAccuracy || ACCURACY_CONFIG.MAX_ACCEPTABLE_ACCURACY);
                 const timeout = Math.min(15000, Math.max(8000, Number(options.timeout || 12000)));
                 if (!navigator.geolocation) { showToast('Location services are not available in this browser.', 'error'); resolve(null); return; }
-                const readings = []; let watchId = null, settled = false, timer = null;
-                const finish = (location) => { if (settled) return; settled = true; if (watchId !== null) navigator.geolocation.clearWatch(watchId); if (timer) clearTimeout(timer); if (location) { location.rawReadings = readings.slice(); location.source = 'gps-watch'; this.stableLocation = location; } resolve(location || null); };
+                const readings = []; let watchId = null, settled = false, timer = null, poll = null, settle = null;
+                const finish = (location) => { if (settled) return; settled = true; if (watchId !== null) navigator.geolocation.clearWatch(watchId); if (timer) clearTimeout(timer); if (poll) clearInterval(poll); if (settle) clearTimeout(settle); if (location) { location.rawReadings = readings.slice(); location.source = 'gps-watch'; this.stableLocation = location; } resolve(location || null); };
                 const average = () => {
                     const valid = readings.filter(r => Number.isFinite(r.accuracy) && r.accuracy <= 200); if (valid.length < 3) return null;
                     const weighted = valid.reduce((a,r) => { const w=1/Math.max(1,r.accuracy); a.lat+=r.lat*w; a.lon+=r.lon*w; a.weight+=w; a.accuracy+=r.accuracy; return a; },{lat:0,lon:0,weight:0,accuracy:0});
@@ -347,6 +347,17 @@
                     const previous=readings[readings.length-1]; if(previous && r.timestamp<=previous.timestamp) return;
                     if(previous && this.calculateDistance(previous.lat,previous.lon,r.lat,r.lon)>ACCURACY_CONFIG.MAX_DRIFT*3) return;
                     readings.push(r); if(readings.length>minReadings) readings.shift();
+                    // Do not keep a student waiting for more samples: a few seconds after the
+                    // first usable one, use what there is. Fewer than three readings is still
+                    // recorded as Pending for staff to review.
+                    if(!settle) settle=setTimeout(()=>{
+                        let result=average();
+                        if(!result && readings.length){
+                            const best=readings.reduce((a,b)=>b.accuracy<a.accuracy?b:a);
+                            result={lat:best.lat,lon:best.lon,accuracy:best.accuracy,readingsCount:readings.length,stdDev:0,confidence:Math.max(0,Math.min(100,100-Math.max(0,best.accuracy-5)))};
+                        }
+                        if(result&&result.accuracy<=ACCURACY_CONFIG.CLINICAL_MAX_ACCURACY){result.verification={passed:true,reason:''};finish(result);}
+                    },6000);
                     this.updateGPSProgress(Math.min(readings.length,minReadings),minReadings);
                     if(readings.length>=3){const quick=average();if(quick&&quick.accuracy<=maxAccuracy&&quick.stdDev<=ACCURACY_CONFIG.MAX_DRIFT&&quick.confidence>=50){quick.verification={passed:true,reason:''};finish(quick);return;}}
                     if(readings.length>=minReadings){const result=average();if(result&&result.accuracy<=Math.max(maxAccuracy,ACCURACY_CONFIG.CLINICAL_MAX_ACCURACY)&&result.stdDev<=ACCURACY_CONFIG.MAX_DRIFT&&result.confidence>=50){result.verification={passed:true,reason:''};finish(result);}}
@@ -354,6 +365,9 @@
                 const onError = (error) => { console.warn('[Attendance GPS] watchPosition error:',error&&error.code,error&&error.message); if(!readings.length) finish(null); };
                 try {
                     watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:3000,timeout:10000});
+                    // A phone held still may report its position only once, so ask again
+                    // every second until there are enough readings.
+                    poll=setInterval(()=>navigator.geolocation.getCurrentPosition(onPosition,()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:5000}),1000);
                     timer=setTimeout(()=>{const result=average();const allowedAccuracy = (typeof selectedTarget !== 'undefined' && selectedTarget && selectedTarget.type === 'clinical') ? ACCURACY_CONFIG.CLINICAL_MAX_ACCURACY : maxAccuracy;
                     if(result&&result.readingsCount>=3&&result.accuracy<=allowedAccuracy&&result.stdDev<=ACCURACY_CONFIG.MAX_DRIFT&&result.confidence>=50){result.verification={passed:true,reason:''};finish(result);}else{showToast('GPS is taking too long or the signal is unstable. Check location settings and retry.','warning',5000);finish(null);}},timeout);
                 } catch(error) { console.error('[Attendance GPS] Could not start watch:',error); finish(null); }
