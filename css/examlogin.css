@@ -93,6 +93,13 @@ button:disabled{opacity:.65;cursor:wait}
 /* install banner sits at the end of the page, never over the form */
 #cn-pwa-install-card{position:relative!important;inset:auto!important;width:min(420px,calc(100% - 28px))!important;margin:0 auto 20px!important}
 
+/* on wide screens it floats over the blue panel instead */
+@media(min-width:900px){
+  #cn-pwa-install-card{position:fixed!important;z-index:20!important;left:18px!important;right:auto!important;bottom:18px!important;margin:0!important;width:min(390px,calc(50vw - 36px))!important}
+  .exam-login-visual{position:sticky;top:0;align-self:start;height:100svh;min-height:0}
+  body:has(#cn-pwa-install-card:not([hidden])) .exam-login-visual{padding-bottom:110px}
+  body:has(#cn-pwa-install-card:not([hidden])) .exam-visual-note{display:none}
+}
 @media(max-width:899px){
   .exam-login-shell{display:block;min-height:0}
   .exam-login-visual{display:none}
