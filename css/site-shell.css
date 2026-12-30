@@ -78,3 +78,10 @@ html body.cns-page .hero h1{color:var(--cns-hero-ink)!important}
 html body.cns-page:has(.crumb) main{background:var(--cns-card);border-color:var(--cns-line)}
 html[data-palette="midnight"] body.cns-page:has(.crumb) main :is(p,li){color:var(--cns-body)}
 body.cns-page>main.wrap{padding-top:32px}
+
+/* footer logo is part of the footer: emblem and lettering, no white tile */
+html body .cn-wordmark,html body .cns-footer a.cns-brand.cn-wordmark{display:inline-flex!important;align-items:center;gap:12px;margin:0 0 14px;padding:0;text-decoration:none}
+.cn-wordmark img,.cns-footer .cns-brand.cn-wordmark img{width:76px;height:auto;max-width:76px;background:none;padding:0;margin:0;border-radius:0;filter:drop-shadow(0 0 1px rgba(255,255,255,.75)) drop-shadow(0 0 14px rgba(120,150,255,.45))}
+.cn-wordmark span{display:block;font-size:22px;font-weight:800;line-height:1.15;color:#fff;letter-spacing:-.3px}
+.cn-wordmark span b{color:#ffb020;font-weight:800}
+.cn-wordmark small{display:block;font-size:11.5px;font-weight:600;letter-spacing:0;color:rgba(255,255,255,.72)}

@@ -103,7 +103,7 @@
 <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3" defer></script>
 
 <!-- Campus Nexus performance optimization layer: keeps hero geometry stable and defers non-critical effects. -->
-<link rel="preload" as="image" href="https://campusnexus.co.ke/images/showcase/portfolio-education.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="/images/showcase/screen-education.jpg" fetchpriority="high">
 
 <!-- Google AdSense site verification / publisher loader -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9019033253872768" crossorigin="anonymous"></script>
@@ -613,11 +613,24 @@ html body .container,html body .nav .container,html body .fold-body .container{w
 html body .fold-body .container{padding-inline:0}
 html body .folds,html body .cn-team{max-width:none;width:100%}
 html body .head,html body .cn-pricing-head,html body .cn-more-head,html body .cn-education-intro{max-width:920px}
-/* founder photos stay square so faces are not cut off on wide screens */
-html body .cn-founder .cn-founder-portrait{aspect-ratio:1/1;max-height:none;margin:0}
-html body .cn-founder .cn-founder-portrait img{width:100%;height:100%;object-fit:cover;object-position:center top}
-@media(min-width:1100px){html body .cn-founder{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center}}
-@media(max-width:1099px){html body .cn-founder .cn-founder-portrait{max-width:520px;width:100%;margin-inline:auto}}
+/* founder photos fill the top of each card and fade into it */
+html body .cn-founder-pair{max-width:1040px;margin-inline:auto}
+html body .cn-founder{display:flex;flex-direction:column;align-items:stretch}
+html body .cn-founder .cn-founder-portrait{aspect-ratio:1/1;max-width:none;max-height:none;width:100%;margin:0;background:none}
+html body .cn-founder .cn-founder-portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top;-webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent)}
+html body .cn-founder .cn-founder-info{position:relative;margin-top:-52px}
+@media(max-width:860px){html body .cn-founder-pair{grid-template-columns:1fr;max-width:520px}}
+/* slider shows each screen whole, with its caption underneath */
+html body .hero-slide{background:var(--night)}
+html body .hero-slide img{object-fit:contain;object-position:center top}
+html body .hero-slide figcaption{padding:28px 24px 46px}
+@media(max-width:600px){html body .hero-slide figcaption{padding:16px 16px 40px}html body .hero-slide figcaption strong{font-size:15px}}
+/* footer logo is part of the footer: emblem and lettering, no white tile */
+html body .cn-wordmark,html body .cns-footer a.cns-brand.cn-wordmark{display:inline-flex!important;align-items:center;gap:12px;margin:0 0 14px;padding:0;text-decoration:none}
+.cn-wordmark img,.cns-footer .cns-brand.cn-wordmark img{width:76px;height:auto;max-width:76px;background:none;padding:0;margin:0;border-radius:0;filter:drop-shadow(0 0 1px rgba(255,255,255,.75)) drop-shadow(0 0 14px rgba(120,150,255,.45))}
+.cn-wordmark span{display:block;font-size:22px;font-weight:800;line-height:1.15;color:#fff;letter-spacing:-.3px}
+.cn-wordmark span b{color:#ffb020;font-weight:800}
+.cn-wordmark small{display:block;font-size:11.5px;font-weight:600;letter-spacing:0;color:rgba(255,255,255,.72)}
 </style>
 <style id="campusnexus-live-support-v2">
 .agent-chat{right:20px;bottom:20px;z-index:10080;font-family:inherit}
@@ -691,19 +704,19 @@ html body .cn-founder .cn-founder-portrait img{width:100%;height:100%;object-fit
     <div class="hero-showcase" id="heroShowcase" role="region" aria-label="CampusNexus product showcase" aria-roledescription="carousel" tabindex="0">
       <div class="hero-slides">
         <figure class="hero-slide is-active" aria-hidden="false">
-          <img src="https://campusnexus.co.ke/images/showcase/portfolio-education.jpg" width="1600" height="900" alt="CampusNexus education technology platform" loading="eager" fetchpriority="high" decoding="async">
+          <img src="/images/showcase/screen-education.jpg" width="731" height="361" alt="CampusNexus education technology platform" loading="eager" fetchpriority="high" decoding="async">
           <figcaption><span>01 · EDUCATION TECHNOLOGY</span><strong>Connected learning and institution management</strong></figcaption>
         </figure>
         <figure class="hero-slide" aria-hidden="true">
-          <img src="https://campusnexus.co.ke/images/showcase/portfolio-business.jpg" width="1600" height="900" alt="CampusNexus business management systems" loading="lazy" decoding="async">
+          <img src="/images/showcase/screen-business.jpg" width="727" height="310" alt="CampusNexus business management systems" loading="lazy" decoding="async">
           <figcaption><span>02 · BUSINESS SYSTEMS</span><strong>Smarter operations, all in one place</strong></figcaption>
         </figure>
         <figure class="hero-slide" aria-hidden="true">
-          <img src="https://campusnexus.co.ke/images/showcase/portfolio-websites.jpg" width="1600" height="900" alt="CampusNexus website and e-commerce projects" loading="lazy" decoding="async">
+          <img src="/images/showcase/screen-websites.jpg" width="729" height="301" alt="CampusNexus website and e-commerce projects" loading="lazy" decoding="async">
           <figcaption><span>03 · WEBSITES &amp; E-COMMERCE</span><strong>Digital experiences built to move brands forward</strong></figcaption>
         </figure>
         <figure class="hero-slide" aria-hidden="true">
-          <img src="https://campusnexus.co.ke/images/showcase/portfolio-custom.jpg" width="1600" height="900" alt="CampusNexus custom application development" loading="lazy" decoding="async">
+          <img src="/images/showcase/screen-custom.jpg" width="728" height="309" alt="CampusNexus custom application development" loading="lazy" decoding="async">
           <figcaption><span>04 · CUSTOM APPLICATIONS</span><strong>Purpose-built software for the way you work</strong></figcaption>
         </figure>
       </div>
@@ -769,7 +782,7 @@ html body .cn-founder .cn-founder-portrait img{width:100%;height:100%;object-fit
 
     <div class="case-grid">
       <article class="case-card">
-        <div class="case-image"><img src="https://campusnexus.co.ke/images/showcase/portfolio-education.jpg" width="1600" height="900" alt="CampusNexus education technology platform" loading="eager" fetchpriority="high" decoding="async"></div>
+        <div class="case-image"><img src="/images/showcase/screen-education.jpg" width="731" height="361" alt="CampusNexus education technology platform" loading="eager" fetchpriority="high" decoding="async"></div>
         <div class="case-content">
           <div class="case-meta"><span>EDUCATION SOLUTION</span><small>LMS · PORTALS · EXAMS</small></div>
           <h3>Education Management Platform</h3>
@@ -780,7 +793,7 @@ html body .cn-founder .cn-founder-portrait img{width:100%;height:100%;object-fit
       </article>
 
       <article class="case-card">
-        <div class="case-image"><img src="https://campusnexus.co.ke/images/showcase/portfolio-business.jpg" width="1600" height="900" alt="CampusNexus business management systems" loading="lazy" decoding="async"></div>
+        <div class="case-image"><img src="/images/showcase/screen-business.jpg" width="727" height="310" alt="CampusNexus business management systems" loading="lazy" decoding="async"></div>
         <div class="case-content">
           <div class="case-meta business"><span>BUSINESS SOLUTION</span><small>POS · INVENTORY · SALES</small></div>
           <h3>Business POS System</h3>
@@ -791,7 +804,7 @@ html body .cn-founder .cn-founder-portrait img{width:100%;height:100%;object-fit
       </article>
 
       <article class="case-card">
-        <div class="case-image"><img src="https://campusnexus.co.ke/images/showcase/portfolio-websites.jpg" width="1600" height="900" alt="CampusNexus website and e-commerce projects" loading="lazy" decoding="async"></div>
+        <div class="case-image"><img src="/images/showcase/screen-websites.jpg" width="729" height="301" alt="CampusNexus website and e-commerce projects" loading="lazy" decoding="async"></div>
         <div class="case-content">
           <div class="case-meta web"><span>WEB SOLUTION</span><small>CORPORATE · E-COMMERCE · CMS</small></div>
           <h3>Corporate Websites & Digital Experiences</h3>
@@ -802,7 +815,7 @@ html body .cn-founder .cn-founder-portrait img{width:100%;height:100%;object-fit
       </article>
 
       <article class="case-card">
-        <div class="case-image"><img src="https://campusnexus.co.ke/images/showcase/portfolio-custom.jpg" width="1600" height="900" alt="CampusNexus custom application development" loading="lazy" decoding="async"></div>
+        <div class="case-image"><img src="/images/showcase/screen-custom.jpg" width="728" height="309" alt="CampusNexus custom application development" loading="lazy" decoding="async"></div>
         <div class="case-content">
           <div class="case-meta custom"><span>CUSTOM SOFTWARE</span><small>DASHBOARDS · WORKFLOWS · APIS</small></div>
           <h3>Custom Management Applications</h3>
@@ -948,7 +961,7 @@ html body .cn-founder .cn-founder-portrait img{width:100%;height:100%;object-fit
  <div class="head"><h2 id="cn-founders-heading">Meet our founders</h2><p>Healthcare educators building practical technology for institutions and businesses.</p></div>
  <div class="cn-founder-pair">
   <article class="cn-founder" aria-labelledby="cn-founder-title">
-   <figure class="cn-founder-portrait"><img src="https://raw.githubusercontent.com/matoka1/kevin-matoka-portfolio/main/assets/images/WhatsApp%20Image%202026-02-26%20at%2022.23.05.jpeg" width="720" height="720" alt="Kevin Matoka Tiong’i, Founder &amp; Main Engineer of CampusNexus" loading="lazy" decoding="async"></figure>
+   <figure class="cn-founder-portrait"><img src="/images/staff/founder.jpg" width="960" height="960" alt="Kevin Matoka Tiong’i, Founder &amp; Main Engineer of CampusNexus" loading="lazy" decoding="async"></figure>
    <div class="cn-founder-info">
     <h3 id="cn-founder-title">Kevin Matoka Tiong’i</h3>
     <div class="cn-founder-role">Founder &amp; Main Engineer</div>
@@ -1005,7 +1018,7 @@ html body .cn-founder .cn-founder-portrait img{width:100%;height:100%;object-fit
 <section class="section soft" id="direct-contact"><div class="container"><div class="head"><span class="tag">TALK TO OUR TEAM</span><h2>Let's build something <span>great together.</span></h2><p>Reach CampusNexus directly. Choose the contact method that works best for you.</p></div><div class="solution-grid" style="grid-template-columns:repeat(3,1fr)"><a class="solution" href="mailto:info.campusnexus@gmail.com?subject=CampusNexus%20Enquiry"><div class="solution-icon"><i class="fa-solid fa-envelope"></i></div><h3>Email Us</h3><p>Send your project brief or questions directly to our business email.</p><span class="link">info.campusnexus@gmail.com</span></a><a class="solution" href="https://wa.me/254790969743?text=Hello%20CampusNexus%2C%20I%27d%20like%20to%20enquire%20about%20your%20services." target="_blank" rel="noopener"><div class="solution-icon"><i class="fa-brands fa-whatsapp"></i></div><h3>WhatsApp Us</h3><p>Chat with us directly about websites, portals and custom systems.</p><span class="link">0790 969 743</span></a><a class="solution" href="tel:+254790969743"><div class="solution-icon"><i class="fa-solid fa-phone"></i></div><h3>Call Us</h3><p>Speak to our team about your requirements and next steps.</p><span class="link">0790 969 743</span></a></div></div></section>
 </div>
 
-<footer class="footer" data-cms-component="footer"><div class="container footer-grid"><div><a class="footer-brand-image" href="#home" aria-label="CampusNexus home"><img decoding="async" decoding="async" src="https://campusnexus.co.ke/images/campus-nexus-original-logo.webp" width="172" height="58" alt="Campus Nexus official logo"></a><p data-cms-field="footer.description">We design, build and support digital solutions that help organizations work smarter, grow faster and serve better.</p></div><div><h4>Products</h4><a href="/education-erp.html">Education ERP</a><a href="/campus-pos.html">Campus POS</a><a href="/business-solutions.html">Websites & Custom Apps</a><a href="/pricing.html">Education ERP Pricing</a></div><div><h4>Company</h4><a href="/company.html">About CampusNexus</a><a href="/our-work.html">Our Work</a><a href="#leadership">Our Team</a><a href="#process">How We Work</a><a href="#industries">Industries</a><a href="#faq">FAQ</a></div><div><h4>Contact</h4><a href="mailto:info.campusnexus@gmail.com">info.campusnexus@gmail.com</a><a href="tel:+254790969743">+254 790 969 743</a><a href="https://wa.me/254790969743" target="_blank" rel="noopener">WhatsApp CampusNexus</a><a href="#" onclick="openBooking();return false">Book a Consultation</a><a href="/login">Institution Platform</a></div></div><div class="container bottom">© 2026 CampusNexus. All rights reserved. <span class="footer-legal"><a href="/blog.html">Journal</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span></div></footer>
+<footer class="footer" data-cms-component="footer"><div class="container footer-grid"><div><a class="cn-wordmark" href="#home" aria-label="CampusNexus home"><img src="/images/cn-emblem.png" width="320" height="270" alt="" loading="lazy"><span>Campus<b>Nexus</b><small>Smart Campus. Connected Future.</small></span></a><p data-cms-field="footer.description">We design, build and support digital solutions that help organizations work smarter, grow faster and serve better.</p></div><div><h4>Products</h4><a href="/education-erp.html">Education ERP</a><a href="/campus-pos.html">Campus POS</a><a href="/business-solutions.html">Websites & Custom Apps</a><a href="/pricing.html">Education ERP Pricing</a></div><div><h4>Company</h4><a href="/company.html">About CampusNexus</a><a href="/our-work.html">Our Work</a><a href="#leadership">Our Team</a><a href="#process">How We Work</a><a href="#industries">Industries</a><a href="#faq">FAQ</a></div><div><h4>Contact</h4><a href="mailto:info.campusnexus@gmail.com">info.campusnexus@gmail.com</a><a href="tel:+254790969743">+254 790 969 743</a><a href="https://wa.me/254790969743" target="_blank" rel="noopener">WhatsApp CampusNexus</a><a href="#" onclick="openBooking();return false">Book a Consultation</a><a href="/login">Institution Platform</a></div></div><div class="container bottom">© 2026 CampusNexus. All rights reserved. <span class="footer-legal"><a href="/blog.html">Journal</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span></div></footer>
 
 <button class="back" id="back" type="button" aria-label="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-arrow-up"></i></button>
 
