@@ -4,7 +4,8 @@
 const CONFIG = { 
     SUPABASE_URL: 'https://irahplkvocaakjxuisto.supabase.co',
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX',
-    FACE_MODEL_URL: 'https://justadudewhohacks.github.io/face-api.js/models',
+    FACE_MODEL_URL: 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights',
+    FACE_MODEL_FALLBACK_URL: 'https://justadudewhohacks.github.io/face-api.js/models',
     FACE_DETECTION_INTERVAL: 650,
     // Slightly more sensitive detection plus adaptive frame brightening improves
     // reliability in dim rooms without relaxing the one-person requirement.
@@ -352,6 +353,12 @@ let faceModelsLoaded = false;
 let faceDetectionCanvas = null;
 let faceDetectionContext = null;
 
+// Average brightness (0-255) of the last camera frame examined.
+let faceFrameLuma = 128;
+
+// Copy the camera frame and correct its exposure for detection only: dim pictures are
+// lifted and washed-out ones darkened. Pixels are changed directly because Safari
+// ignores canvas filters. The preview, recording and snapshots are not touched.
 function getEnhancedFaceDetectionFrame(videoElement) {
     if (!videoElement || !videoElement.videoWidth || !videoElement.videoHeight) return videoElement;
     try {
@@ -359,20 +366,32 @@ function getEnhancedFaceDetectionFrame(videoElement) {
             faceDetectionCanvas = document.createElement('canvas');
             faceDetectionContext = faceDetectionCanvas.getContext('2d', { willReadFrequently: true });
         }
+        // Same size as the video, so face boxes line up with the preview.
         const width = videoElement.videoWidth;
         const height = videoElement.videoHeight;
         if (faceDetectionCanvas.width !== width || faceDetectionCanvas.height !== height) {
             faceDetectionCanvas.width = width;
             faceDetectionCanvas.height = height;
         }
-
-        // Brighten and gently increase contrast for face detection only.
-        // The original camera feed remains unchanged and is still displayed.
-        faceDetectionContext.save();
-        faceDetectionContext.clearRect(0, 0, width, height);
-        faceDetectionContext.filter = 'brightness(1.28) contrast(1.12)';
         faceDetectionContext.drawImage(videoElement, 0, 0, width, height);
-        faceDetectionContext.restore();
+        const image = faceDetectionContext.getImageData(0, 0, width, height);
+        const pixels = image.data;
+        let total = 0, samples = 0;
+        for (let i = 0; i < pixels.length; i += 64) {
+            total += pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114;
+            samples++;
+        }
+        faceFrameLuma = total / Math.max(1, samples);
+        const gamma = Math.min(2.6, Math.max(0.25, Math.log(0.5) / Math.log(Math.min(250, Math.max(8, faceFrameLuma)) / 255)));
+        if (Math.abs(gamma - 1) < 0.1) return faceDetectionCanvas;
+        const table = new Uint8ClampedArray(256);
+        for (let v = 0; v < 256; v++) table[v] = 255 * Math.pow(v / 255, gamma);
+        for (let i = 0; i < pixels.length; i += 4) {
+            pixels[i] = table[pixels[i]];
+            pixels[i + 1] = table[pixels[i + 1]];
+            pixels[i + 2] = table[pixels[i + 2]];
+        }
+        faceDetectionContext.putImageData(image, 0, 0);
         return faceDetectionCanvas;
     } catch (error) {
         console.warn('Enhanced camera frame unavailable; using original frame:', error);
@@ -380,21 +399,39 @@ function getEnhancedFaceDetectionFrame(videoElement) {
     }
 }
 
-async function loadFaceDetectionModels() {
-    if (faceModelsLoaded) return true;
-    try {
-        await Promise.all([
-            faceapi.nets.tinyFaceDetector.loadFromUri(CONFIG.FACE_MODEL_URL),
-            faceapi.nets.faceLandmark68Net.loadFromUri(CONFIG.FACE_MODEL_URL)
-        ]);
-        faceModelsLoaded = true;
-        console.log('✅ Face detection models loaded');
-        return true;
-    } catch (error) {
-        console.warn('Face detection not available:', error);
-        return false;
-    }
+let faceModelsPromise = null;
+function loadFaceDetectionModels() {
+    if (faceModelsLoaded) return Promise.resolve(true);
+    if (faceModelsPromise) return faceModelsPromise;
+    const loadFrom = url => Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(url),
+        faceapi.nets.faceLandmark68Net.loadFromUri(url)
+    ]);
+    faceModelsPromise = (async () => {
+        try {
+            await loadFrom(CONFIG.FACE_MODEL_URL).catch(() => loadFrom(CONFIG.FACE_MODEL_FALLBACK_URL));
+            // The first run of each model is slow while the graphics code is prepared,
+            // so do it on a blank picture before the student opens the camera.
+            const blank = document.createElement('canvas');
+            blank.width = blank.height = 128;
+            for (const inputSize of [224, CONFIG.FACE_INPUT_SIZE]) {
+                await faceapi.detectAllFaces(blank, new faceapi.TinyFaceDetectorOptions({ inputSize }));
+            }
+            await faceapi.nets.faceLandmark68Net.detectLandmarks(blank);
+            faceModelsLoaded = true;
+            console.log('✅ Face detection models ready');
+            return true;
+        } catch (error) {
+            console.warn('Face detection not available:', error);
+            faceModelsPromise = null;
+            return false;
+        }
+    })();
+    return faceModelsPromise;
 }
+window.addEventListener('load', () => {
+    if (typeof faceapi !== 'undefined') setTimeout(loadFaceDetectionModels, 300);
+});
 
 
 // Estimate relative head orientation from 68 facial landmarks.
@@ -435,7 +472,7 @@ function estimateHeadPose(landmarks) {
     }
 }
 
-async function fastDetectFace(videoElement) {
+async function fastDetectFace(videoElement, { inputSize = CONFIG.FACE_INPUT_SIZE, landmarks = true } = {}) {
     if (!videoElement || !videoElement.srcObject) return null;
     if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
         !videoElement.videoWidth || !videoElement.videoHeight) return null;
@@ -445,14 +482,22 @@ async function fastDetectFace(videoElement) {
             if (!loaded) return null;
         }
         const options = new faceapi.TinyFaceDetectorOptions({
-            inputSize: CONFIG.FACE_INPUT_SIZE,
+            inputSize,
             scoreThreshold: CONFIG.FACE_SCORE_THRESHOLD
         });
         // Run detection on a gently brightened copy to reduce false negatives in dim rooms.
         // Keep the original video for the student's preview and proctoring snapshots.
         const detectionFrame = getEnhancedFaceDetectionFrame(videoElement);
         // Landmarks let us estimate head orientation; face presence alone is not enough.
-        const results = await faceapi.detectAllFaces(detectionFrame, options).withFaceLandmarks();
+        if (!landmarks) return await faceapi.detectAllFaces(detectionFrame, options);
+        let results = await faceapi.detectAllFaces(detectionFrame, options).withFaceLandmarks();
+        // During the exam, try other detector sizes before reporting nobody there, so
+        // poor lighting is not mistaken for the student leaving.
+        for (const size of [224, 416]) {
+            if (results.length) break;
+            results = await faceapi.detectAllFaces(detectionFrame,
+                new faceapi.TinyFaceDetectorOptions({ inputSize: size, scoreThreshold: CONFIG.FACE_SCORE_THRESHOLD })).withFaceLandmarks();
+        }
         return results.map(result => ({
             ...result.detection,
             landmarks: result.landmarks,
@@ -1714,6 +1759,27 @@ function updateStartButton() {
 // ============================================================
 // testCamera - NO RECURSION
 // ============================================================
+// Look for a face in the lobby, trying several detector sizes so near, far, dim and
+// bright pictures all get a chance. Stops as soon as exactly one face is seen.
+async function findLobbyFace(video, timeoutMs, onMiss) {
+    const sizes = [224, 320, 416];
+    const deadline = Date.now() + timeoutMs;
+    let faces = null;
+    for (let attempt = 0; Date.now() < deadline; attempt++) {
+        faces = await fastDetectFace(video, { inputSize: sizes[attempt % sizes.length], landmarks: false });
+        if (faces && faces.length === 1) return faces;
+        if (onMiss) onMiss(faces ? faces.length : 0, attempt);
+        await new Promise(resolve => setTimeout(resolve, 60));
+    }
+    return faces;
+}
+
+function lightingAdvice() {
+    if (faceFrameLuma < 35) return 'It is very dark. Face a lamp or window.';
+    if (faceFrameLuma > 215) return 'The light is too strong. Move away from it.';
+    return 'Look straight at the camera with your whole face in view.';
+}
+
 window.testCamera = async function() {
     console.log('📷 testCamera called');
     
@@ -1771,36 +1837,17 @@ window.testCamera = async function() {
         AppState.cameraWorking = true;
 
         await loadFaceDetectionModels();
-        console.log('📷 Face detection models loaded');
 
-        let faceDetected = false;
-        let attempts = 0;
-        const maxAttempts = 5;
-        
-        while (attempts < maxAttempts && !faceDetected) {
-            await new Promise(r => setTimeout(r, 200));
-            attempts++;
-            
-            try {
-                const detections = await fastDetectFace(cameraVideo);
-                if (detections && detections.length === 1) {
-                    faceDetected = true;
-                    console.log('“· Face detected!');
-                    break;
-                } else if (detections && detections.length > 1) {
-                    if (faceCountDisplay) faceCountDisplay.textContent = `👤 ${detections.length} faces ⚠️`;
-                    if (cameraStatusMessage) {
-                        cameraStatusMessage.className = 'camera-status-text warning';
-                        cameraStatusMessage.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${detections.length} faces detected - only 1 allowed`;
-                    }
-                    await new Promise(r => setTimeout(r, 500));
-                } else {
-                    if (faceCountDisplay) faceCountDisplay.textContent = '👤 0 faces';
-                }
-            } catch (e) {
-                console.warn('Face detection attempt', attempts, 'failed:', e);
+        const found = await findLobbyFace(cameraVideo, 20000, (count, attempt) => {
+            // Brighten a dim preview so the student can see themselves.
+            if (cameraVideo) cameraVideo.style.filter = faceFrameLuma < 80 ? 'brightness(' + Math.min(1.9, 100 / Math.max(30, faceFrameLuma)).toFixed(2) + ')' : '';
+            if (faceCountDisplay) faceCountDisplay.textContent = count > 1 ? `👤 ${count} faces ⚠️` : '👤 0 faces';
+            if (cameraStatusMessage && attempt >= 3) {
+                cameraStatusMessage.className = 'camera-status-text warning';
+                cameraStatusMessage.textContent = count > 1 ? `${count} faces detected - only 1 allowed` : lightingAdvice();
             }
-        }
+        });
+        const faceDetected = !!found && found.length === 1;
 
         if (faceDetected) {
             AppState.faceVerified = true;
@@ -1995,7 +2042,7 @@ window.startExam = async function() {
     // student identity, exam publication and retake authorization.
     // ========================================================
     const cameraVideo = document.getElementById('cameraVideo');
-    const detections = await fastDetectFace(cameraVideo);
+    const detections = await findLobbyFace(cameraVideo, 4000);
     if (!detections || detections.length !== 1) {
         showToast('❌ Face verification failed. Please try again.', 'error');
         return;
