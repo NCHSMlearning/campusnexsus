@@ -7,6 +7,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Campus Nexus | Platform Admin</title>
     <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v4"></script>
+<script>
+/* Run a module's first data load when its tab is first opened, not at sign-in. */
+window.cnWhenTabOpen=function(id,run){var s=document.getElementById(id);if(!s||s.classList.contains('active')){run();return;}var o=new MutationObserver(function(){if(s.classList.contains('active')){o.disconnect();run();}});o.observe(s,{attributes:true,attributeFilter:['class']});};
+</script>
     <script src="../code-protection.js?v=20261209-loadfix1" defer></script> 
     <link rel="icon" type="image/png" href="../../images/logo-icon.png?v=20261121" sizes="any">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" defer></script>
@@ -16,6 +20,7 @@
     <!-- FullCalendar v6 injects its own styles; no separate CSS file is required. -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261229-nohas-v1">
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
     <style>
     /* Unit Registration Management Styles */
@@ -664,9 +669,9 @@ main.main>header{width:100%;max-width:100%;min-width:0}
 .sidebar-account-footer .logout-shortcut{margin-left:auto;font-size:10px;font-weight:500;color:#fca5a5;opacity:.8}
 @media(max-width:768px){.sidebar-account-footer{padding-bottom:8px}}
 </style>
-  <link rel="stylesheet" href="../../css/superadmin-mobile-fixes.css?v=20261120-sidebar-v2">
+  <link rel="stylesheet" href="../../css/superadmin-mobile-fixes.css?v=20261219-mobile-v3">
     <link rel="stylesheet" href="../../css/nchsm-superadmin-responsive.css?v=20261219-mobile-v3">
-<link rel="stylesheet" href="../css/superadmin-performance-mobile.css?v=20261220-perf-v1">
+    <link rel="stylesheet" href="../css/superadmin-performance-mobile.css?v=20261230-lazy-v1">
 
 <style id="teaching-portfolio-inactive-guard">#mainNav a[aria-disabled="true"][data-tab="lecturer-reports-review"]{pointer-events:none!important;user-select:none!important}#lecturer-reports-review{display:none!important}</style>
 
@@ -1196,7 +1201,6 @@ body{background:var(--admin-canvas)!important;color:var(--admin-ink)!important}
 }
 </style>
 
-<link rel="stylesheet" href="/css/campus-nexus-light-mode-system.css?v=20261218-light-system-v1">
 </head>
 <body>
     <div class="container">
@@ -1769,6 +1773,7 @@ body{background:var(--admin-canvas)!important;color:var(--admin-ink)!important}
                         <span style="margin-left: auto; background: #ec4899; padding: 0 8px; border-radius: 20px; font-size: 9px; color: white; font-weight: 700;">NEW</span>
                     </a>
                 </li>
+<li style="margin-bottom:2px;"><a href="#" data-tab="platform-analytics" style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;color:white;text-decoration:none;font-size:14px;font-weight:650;background:rgba(20,184,166,.16);border-left:3px solid #5eead4;"><i class="fas fa-chart-pie" style="width:20px;text-align:center;color:#5eead4;"></i><span>Platform Analytics</span><span style="margin-left:auto;background:#0f766e;padding:2px 7px;border-radius:12px;font-size:9px;">LIVE</span></a></li>
 <!-- 👇 ADD THIS NEW CERTIFICATE MANAGEMENT LINK 👇 -->
 <li style="margin-bottom: 2px;">
     <a 
@@ -1972,6 +1977,12 @@ body{background:var(--admin-canvas)!important;color:var(--admin-ink)!important}
                         <i class="fas fa-file-upload" style="width: 20px; text-align: center; color: #f472b6;"></i>
                         <span>Resources</span>
                         <span style="margin-left: auto; background: #ec4899; padding: 0 8px; border-radius: 20px; font-size: 9px; color: white; font-weight: 700;">BOTH</span>
+                    </a>
+                </li>
+                <li style="margin-bottom: 2px;">
+                    <a href="#" data-blog-review style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;color:white;text-decoration:none;font-size:14px;font-weight:500">
+                        <i class="fas fa-pen-nib" style="width:20px;text-align:center;color:#fbbf24"></i>
+                        <span>Student Blog Review</span>
                     </a>
                 </li>
                 <li style="margin-bottom: 2px;">
@@ -7370,6 +7381,7 @@ body{background:var(--admin-canvas)!important;color:var(--admin-ink)!important}
                 </label>
                 <select id="analytics_program_select" class="form-control" onchange="loadAnalyticsData(); updateTerminology()" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 14px;">
                     <option value="all">All Programmes</option>
+                    <option value="TVET">All TVET Programmes</option>
                     <option value="KRCHN">🎓 KRCHN Nursing</option>
                     <optgroup label="🎯 TVET Diploma Programmes">
                         <option value="DPOTT">Diploma in Perioperative Theatre Technology</option>
@@ -14726,7 +14738,7 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
       <div><h2><i class="fas fa-building"></i> Institution Management</h2>
         <p>One central workspace to onboard, configure and oversee every institution on your platform.</p></div>
       <div class="cn-head-actions">
-        <button type="button" onclick="document.getElementById('cnInstitutionFormTitle').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('cnInstitutionName').focus()"><i class="fas fa-plus"></i> Add institution</button>
+        <button id="cnAddInstitution" type="button" data-action="../add-institution"><i class="fas fa-plus"></i> Add institution</button>
         <button type="button" onclick="document.getElementById('cnInstitutionRows').scrollIntoView({behavior:'smooth',block:'center'})"><i class="fas fa-list"></i> View institutions</button>
       </div>
     </div>
@@ -14740,7 +14752,7 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
   <div class="cn-stat"><div class="cn-stat-icon"><i class="fas fa-pause-circle"></i></div><small>Suspended institutions</small><strong id="cnInstitutionSuspended">0</strong></div>
 </div>
 
-<div class="cn-panel">
+<div class="cn-panel" id="cnInstitutionFormHolder" style="display:none!important">
   <div class="cn-panel-head"><div class="cn-panel-title"><span><i class="fas fa-plus-circle"></i></span><div><h3 id="cnInstitutionFormTitle">Register a new institution</h3><p class="cn-muted" style="margin:4px 0 0">Complete the details below to set up a new Campus Nexus tenant.</p></div></div><span style="font-size:10px;color:#64748b;font-weight:700">STEP-BY-STEP SETUP</span></div>
   <form id="cnInstitutionForm">
     <div class="cn-step-title"><span class="cn-step-number">1</span> Institution identity & contact</div>
@@ -14787,7 +14799,15 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
       </div>
       <div class="cn-field cn-span" id="cnCustomLoginWrap"><label for="cnInstitutionCustomLogin">Institution custom login URL</label><input id="cnInstitutionCustomLogin" type="url" placeholder="https://portal.institution.ac.ke/login"><small class="cn-help">Required only when you choose the institution's own portal. Enter the complete HTTPS login URL.</small></div>
       <div class="cn-field"><label for="cnInstitutionAdminPortal">Administrator portal URL</label><input id="cnInstitutionAdminPortal" type="url" placeholder="https://institution.ac.ke/admin or leave blank for Campus Nexus"><small class="cn-help">Set a dedicated administrator entry point, or leave blank to use the institution-scoped Campus Nexus admin portal.</small></div>
-      <div class="cn-step-title cn-span"><span class="cn-step-number">4</span> Access, subscription & services</div>
+      <div class="cn-step-title cn-span"><span class="cn-step-number">4</span> Exam card signatories</div>
+      <p class="cn-help cn-span">Set the three signatory titles and captions printed at the bottom of this institution's student examination cards. Leave a title blank to use the standard role title.</p>
+      <div class="cn-field"><label for="cnExamSignatory1Title">Signatory 1 title</label><input id="cnExamSignatory1Title" maxlength="80" placeholder="e.g. HOD Nursing"></div>
+      <div class="cn-field"><label for="cnExamSignatory1Subtitle">Signatory 1 caption</label><input id="cnExamSignatory1Subtitle" maxlength="100" value="Head of Department" placeholder="e.g. Head of Department"></div>
+      <div class="cn-field"><label for="cnExamSignatory2Title">Signatory 2 title</label><input id="cnExamSignatory2Title" maxlength="80" value="Principal" placeholder="e.g. Principal / Dean"></div>
+      <div class="cn-field"><label for="cnExamSignatory2Subtitle">Signatory 2 caption</label><input id="cnExamSignatory2Subtitle" maxlength="100" placeholder="Institution name or office"></div>
+      <div class="cn-field"><label for="cnExamSignatory3Title">Signatory 3 title</label><input id="cnExamSignatory3Title" maxlength="80" value="Finance Officer" placeholder="e.g. Finance Officer / Registrar"></div>
+      <div class="cn-field"><label for="cnExamSignatory3Subtitle">Signatory 3 caption</label><input id="cnExamSignatory3Subtitle" maxlength="100" placeholder="Institution name or office"></div>
+      <div class="cn-step-title cn-span"><span class="cn-step-number">5</span> Access, subscription & services</div>
       <div class="cn-field"><label for="cnInstitutionStatus">Institution status</label><select id="cnInstitutionStatus"><option value="active">Active</option><option value="pending">Pending setup</option><option value="suspended">Suspended</option></select></div>
       <style>.cn-admin-password-wrap{display:flex;gap:7px}.cn-admin-password-wrap input{flex:1;min-width:0}.cn-admin-password-wrap button{border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#12334a;padding:0 12px;font-weight:700;cursor:pointer}</style>
       <div class="cn-field"><label for="cnInstitutionAdmin">Institution administrator email *</label><input id="cnInstitutionAdmin" type="email" autocomplete="email" placeholder="admin@institution.ac.ke"></div>
@@ -15148,11 +15168,39 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 
 
 <!-- ============================================ -->
+<section id="platform-analytics" class="tab-content" style="display:none;padding:22px 4px;">
+ <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;margin-bottom:18px;">
+  <div><h2 style="margin:0;color:#0f2f46;">Campus Nexus Platform Analytics</h2><p style="margin:5px 0 0;color:#64748b;">Cross-institution platform usage and engagement from live Supabase records.</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;"><select id="cnpa-range" style="padding:10px;border:1px solid #cbd5e1;border-radius:9px;"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select><button id="cnpa-refresh" class="btn-action"><i class="fas fa-sync-alt"></i> Refresh</button></div>
+ </div>
+ <div id="cnpa-status" role="status" style="padding:11px 14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;color:#1e40af;margin-bottom:16px;">Waiting for secure data connection…</div>
+ <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(155px,1fr));">
+  <div class="card"><div class="minor-data">Registered users</div><div class="data" id="cnpa-total-users">—</div><div class="minor-data">All platform profiles</div></div>
+  <div class="card"><div class="minor-data">Active users</div><div class="data" id="cnpa-active-users">—</div><div class="minor-data" id="cnpa-period-label">Last 30 days</div></div>
+  <div class="card"><div class="minor-data">Daily active users</div><div class="data" id="cnpa-dau">—</div><div class="minor-data">Last 24 hours</div></div>
+  <div class="card"><div class="minor-data">Weekly active users</div><div class="data" id="cnpa-wau">—</div><div class="minor-data">Last 7 days</div></div>
+  <div class="card"><div class="minor-data">Monthly active users</div><div class="data" id="cnpa-mau">—</div><div class="minor-data">Last 30 days</div></div>
+  <div class="card"><div class="minor-data">Login sessions</div><div class="data" id="cnpa-sessions">—</div><div class="minor-data">Selected period</div></div>
+ </div>
+ <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(155px,1fr));">
+  <div class="card"><div class="minor-data">Students</div><div class="data" id="cnpa-students">—</div></div>
+  <div class="card"><div class="minor-data">Lecturers</div><div class="data" id="cnpa-lecturers">—</div></div>
+  <div class="card"><div class="minor-data">New profiles</div><div class="data" id="cnpa-new-users">—</div><div class="minor-data">Created in selected period</div></div>
+  <div class="card"><div class="minor-data">Returning users</div><div class="data" id="cnpa-returning-users">—</div><div class="minor-data">Login count greater than one</div></div>
+ </div>
+ <div class="analytics-grid">
+  <div class="analytics-card"><h3>Login trend</h3><div style="height:280px;"><canvas id="cnpa-login-trend"></canvas></div></div>
+  <div class="analytics-card"><h3>Platform user mix</h3><div style="height:280px;"><canvas id="cnpa-role-chart"></canvas></div></div>
+ </div>
+ <div class="analytics-card" style="margin-bottom:18px;"><h3>Institution-by-institution usage</h3><div class="table-responsive"><table><thead><tr><th>Institution</th><th>Registered users</th><th>Active users</th><th>Login sessions</th></tr></thead><tbody id="cnpa-institution-rows"><tr><td colspan="4">Loading…</td></tr></tbody></table></div></div>
+ <div class="analytics-card"><h3>Enabled modules by institution</h3><p class="minor-data">This reflects module entitlement, not actual feature clicks. Feature-level adoption requires event instrumentation.</p><div class="table-responsive"><table><thead><tr><th>Module</th><th>Institutions enabled</th></tr></thead><tbody id="cnpa-module-rows"><tr><td colspan="2">Loading…</td></tr></tbody></table></div></div>
+ <p id="cnpa-source-note" class="minor-data" style="margin-top:14px;">Live database source not yet loaded.</p>
+</section>
+
 <!-- EXTERNAL DEPENDENCIES                        -->
 <!-- ============================================ -->
 <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
-    <!-- Initialize the shared authenticated Supabase client before Super Admin modules. -->
-    <script src="../config.js?v=20261210-superadmin-client-v1"></script>
+<script src=".././config.js?v=20261228-superadmin-supabase-init-v1"></script>
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/6.1.11/index.global.min.js"></script>
 
@@ -15405,27 +15453,27 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 <script src=".././js/superadmin-scheduledTasks.js"></script>
 
 <!-- 1. SUPER ADMIN ANALYTICS MODULE -->
-<script src=".././js/superadmin-analytics.js?v=20261212-analytics-controls-v2"></script>
+<script src=".././js/superadmin-analytics.js?v=20261230-lazy-v1"></script>
 <script src=".././js/platform-usage-analytics.js?v=20261212-platform-analytics-v1" defer></script>
 <script src=".././js/superadmin-marks-approval.js?v=20261123-approval-v2"></script>
 <script src=".././js/superadmin-attendance.js?v=20261219-geo-rows-fix-v2"></script>
 
 <!-- 2. SUPER ADMIN TRANSCRIPT GENERATOR MODULE -->
-<script src=".././js/superadmin-transcript.js"></script>
+<script src=".././js/superadmin-transcript.js?v=20261230-lazy-v1"></script>
 
 <!-- 3. SUPER ADMIN MARKS ENTRY MODULE -->
 <!-- 3. SUPER ADMIN EXAMS / CATS MODULE - EXTERNAL -->
 <script src=".././js/superadmin-exams.js"></script>
 
 <!-- 4. SUPER ADMIN MARKS ENTRY MODULE -->
-<script src="../js/superadmin-marks-entry.js?v=20261228-syntax-fix-v1"></script>
-<script src=".././js/superadmin-mobile-tables.js?v=20261204-mobile-v3" defer></script>
+<script src=".././js/superadmin-marks-entry.js?v=20261228-syntax-fix-v1"></script>
+<script src=".././js/superadmin-mobile-tables.js?v=20261230-batch-v1" defer></script>
 
 <!-- 4. PUBLISHED MARKS MODULE - TVET & Nursing Compatible -->
-<script src=".././js/superadmin-published-marks.js?v=20261219-batch100-v1"></script>
+<script src=".././js/superadmin-published-marks.js?v=20261223-retake-total-score-v2"></script>
 
 <!-- 5. NCK XY Forms & Assessment System -->
-<script src=".././js/superadmin-nck-system.js"></script>
+<script src=".././js/superadmin-nck-system.js?v=20261230-lazy-v1"></script>
 
 <!-- 6. ✅ STUDENT MANAGEMENT MODULE - NEW -->
 <script src=".././js/superadmin-student-management.js"></script>
@@ -15440,8 +15488,8 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 <!-- MAIN APPLICATION - ES MODULE                  -->
 <!-- ============================================ -->
 <script src=".././js/superadmin-birthdays.js?v=20261204-birthday-email-v1"></script>
-<script type="module" src="../script.js?v=20261209-superadmin-authfix2" defer></script>
-<script type="module" src="../js/campus-nexus-institutions.js?v=20261224-admissions-product-v1"></script>
+<script type="module" src="../script.js?v=20261230-lazy-v1" defer></script>
+<script type="module" src="../js/campus-nexus-institutions.js?v=20261230-faster-v2"></script>
 <script type="module" src="../js/campus-nexus-dashboard-filter.js?v=20261209-platform-authfix2"></script>
 <script type="module" src="../js/campus-nexus-registration-approvals.js?v=20261204-approvals-v2"></script>
 <!-- ============================================ -->
@@ -15450,7 +15498,7 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 <!-- ============================================ -->
 <script src="../js/superadmin-staff-directory.js?v=20261119-staff-directory-v1" defer></script>
 <script src="../js/superadmin-profile.js?v=20261204-native-mfa-v2" defer></script>
-<script src="../js/superadmin-audit-centre.js?v=20261118-tenant-audit-v1" defer></script>
+<script src="../js/superadmin-audit-centre.js?v=20261230-lazy-v1" defer></script>
 <script src="../js/superadmin-lecturer-reports-review.js?v=20261109-portfolio1" defer></script>
 <script src="../js/research-topic-vault.js?v=20261109-restore1" defer></script>
 <!-- BUTTON WITH VERIFY FUNCTION                  -->
@@ -15822,7 +15870,7 @@ console.log('✅ Search function loaded successfully!');
                 }
             });
             
-            setTimeout(window.loadAnalyticsData, 800);
+            (window.cnWhenTabOpen || function(i, run){ run(); })('analytics-module', function(){ setTimeout(window.loadAnalyticsData, 800); });
         } else {
             console.warn('⚠️ Analytics module not loaded');
         }
@@ -16392,6 +16440,11 @@ document.addEventListener('DOMContentLoaded',function(){
   #sidebar:has(#sidebarSearch) #mainNav>li.nav-dropdown>.dropdown-toggle{min-height:41px!important}
 }
 </style>
+
+<script src="/platform/js/blog-review.js?v=20261230-blog-v1" defer></script>
+<script src="/platform/js/cn-dialogs.js?v=20261227-dialogs-v1" defer></script>
+<script src="/js/campus-nexus-pwa-install.js?v=20261230-installed-v1" defer></script>
+<script src="/platform/js/exam-action-audit.js?v=20261230-sidebar-v1" defer></script>
 </body>
 </html>
 
