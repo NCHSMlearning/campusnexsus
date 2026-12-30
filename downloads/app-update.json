@@ -1,8 +1,14 @@
 {
-  "version": "2.6.2",
-  "versionCode": 157,
-  "apkUrl": "/downloads/Campus-Nexus-App-2.6.2.apk",
-  "sha256": "1f73c52501ef57cf11afeee8ca381618161f936a71218fff0b78bafe31bf1713",
-  "releaseTag": "campus-nexus-app-v2.6.2",
-  "publishedAt": "2026-12-30T03:06:18.258584Z"
+  "version": "3.15.0",
+  "versionCode": 367,
+  "apkUrl": "/downloads/Campus-Nexus-App-3.15.0.apk",
+  "sha256": "840c8076c66892459102dd29b5d5c16db032f41c92b7b59b3c0b50aa36652699",
+  "releaseTag": "campus-nexus-app-v3.15.0",
+  "publishedAt": "2026-12-30T13:48:48Z",
+  "notes": [
+    "A short tour for first-time users",
+    "Drop-down lists and new loading and payment animations",
+    "NurseIQ: tabs for Challenges, Review and Profile; points follow your account",
+    "Lecturer comments on marked assignments, and a better sign-in page"
+  ]
 }
