@@ -28,7 +28,7 @@ const CONFIG = {
     SAVE_INTERVAL: 10000,
     INACTIVITY_TIMEOUT: 30 * 60 * 1000,
     MULTIPLE_FACES_TIMEOUT: 45,
-    FULLSCREEN_EXIT_TIMEOUT: 3,
+    FULLSCREEN_EXIT_TIMEOUT: 10,
     STUDENT_DASHBOARD_URL: '/studentexam.html',
     STUDENT_LOGIN_URL: '/examlogin',
     VIOLATION_COOLDOWN: 5000,
@@ -471,28 +471,44 @@ async function fastDetectFace(videoElement) {
 let phoneModelPromise = null;
 function loadPhoneDetectionModel() {
     if (phoneModelPromise) return phoneModelPromise;
+    let frame = null;
     phoneModelPromise = (async () => {
+        frame = document.createElement('iframe');
+        frame.setAttribute('aria-hidden', 'true');
+        frame.tabIndex = -1;
+        frame.title = 'Phone detection';
+        // Off screen rather than display:none, which would throttle the model.
+        frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:2px;height:2px;border:0;opacity:0;pointer-events:none;';
+        await new Promise(resolve => {
+            frame.onload = resolve;
+            frame.srcdoc = '<!doctype html><html><head></head><body></body></html>';
+            document.body.appendChild(frame);
+        });
+        const inner = frame.contentDocument;
         const loadScript = (src) => new Promise((resolve, reject) => {
-            const existing = Array.from(document.scripts).find(s => s.src === src);
-            if (existing) {
-                if (existing.dataset.loaded === 'true') return resolve();
-                existing.addEventListener('load', resolve, { once: true });
-                existing.addEventListener('error', reject, { once: true });
-                return;
-            }
-            const script = document.createElement('script');
+            const script = inner.createElement('script');
             script.src = src;
-            script.async = true;
-            script.onload = () => { script.dataset.loaded = 'true'; resolve(); };
+            script.onload = resolve;
             script.onerror = () => reject(new Error('Unable to load proctoring model dependency'));
-            document.head.appendChild(script);
+            inner.head.appendChild(script);
         });
         await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
         await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
-        if (!window.cocoSsd || typeof window.cocoSsd.load !== 'function') throw new Error('Phone detection library unavailable');
-        return window.cocoSsd.load({ base: 'lite_mobilenet_v2' });
+        const library = frame.contentWindow.cocoSsd;
+        if (!library || typeof library.load !== 'function') throw new Error('Phone detection library unavailable');
+        const model = await library.load({ base: 'lite_mobilenet_v2' });
+        const canvas = inner.createElement('canvas');
+        return {
+            detect(video, maxBoxes, minScore) {
+                canvas.width = 320;
+                canvas.height = Math.round(320 * (video.videoHeight / video.videoWidth)) || 240;
+                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                return model.detect(canvas, maxBoxes, minScore);
+            }
+        };
     })().catch(error => {
         phoneModelPromise = null;
+        frame?.remove();
         throw error;
     });
     return phoneModelPromise;
@@ -2300,9 +2316,6 @@ function renderQuestion(index) {
                 <strong>Q${AppState.currentIndex + 1}:</strong> ${q.question_text}
                 <span style="font-size:0.7rem; color:#94a3b8; font-weight:400; margin-left:8px;">(Multiple Choice)</span>
             </div>
-            <div style="font-size:0.8rem; color:#94a3b8; margin:10px 0 14px; display:flex; align-items:center; gap:6px;">
-                ⏱️ Time on this question: <span id="q-timer" style="font-weight:600; color:#64748b;">0:00</span>
-            </div>
             <ul style="list-style:none; padding:0; display:flex; flex-direction:column; gap:8px;">${optionsHtml}</ul>
             ${isFlagged ? '<div style="color:#f59e0b; font-size:0.85rem; margin-top:10px;">🚩 Flagged for review</div>' : ''}
         `;
@@ -2322,9 +2335,6 @@ function renderQuestion(index) {
             <div style="font-size:1.05rem; font-weight:500; color:#1e293b; line-height:1.7; padding-bottom:10px;">
                 <strong>Q${AppState.currentIndex + 1}:</strong> ${q.question_text}
                 <span style="font-size:0.7rem; color:#94a3b8; font-weight:400; margin-left:8px;">(${isShortAnswer ? 'Short Answer' : 'Long Answer / Essay'})</span>
-            </div>
-            <div style="font-size:0.8rem; color:#94a3b8; margin:10px 0 14px; display:flex; align-items:center; gap:6px;">
-                ⏱️ Time on this question: <span id="q-timer" style="font-weight:600; color:#64748b;">0:00</span>
             </div>
             
             <!-- Text Area -->
@@ -2490,32 +2500,6 @@ function renderQuestion(index) {
     // Start question timer
     AppState.questionStartTime = Date.now();
 
-    AppState.questionTimerInterval = setInterval(() => {
-        AppState.questionTimeElapsed++;
-        const remaining = CONFIG.MAX_TIME_PER_QUESTION - AppState.questionTimeElapsed;
-        const mins = Math.floor(remaining / 60);
-        const secs = remaining % 60;
-        const timerEl = document.getElementById('q-timer');
-        if (timerEl) {
-            timerEl.textContent = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
-            if (remaining <= 30) {
-                timerEl.style.color = '#dc2626';
-                timerEl.style.fontWeight = 'bold';
-            } else if (remaining <= 60) {
-                timerEl.style.color = '#f59e0b';
-            } else {
-                timerEl.style.color = '#64748b';
-            }
-        }
-
-        if (AppState.questionTimeElapsed >= CONFIG.MAX_TIME_PER_QUESTION) {
-            clearInterval(AppState.questionTimerInterval);
-            showToast('⏰ Time for this question has expired. Moving to next question.', 'warning');
-            if (AppState.currentIndex < AppState.questions.length - 1 && !AppState.isExamPaused) {
-                nextQuestion();
-            }
-        }
-    }, 1000);
 }
 // ============================================================
 // QUESTION NAVIGATION
@@ -3259,6 +3243,7 @@ function submitExam(forceAutoSubmit = false) {
     // Automatic policy-triggered submissions (exam timer/fullscreen timeout) must not
     // wait for a student confirmation dialog that may no longer be accessible.
     if (forceAutoSubmit === true) {
+        AppState.forcedSubmission = true;
         executeSubmissionWithLoading();
         return;
     }
@@ -3540,6 +3525,51 @@ function syncPendingAnswers() {
 
 
 // ============================================================
+// RECOVERY AFTER A FAILED SUBMISSION
+// ============================================================
+let submissionRetryTimer = null;
+
+function hideSubmissionRetry() {
+    clearTimeout(submissionRetryTimer);
+    document.getElementById('cn-submit-retry')?.remove();
+}
+
+function showSubmissionRetry() {
+    hideSubmissionRetry();
+    const overlay = document.createElement('div');
+    overlay.id = 'cn-submit-retry';
+    overlay.setAttribute('role', 'alertdialog');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,6,23,.86);font-family:Inter,Arial,sans-serif;';
+    overlay.innerHTML = '<div style="width:min(92vw,440px);padding:28px 22px;border-radius:18px;background:#fff;color:#0f172a;text-align:center">' +
+        '<h2 style="margin:0 0 10px">Your exam has not been sent yet</h2>' +
+        '<p style="margin:0 0 18px;line-height:1.6;color:#475569">Your answers are saved on this device. Keep this page open and check your internet. It tries again every 10 seconds.</p>' +
+        '<button type="button" style="width:100%;border:0;border-radius:12px;padding:14px;background:#0A3D62;color:#fff;font-weight:700;font-size:1rem;cursor:pointer">Send my exam now</button></div>';
+    overlay.querySelector('button').addEventListener('click', () => executeSubmissionWithLoading());
+    document.body.appendChild(overlay);
+    submissionRetryTimer = setTimeout(() => executeSubmissionWithLoading(), 10000);
+}
+
+// Submission switches the timer, camera checks and copy blocking off; switch them back on.
+async function restoreExamGuards() {
+    startResumeAwareTimer();
+    if (AppState.secureProctor) {
+        AppState.secureProctor.state.isSubmitting = false; // keeps the warnings already counted
+    }
+    startExamFaceDetection(); // also restarts the video recording
+    blockApplications();
+    setupBeforeUnloadHandler();
+    setupInactivityTimer();
+    if (AppState.saveProgressInterval) clearInterval(AppState.saveProgressInterval);
+    AppState.saveProgressInterval = setInterval(saveProgressLocally, CONFIG.SAVE_INTERVAL);
+    startSnapshotCapture();
+    try {
+        if (requiresBrowserFullscreen() && !isExamFullscreen() && !(await enterSecureFullscreen())) lockExamForFullscreenExit();
+    } catch (error) {
+        console.warn('Could not restore fullscreen for retry:', error);
+    }
+}
+
+// ============================================================
 // EXECUTE SUBMISSION
 // ============================================================
 async function executeSubmissionWithLoading() {
@@ -3554,7 +3584,8 @@ async function executeSubmissionWithLoading() {
     }
     
     AppState.isSubmitting = true;
-
+    AppState.submissionResult = null;
+    hideSubmissionRetry();
 
     if (DOM.submitBtn) {
         DOM.submitBtn.disabled = true;
@@ -3690,17 +3721,21 @@ async function executeSubmissionWithLoading() {
         }
         if (DOM.submitText) DOM.submitText.textContent = 'Submit Exam';
         if (DOM.submitSpinner) DOM.submitSpinner.style.display = 'none';
+        // The server already has the result: only the clean-up failed.
+        if (AppState.submissionResult) {
+            showCompletionCertificate();
+            return;
+        }
         // Keep the current attempt available for a controlled retry.
         AppState.isExamActive = true;
         AppState.examStarted = true;
         AppState.isSubmitting = false;
         if (DOM.submitBtn) DOM.submitBtn.style.display = '';
-        try {
-            if (!isExamFullscreen()) {
-                await enterSecureFullscreen();
-            }
-        } catch (retryFsError) {
-            console.warn('Could not restore fullscreen for retry:', retryFsError);
+        // Time up, or a rule forced the submission: the student does not get the questions back.
+        if (AppState.forcedSubmission || getRemainingExamSeconds() <= 0) {
+            showSubmissionRetry();
+        } else {
+            await restoreExamGuards();
         }
     }
 }
@@ -4412,7 +4447,8 @@ function handleWindowFocus() {
 }
 
 function handleVisibilityChange() {
-    if (!AppState.isExamActive || AppState.isExamPaused || AppState.isSubmitting) return;
+    // A pause (face not visible) must not switch this rule off.
+    if (!AppState.isExamActive || AppState.isSubmitting) return;
 
     if (document.hidden) {
         // A hidden exam page means the student left the exam tab/app. Submit
@@ -4421,6 +4457,7 @@ function handleVisibilityChange() {
         // the server response before reporting completion to CN-SEB.
         if (AppState.visibilityLossActive) return;
         AppState.visibilityLossActive = true;
+        AppState.forcedSubmission = true;
         AppState.tabSwitchCount = (AppState.tabSwitchCount || 0) + 1;
         AppState.examAutoSubmitted = true;
         console.warn('⛔ Exam page hidden. Automatically submitting the active attempt.');
@@ -4877,6 +4914,7 @@ async function startExamFaceDetection() {
                         if (DOM.faceRecoveryCountdown) DOM.faceRecoveryCountdown.textContent = '0';
                     }
                     logProctoringEvent('auto_submit', 'Auto-submitted due to face violations', 'critical');
+                    AppState.forcedSubmission = true;
                     setTimeout(() => executeSubmissionWithLoading(), 1000);
                 }
             });
