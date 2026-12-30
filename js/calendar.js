@@ -247,6 +247,9 @@ function showToast(message, type = 'info') {
 
 // ========== TIMETABLE FUNCTIONS ==========
 async function loadCalendarTimetable() {
+    // The Timetable page has its own loader (timetable-manager.js). This older one reads
+    // only the legacy table and was hiding the published classes.
+    if (typeof window.initStudentTimetable === 'function') return;
     console.log('📅 Loading timetable in Calendar tab...');
     
     const container = document.getElementById('timetable-container');
