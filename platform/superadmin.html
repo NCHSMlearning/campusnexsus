@@ -15863,7 +15863,7 @@ console.log('✅ Search function loaded successfully!');
                 }
             });
             
-            setTimeout(window.loadAnalyticsData, 800);
+            (window.cnWhenTabOpen || function(i, run){ run(); })('analytics-module', function(){ setTimeout(window.loadAnalyticsData, 800); });
         } else {
             console.warn('⚠️ Analytics module not loaded');
         }
