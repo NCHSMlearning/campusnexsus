@@ -4684,7 +4684,8 @@ async function captureSnapshot() {
     try {
         const response = await fetch(base64Image);
         const blob = await response.blob();
-        const fileName = `snapshots/${AppState.studentId}/${AppState.examId}/${Date.now()}.jpg`;
+        // Storage only accepts uploads inside the student's own folder.
+        const fileName = `${AppState.studentId}/snapshots/${AppState.examId}/${Date.now()}.jpg`;
 
         const { error } = await sb.storage
             .from('proctoring')
@@ -4695,10 +4696,11 @@ async function captureSnapshot() {
             });
 
         if (!error) {
-            const urlData = sb.storage
+            // The bucket is private, so staff need a signed link to view the picture.
+            const { data: signed } = await sb.storage
                 .from('proctoring')
-                .getPublicUrl(fileName);
-            snapshotUrl = urlData.publicUrl;
+                .createSignedUrl(fileName, 60 * 60 * 24 * 30);
+            snapshotUrl = signed?.signedUrl || null;
         }
     } catch (uploadError) {}
 
@@ -4728,6 +4730,31 @@ function startSnapshotCapture() {
     AppState.snapshotInterval = setInterval(() => {
         if (AppState.isExamActive && !AppState.isExamPaused) captureSnapshot();
     }, CONFIG.SNAPSHOT_INTERVAL);
+    startSnapshotRequestWatch();
+}
+
+// Take a picture straight away when a lecturer or administrator asks for one.
+function startSnapshotRequestWatch() {
+    if (AppState.snapshotRequestInterval) clearInterval(AppState.snapshotRequestInterval);
+    let lastRequestId; // the first check only records what was already there
+    const check = async () => {
+        if (!AppState.isExamActive || AppState.isExamPaused || AppState.isSubmitting) return;
+        try {
+            const { data, error } = await sb.from('exam_proctoring_logs')
+                .select('id')
+                .eq('student_id', String(AppState.studentId))
+                .eq('exam_id', parseInt(AppState.examId))
+                .eq('event_type', 'snapshot_requested')
+                .order('timestamp', { ascending: false })
+                .limit(1);
+            if (error) return;
+            const id = data?.[0]?.id ?? null;
+            if (lastRequestId !== undefined && id !== null && id !== lastRequestId) await captureSnapshot();
+            lastRequestId = id;
+        } catch (e) {}
+    };
+    check();
+    AppState.snapshotRequestInterval = setInterval(check, 10000);
 }
 
 // ============================================================
