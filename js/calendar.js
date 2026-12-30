@@ -711,7 +711,12 @@ function filterCalendarEvents(filterType) {
     if (filterType === 'all') {
         filteredEvents = cachedCalendarEvents;
     } else {
-        filteredEvents = cachedCalendarEvents.filter(e => e.type === filterType);
+        // Event types are stored as CLASS, EXAM, CAT_1, CAT_2 and so on.
+        const wanted = String(filterType).toUpperCase();
+        filteredEvents = cachedCalendarEvents.filter(e => {
+            const type = String(e.type || '').toUpperCase();
+            return wanted === 'EXAM' ? type.includes('EXAM') || type.includes('CAT') : type.includes(wanted);
+        });
     }
     
     console.log(`📋 Showing ${filteredEvents.length} events for filter: ${filterType}`);
