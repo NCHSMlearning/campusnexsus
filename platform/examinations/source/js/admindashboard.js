@@ -5160,6 +5160,36 @@ window.displayLiveStudents = function() {
         }
     }
 };
+// Choosing a filter (or typing in its search box) shows the matching records straight away.
+(function () {
+    const filters = {
+        examFilter: ['students', 'loadStudentsWithResults'], statusFilter: ['students', 'loadStudentsWithResults'],
+        attemptFilter: ['students', 'loadStudentsWithResults'], searchInput: ['students', 'loadStudentsWithResults'],
+        programFilter: ['allStudents', 'loadAllStudents'], studentSearch: ['allStudents', 'loadAllStudents'],
+        examTypeFilter: ['exams', 'loadAllExams'], examSearch: ['exams', 'loadAllExams'],
+        alertTypeFilter: ['proctoring', 'loadProctoringLogs'], severityFilter: ['proctoring', 'loadProctoringLogs'],
+        proctoringSearch: ['proctoring', 'loadProctoringLogs']
+    };
+    // The alerts loader is private to this file; its Search button and the filters need it on window.
+    if (typeof loadProctoringLogs === 'function') window.loadProctoringLogs = loadProctoringLogs;
+    let typingTimer = null;
+    const apply = id => {
+        const [page, loader] = filters[id];
+        if (typeof currentPage === 'object' && currentPage) currentPage[page] = 1;
+        if (typeof window[loader] === 'function') window[loader]();
+    };
+    document.addEventListener('change', event => {
+        const id = event.target?.id;
+        if (filters[id] && event.target.tagName === 'SELECT') apply(id);
+    });
+    document.addEventListener('input', event => {
+        const id = event.target?.id;
+        if (!filters[id] || event.target.tagName !== 'INPUT') return;
+        clearTimeout(typingTimer);
+        typingTimer = setTimeout(() => apply(id), 500);
+    });
+})();
+
 document.addEventListener('input', event => {
     if (event.target?.id === 'liveStudentSearch') { window.liveStudentsPage = 1; window.displayLiveStudents(); }
 });
