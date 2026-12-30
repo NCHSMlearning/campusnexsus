@@ -1,0 +1,118 @@
+/* Exam sign-in page. Rules sit in a cascade layer so that their !important wins over the
+   colour block js/examlogin.js injects after a school is verified. */
+@layer examlogin{
+:root{--p:var(--cn-institution-color-1,#0b3f8f);--strong:color-mix(in srgb,var(--p) 90%,#04122a);--deep:color-mix(in srgb,var(--p) 45%,#04122a);
+  --page:#f1f5f9;--card:#fff;--field:#fff;--raise:#f5f8fb;--ink:#0f2438;--body:#4a5b6d;--line:#dbe3eb;--edge:#aebccb;--accent:var(--strong);
+  --ok:#0b6344;--okbg:#ebf8f2;--okline:#b2dfca;--err:#9f1d1d;--errbg:#fdf0f0;--errline:#eebcbc;color-scheme:light}
+:root.lp-dark{--page:#0a1520;--card:#12212f;--field:#0b1823;--raise:#182b3b;--ink:#f1f6fa;--body:#bccbd8;--line:#2a4052;--edge:#4b667b;
+  --accent:color-mix(in srgb,var(--p) 38%,#fff);--ok:#b9f0d5;--okbg:#103127;--okline:#275f4b;--err:#ffc9c9;--errbg:#3a1a20;--errline:#74363f;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--page)!important;color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)!important}
+svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.exam-login-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100svh}
+
+/* left panel */
+.exam-login-visual{display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:clamp(28px,4.5vw,64px);color:#fff;
+  background:radial-gradient(circle at 100% 0,#ffffff1c,transparent 45%),linear-gradient(155deg,var(--strong),var(--deep))!important;
+  min-height:100svh;overflow:hidden}
+.exam-visual-brand{display:flex;align-items:center;gap:14px}
+.exam-visual-logo{width:56px;height:56px;padding:5px;border-radius:14px;background:#fff;object-fit:contain}
+.exam-visual-brand b{display:block;font-size:19px;line-height:1.3}
+.exam-visual-brand small{display:block;font-size:13px;opacity:.8}
+.exam-visual-copy{max-width:520px}
+.exam-visual-copy h2{margin:0 0 16px;font-size:clamp(30px,3.6vw,50px);line-height:1.12;letter-spacing:-.03em;color:#fff}
+.exam-visual-copy p{margin:0 0 28px;font-size:16px;line-height:1.7;opacity:.86}
+.exam-visual-copy ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.exam-visual-copy li{display:flex;align-items:center;gap:12px;font-weight:600}
+.exam-visual-copy li svg{width:36px;height:36px;padding:8px;border-radius:10px;background:#ffffff1f}
+.exam-visual-note{font-size:13px;opacity:.7}
+
+/* right column */
+.login-wrap{display:flex;flex-direction:column;justify-content:center;gap:16px;width:min(100%,500px);margin:0 auto;padding:36px 20px 24px;min-width:0}
+.brand{display:flex;align-items:center;gap:14px;padding-right:48px}
+.brand-mark{display:grid;place-items:center;flex:none;width:58px;height:58px;overflow:hidden;border-radius:14px;border:1px solid var(--line)!important;background:#fff!important;color:#0f2438!important;font-weight:800;font-size:19px}
+.brand-mark img{width:100%;height:100%;padding:5px;object-fit:contain}
+.brand>div:last-child{min-width:0}
+.brand h1{margin:0;font-size:18px;line-height:1.3;color:var(--ink)!important;overflow-wrap:anywhere}
+.brand p{margin:2px 0 0;font-size:13px;color:var(--body)!important}
+.brand .school-code{display:none}
+
+.card{background:var(--card);border:1px solid var(--line)!important;border-radius:18px;padding:26px;box-shadow:0 18px 44px #0a1e3214}
+.login-stepper{display:flex;gap:8px;margin-bottom:20px}
+.login-step{flex:1;background:none!important;border-top:3px solid var(--line);padding-top:8px;font-size:12px;font-weight:600;color:var(--body)}
+.login-step.active,.login-step.complete{border-color:var(--accent);color:var(--ink)}
+.card h2{margin:0 0 4px;font-size:23px;line-height:1.25;letter-spacing:-.02em}
+.intro{margin:0 0 18px;font-size:14px;color:var(--body)}
+.card:has(#schoolCodeField.is-verified) .intro{display:none}
+.card:has(#schoolCodeField.is-verified) h2{margin-bottom:14px}
+.field{margin:0 0 14px}
+.field>label,.field-label{display:block;margin-bottom:6px;font-size:13px;font-weight:600}
+.school-lookup,.password-row{display:flex;gap:8px}
+input{width:100%;min-width:0;height:50px;padding:0 14px;border:1px solid var(--edge);border-radius:10px;background:var(--field);color:var(--ink);font:inherit;font-size:16px}
+input:focus{outline:3px solid color-mix(in srgb,var(--accent) 30%,transparent);outline-offset:1px;border-color:var(--accent)!important;box-shadow:none!important}
+input:disabled{opacity:.6}
+button{font:inherit;cursor:pointer}
+#loadSchoolBtn,.submit{height:50px;border:0;border-radius:10px;background:var(--strong)!important;color:#fff;font-weight:700}
+#loadSchoolBtn{flex:none;min-width:104px;padding:0 16px}
+.submit{width:100%;margin-top:6px}
+#loadSchoolBtn:hover,.submit:hover{background:var(--deep)!important}
+:root.lp-dark #loadSchoolBtn,:root.lp-dark .submit{border:1px solid color-mix(in srgb,var(--p) 60%,#fff)}
+button:disabled{opacity:.65;cursor:wait}
+.toggle{flex:none;min-width:68px;border:1px solid var(--edge);border-radius:10px;background:var(--raise);color:var(--accent);font-size:13px;font-weight:600}
+.school-status{margin-top:8px;font-size:13px;color:var(--body)}
+:root.lp-dark #schoolStatus[style*="165, 43, 43"]{color:var(--err)!important}
+#schoolCodeField.is-verified{display:none}
+.verified-account-banner{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:10px 12px;border:1px solid var(--okline)!important;border-radius:10px;background:var(--okbg)!important;color:var(--ok)!important;font-size:13px}
+.verified-account-banner svg{width:18px;height:18px}
+.verified-account-banner b{flex:1;min-width:0}
+.verified-account-banner a{white-space:nowrap;font-weight:600}
+.login-options{display:flex;justify-content:flex-end;margin:-6px 0 12px;font-size:13px}
+.login-options a{padding:4px 0;font-weight:600;text-decoration:none}
+.security-check{margin-bottom:8px;max-width:100%}
+.security-sum{margin:0 0 10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--raise);text-align:center}
+.security-sum p{margin:4px 0 8px;font-size:20px;font-weight:800}
+.security-sum input{text-align:center;height:44px}
+.security-sum small{display:block;margin-top:6px;font-size:12px;color:var(--body)}
+.message{display:none;margin:0 0 14px;padding:10px 12px;border-radius:10px;font-size:14px}
+.message.error{display:block;background:var(--errbg);border:1px solid var(--errline);color:var(--err)}
+.message.info,#cnsebDevicePendingNotice{display:block;background:var(--raise);border:1px solid var(--line);color:var(--ink)}
+
+.cn-central-support{text-align:center;font-size:13px;color:var(--body)}
+.cn-support-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.cn-support-actions a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)!important;font-weight:600;text-decoration:none}
+.cn-support-actions svg{width:17px;height:17px;color:var(--accent)}
+.cn-support-note{margin:8px 0 0;font-size:12px}
+.foot{text-align:center;font-size:12px;color:var(--body)}
+
+.lp-theme{position:absolute;top:18px;right:18px;z-index:5;width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:18px}
+.lp-theme::before{content:"\263E"}
+.lp-theme.is-dark::before{content:"\2600"}
+/* install banner sits at the end of the page, never over the form */
+#cn-pwa-install-card{position:relative!important;inset:auto!important;width:min(420px,calc(100% - 28px))!important;margin:0 auto 20px!important}
+
+@media(max-width:899px){
+  .exam-login-shell{display:block;min-height:0}
+  .exam-login-visual{display:none}
+  .login-wrap{padding:20px 14px}
+}
+@media(max-width:420px){
+  .card{padding:20px 16px}
+  .brand h1{font-size:15px}
+  .brand p{font-size:12px}
+  .cn-support-actions{gap:6px}
+  .cn-support-actions a{flex-direction:column;gap:3px;min-height:56px;font-size:12px;min-width:0}
+  .school-lookup{flex-direction:column}
+  #loadSchoolBtn{width:100%}
+  .school-lookup input{flex:none}
+}
+@media(min-width:900px) and (max-height:760px){
+  .login-wrap{gap:12px;padding-block:18px}
+  .card{padding:20px 24px}
+  .login-stepper{margin-bottom:14px}
+  .cn-support-note{display:none}
+  .exam-visual-copy p{margin-bottom:18px}
+}
+}
