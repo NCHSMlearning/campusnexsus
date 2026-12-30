@@ -1886,7 +1886,8 @@ window.startExam = async function() {
     // camera, face checks, server session lock, autosave and visibility auditing
     // remain active, but the unsupported/unstable iOS fullscreen API is not required.
     if (!isNativeSecureExamKiosk() && isAppleMobileBrowser()) {
-        showToast('iPhone/iPad compatible mode: camera proctoring, autosave and tab-visibility monitoring remain active. Keep this exam open; browser mode cannot provide full kiosk lockdown.', 'warning', 9000);
+        if (supportsExamFullscreen()) await enterSecureFullscreen(); // iPad: ask, but never block the start
+        showToast('iPhone/iPad: keep this exam open and turn on Guided Access if your invigilator asks. Camera monitoring, autosave and tab-switch records stay on.', 'warning', 9000);
     } else if (!isNativeSecureExamKiosk()) {
         if (!supportsExamFullscreen()) {
             showToast('This browser does not support the required full-screen examination mode. Your attempt has not been started.', 'error', 8000);
@@ -4175,7 +4176,7 @@ async function enterSecureFullscreen() {
         }
 
         if (root.requestFullscreen) {
-            await root.requestFullscreen();
+            await root.requestFullscreen({ navigationUI: 'hide' });
         } else if (root.webkitRequestFullscreen) {
             root.webkitRequestFullscreen();
         } else if (root.msRequestFullscreen) {
@@ -6636,6 +6637,10 @@ function startCnExamLifecycleTracking() {
 const cnLifecycleOriginalInitExam = initExam;
 initExam = async function(...args) {
     const result = await cnLifecycleOriginalInitExam.apply(this,args);
-    if (AppState.attemptId && AppState.isExamActive) startCnExamLifecycleTracking();
+    if (AppState.attemptId && AppState.isExamActive) {
+        startCnExamLifecycleTracking();
+        setTimeout(() => recordExamLifecycleEvent('heartbeat',
+            `Screen mode: full screen ${isExamFullscreen() ? 'on' : 'off'}, window ${window.innerWidth}x${window.innerHeight}, screen ${screen.width}x${screen.height}.`), 15000);
+    }
     return result;
 };
