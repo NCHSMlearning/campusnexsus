@@ -1283,6 +1283,34 @@ function applyExamInstitutionBranding(institution) {
     }
 }
 
+async function isExamMethodAllowed() {
+    const inApp = !!window.CNSEB;
+    let policy = null;
+    try {
+        const { data, error } = await sb.rpc('get_institution_exam_access_policy');
+        if (error) throw error;
+        policy = data;
+    } catch (error) {
+        console.warn('Exam access policy could not be checked:', error);
+    }
+    const desktopClaim = !inApp && new URLSearchParams(window.location.search).get('cnseb_mode') === 'desktop';
+    if (policy && !desktopClaim && (inApp ? policy.allow_secure_browser === true : policy.allow_web_browser === true)) return true;
+    if (!inApp) {
+        const chooser = new URL('/secure-exam-browser.html', window.location.origin);
+        chooser.searchParams.set('exam_url', window.location.href);
+        window.location.replace(chooser.href);
+        return false;
+    }
+    const notice = document.createElement('div');
+    notice.setAttribute('role', 'alert');
+    notice.style.cssText = 'position:fixed;left:0;right:0;bottom:0;top:64px;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:#f8fafc;color:#0f172a;text-align:center;font:600 16px/1.6 Inter,Arial,sans-serif';
+    notice.textContent = policy
+        ? 'Your institution has turned off the Secure Exam Browser. Take this exam in Google Chrome from your student portal. Your exam has not started.'
+        : 'Your institution exam settings could not be checked. Check the internet connection, close the app and open the exam again. Your exam has not started.';
+    document.body.appendChild(notice);
+    return false;
+}
+
 async function ensureStudentInstitutionContext(profile = AppState.studentProfile) {
     if (AppState.institutionReady && AppState.institutionId) return AppState.institution;
     if (!profile && AppState.studentId) {
@@ -6096,7 +6124,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     const params = new URLSearchParams(window.location.search);
     // Every ordinary exam URL must pass through the institution-controlled method chooser.
     // Only the chooser can mark a launch as desktop or approved web delivery.
-    const cnsebMode = params.get('cnseb_mode');
+    // Inside the desktop app the launch is always a desktop one, including activation keys.
+    const cnsebMode = window.CNSEB ? 'desktop' : params.get('cnseb_mode');
     if (cnsebMode !== 'desktop' && cnsebMode !== 'web') {
         const selectedExamUrl = new URL(window.location.href);
         const accessUrl = new URL('/secure-exam-browser.html', window.location.origin);
@@ -6152,6 +6181,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         window.location.replace(loginUrl.pathname + loginUrl.search);
         return;
     }
+    // The administrator's choice of exam methods applies to the address bar too, not only the chooser page.
+    if (!(await isExamMethodAllowed())) return;
     const studentId = authUser.id;
     const urlStudentId = params.get('user_id');
     if (urlStudentId && urlStudentId !== studentId) {

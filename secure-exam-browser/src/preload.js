@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld('CNSEB', Object.freeze({
   isKiosk: () => ipcRenderer.sendSync('cnseb:is-kiosk'),
   getDeviceInfo: () => ipcRenderer.invoke('cnseb:device-info'),
   redeemAuthHandoff: () => ipcRenderer.invoke('cnseb:redeem-auth-handoff'),
-  activateWithKey: code => ipcRenderer.invoke('cnseb:activate-with-key', code),
+  activateWithKey: (code, retake) => ipcRenderer.invoke('cnseb:activate-with-key', code, retake),
   returnToWelcome: () => ipcRenderer.invoke('cnseb:return-to-welcome'),
   navigateBack: () => ipcRenderer.invoke('cnseb:navigate-back'),
   navigateForward: () => ipcRenderer.invoke('cnseb:navigate-forward'),
@@ -196,6 +196,8 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       });
       return button;
     }
+    // Change the words without removing the button's icon.
+    const setLabel = (button, text) => { button.querySelector('.cnseb-toolbar-label').textContent = text; };
     const iconStyle = document.createElement('style');
     iconStyle.textContent = '#cnseb-app-header .cnseb-toolbar-icon{width:17px;height:17px;flex:0 0 17px;display:block}#cnseb-app-header .cnseb-toolbar-label{display:inline-block}#cnseb-app-header .cnseb-toolbar-button{min-width:48px}';
     document.head.appendChild(iconStyle);
@@ -260,12 +262,16 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
     function syncExamControls() {
       const examShell = !!info.kioskRuntime;
       const active = examIsActive();
+      // Only the exam page itself is locked down; sign-in and dashboard pages work like a browser.
+      const onExamPage = examShell && /^\/exam(\.html|\/)?$/i.test(window.location.pathname);
       const appActions = [back, forward, home, check, refresh, logout];
       update.style.display = updateReady && !active ? 'inline-flex' : 'none';
       update.disabled = active;
       appActions.forEach(button => {
-        button.style.display = examShell ? 'none' : 'inline-flex';
-        button.disabled = examShell;
+        // Before an attempt starts, a page that failed to load can be refreshed or left.
+        const usable = !onExamPage || (!active && (button === home || button === refresh));
+        button.style.display = usable ? 'inline-flex' : 'none';
+        button.disabled = !usable;
       });
       // Keep a controlled Exit app action available in the packaged desktop
       // client before an attempt starts; the main process blocks it once active.
@@ -274,8 +280,8 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       exit.style.display = 'inline-flex';
       exit.disabled = examShell && active;
       exit.title = active ? 'Available after the examination is submitted' : 'Close Campus Nexus Secure Exam Browser';
-      versionStatus.style.display = examShell ? 'none' : 'inline';
-      updateStatus.style.display = examShell ? 'none' : 'inline';
+      versionStatus.style.display = onExamPage ? 'none' : 'inline';
+      updateStatus.style.display = onExamPage ? 'none' : 'inline';
       if (examShell) {
         sessionStatus.textContent = active ? 'EXAM ACTIVE · SECURE MODE' : 'SECURE EXAM MODE';
         sessionStatus.style.cssText = 'color:#b9f7d0;font-size:11px;font-weight:700;padding:5px 10px;border:1px solid #287b58;border-radius:999px;background:#103b2d;white-space:nowrap';
@@ -372,7 +378,7 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
         return;
       }
       refresh.disabled = true;
-      refresh.textContent = 'Refreshing…';
+      setLabel(refresh, 'Refreshing…');
       window.location.reload();
     });
     confirm.addEventListener('click', async () => {
@@ -439,7 +445,7 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
 
     async function checkForUpdates() {
       check.disabled = true;
-      check.textContent = 'Checking…';
+      setLabel(check, 'Checking…');
       try {
         const result = await ipcRenderer.invoke('cnseb:check-for-updates');
         if (!result || !result.ok) throw new Error(result && result.reason || 'Update check unavailable');
@@ -447,19 +453,19 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
         updateStatus.textContent = error.message || 'Update check failed';
       } finally {
         check.disabled = false;
-        check.textContent = 'Check updates';
+        setLabel(check, 'Check updates');
       }
     }
     check.addEventListener('click', checkForUpdates);
     update.addEventListener('click', async () => {
       update.disabled = true;
-      update.textContent = 'Restarting…';
+      setLabel(update, 'Restarting…');
       try {
         const result = await ipcRenderer.invoke('cnseb:install-update');
         if (!result || !result.ok) throw new Error(result && result.message || 'The update is not ready yet.');
       } catch (error) {
         update.disabled = false;
-        update.textContent = 'Update and restart';
+        setLabel(update, 'Update and restart');
         updateStatus.textContent = error.message || 'Update could not start';
       }
     });

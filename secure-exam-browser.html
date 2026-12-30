@@ -236,6 +236,7 @@ window.__CN_EXAM_AUTH_READY__ = new Promise(function(resolve,reject){
  const webCard=document.querySelector('.web-option');
  const note=document.querySelector('.simple-note span');
  const isWindows=/Windows/i.test(navigator.userAgent);
+ const inApp=!!(window.CNSEB&&window.CNSEB.activateWithKey); // already inside the desktop app
  // Resolve the student's own institution policy from the authenticated Supabase session.
  // Never infer browser fallback permission from a client-side global or URL parameter.
  let launchPolicy;
@@ -274,12 +275,19 @@ window.__CN_EXAM_AUTH_READY__ = new Promise(function(resolve,reject){
  window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__?.();
  // The desktop app only runs on Windows: do not offer it first on a phone when the browser is allowed.
  if(!isWindows&&allowWeb)secureCard.hidden=true;
- const offerSecure=!secureCard.hidden, offerBoth=offerSecure&&allowWeb;
+ if(inApp){
+  webCard.hidden=true;
+  downloadButton.style.display='none';
+  openButton.textContent='Start exam in this app';
+  feedback.textContent='';
+ }
+ const offerSecure=!secureCard.hidden, offerBoth=offerSecure&&!webCard.hidden;
  options.classList.toggle('single',!offerBoth);
  document.querySelector('.checklist').hidden=false;
  const intro=document.querySelector('.choice-intro');
  intro.hidden=!offerBoth;
  if(!isWindows&&!allowWeb)showStatus('This exam needs a Windows computer','Your institution requires the Secure Exam Browser for this exam. Open it on a Windows computer. No exam attempt has been started.');
+ else if(inApp&&!allowSecure)showStatus('The desktop app is turned off','Your institution only allows this exam in a web browser. Open it in Google Chrome from your student portal. No exam attempt has been started.');
  else showStatus('You’re ready to start',offerBoth?'Your sign-in is verified. Choose how to take the exam. Your time has not started yet.':'Your sign-in is verified. Press the button below when you are ready. Your time has not started yet.');
  if(note){
   note.textContent=offerBoth?'Follow your institution’s instructions. If the secure application is required, use the first option.':'If something goes wrong, return to your student portal and open the exam again.';
@@ -322,6 +330,12 @@ window.__CN_EXAM_AUTH_READY__ = new Promise(function(resolve,reject){
     code=payload.code;
    }
    if(!/^[A-HJ-NP-Z2-9]{12}$/.test(code))throw new Error('The secure activation key is invalid. Reopen the examination from your portal.');
+   if(inApp){
+    const activation=await window.CNSEB.activateWithKey(code,new URL(examUrl).searchParams.get('retake')==='true');
+    if(!activation||!activation.ok)throw new Error(activation&&activation.error||'The app could not open this exam.');
+    openButton.dataset.launching='false';
+    return;
+   }
    feedback.textContent='Opening Campus Nexus Secure Exam Browser…';
    location.href='campusnexus-seb://launch?url='+encodeURIComponent(desktopExamUrl)+'&code='+encodeURIComponent(code);
    window.setTimeout(function(){feedback.textContent='If the application did not open, make sure Campus Nexus Secure Exam Browser is installed, then try again.';openButton.disabled=false;openButton.dataset.launching='false';},1800);

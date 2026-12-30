@@ -154,7 +154,7 @@ test('native exam shell does not expose an application exit path during an activ
   const preload = read('secure-exam-browser/src/preload.js');
   const main = read('secure-exam-browser/src/main.js');
   assert.match(preload, /const appActions = \[back, forward, home, check, refresh, logout\]/);
-  assert.match(preload, /button\.style\.display = examShell \? 'none' : 'inline-flex'/);
+  assert.match(preload, /const usable = !onExamPage \|\| \(!active && \(button === home \|\| button === refresh\)\)/);
   assert.match(preload, /exit\.style\.display = 'inline-flex'/);
   assert.match(preload, /exit\.disabled = examShell && active/);
   assert.doesNotMatch(preload, /cnseb-app-exit/);
@@ -167,7 +167,7 @@ test('desktop app automatically checks, downloads and presents a one-click updat
   const pkg = JSON.parse(read('secure-exam-browser/package.json'));
   const main = read('secure-exam-browser/src/main.js');
   const preload = read('secure-exam-browser/src/preload.js');
-  assert.match(pkg.version, /^1\.4\.8$/);
+  assert.match(pkg.version, /^1\.4\.9$/);
   assert.match(main, /autoUpdater\.autoDownload = true/);
   assert.match(main, /checkForUpdates\(\);/);
   assert.match(main, /autoUpdater\.on\('update-downloaded'/);
@@ -225,7 +225,7 @@ test('CN-SEB hides all browser navigation and exit actions in the native exam wi
   const preload = read('secure-exam-browser/src/preload.js');
   assert.match(preload, /const refresh = makeButton\('Refresh'/);
   assert.match(preload, /const appActions = \[back, forward, home, check, refresh, logout\]/);
-  assert.match(preload, /button\.style\.display = examShell \? 'none' : 'inline-flex'/);
+  assert.match(preload, /const usable = !onExamPage \|\| \(!active && \(button === home \|\| button === refresh\)\)/);
   assert.match(preload, /exit\.disabled = examShell && active/);
   assert.match(preload, /sessionStatus\.textContent = active \? 'EXAM ACTIVE · SECURE MODE' : 'SECURE EXAM MODE'/);
   assert.match(preload, /exit\.style\.display = 'inline-flex'/);
@@ -236,8 +236,8 @@ test('CN-SEB hides all browser navigation and exit actions in the native exam wi
 test('CN-SEB exam shell keeps only a compact secure status header and uses exam page submission', () => {
   const preload = read('secure-exam-browser/src/preload.js');
   assert.match(preload, /bar\.style\.minHeight = '42px'/);
-  assert.match(preload, /versionStatus\.style\.display = examShell \? 'none' : 'inline'/);
-  assert.match(preload, /updateStatus\.style\.display = examShell \? 'none' : 'inline'/);
+  assert.match(preload, /versionStatus\.style\.display = onExamPage \? 'none' : 'inline'/);
+  assert.match(preload, /updateStatus\.style\.display = onExamPage \? 'none' : 'inline'/);
   assert.match(preload, /document\.addEventListener\('cnseb:exam-started', publishExamState\)/);
   assert.match(preload, /document\.dispatchEvent\(new Event\('cnseb:request-submit-exam'\)\)/);
 });
@@ -380,7 +380,7 @@ test('CN-SEB navigation stays in one trusted app window and blocks navigation du
   assert.match(preload, /makeButton\('Forward'/);
   assert.match(preload, /makeButton\('Welcome'/);
   assert.match(preload, /const appActions = \[back, forward, home, check, refresh, logout\]/);
-  assert.match(preload, /button\.style\.display = examShell \? 'none' : 'inline-flex'/);
+  assert.match(preload, /const usable = !onExamPage \|\| \(!active && \(button === home \|\| button === refresh\)\)/);
   assert.match(preload, /exit\.disabled = examShell && active/);
   assert.doesNotMatch(preload, /cnseb-app-exit/);
 });
@@ -481,4 +481,13 @@ test('exam opens only after remote control, chat and other browsers are closed',
   const main = read('secure-exam-browser/src/main.js');
   assert.match(main, /openExamAfterProgramCheck\(target\)/);
   assert.match(main, /const resuming = examMode && isSameActiveExamUrl\(target\)/);
+});
+
+test('activation keys, in-app sign-in and the admin policy all lead to a working exam', () => {
+  const exam = read('exam.js');
+  const chooser = read('secure-exam-browser.html');
+  assert.match(exam, /const cnsebMode = window\.CNSEB \? 'desktop' : params\.get\('cnseb_mode'\)/);
+  assert.match(exam, /if \(!\(await isExamMethodAllowed\(\)\)\) return;/);
+  assert.match(chooser, /window\.CNSEB\.activateWithKey\(code,/);
+  assert.match(read('secure-exam-browser/src/splash.html'), /examlogin\?redirect=%2Fstudentexam/);
 });

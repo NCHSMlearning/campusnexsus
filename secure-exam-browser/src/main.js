@@ -327,6 +327,7 @@ function createWindow() {
     if (isTrusted(url)) {
       setImmediate(() => {
         if (!mainWindow || mainWindow.isDestroyed() || examMode) return;
+        if (STRICT && isValidExamUrl(url)) { loadExam(url); return; }
         applyWindowMode(url);
         mainWindow.loadURL(url).catch(error => console.error('[CN-SEB] Internal navigation failed:', error.message));
       });
@@ -533,7 +534,7 @@ app.whenReady().then(() => {
     if (mainWindow && !mainWindow.isDestroyed() && !examMode) mainWindow.webContents.send('cnseb:welcome-message', String(message || '').slice(0, 300));
     return { ok: true };
   });
-  ipcMain.handle('cnseb:activate-with-key', async (_event, suppliedCode) => {
+  ipcMain.handle('cnseb:activate-with-key', async (_event, suppliedCode, retake) => {
     const code = String(suppliedCode || '').trim().toUpperCase();
     if (!/^[A-HJ-NP-Z2-9]{12}$/.test(code)) return { ok: false, error: 'Enter the 12-character activation key supplied for your examination.' };
     if (!deviceInstallId) return { ok: false, error: 'Secure device identity is unavailable. Restart the application and try again.' };
@@ -561,6 +562,7 @@ app.whenReady().then(() => {
       const target = new URL('/exam.html', EXAM_ORIGIN);
       target.searchParams.set('exam_id', String(payload.exam_id));
       target.searchParams.set('client', 'cnseb');
+      if (retake === true) target.searchParams.set('retake', 'true');
       loadExam(target.href);
       return { ok: true };
     } catch (error) {
@@ -585,7 +587,8 @@ app.whenReady().then(() => {
     return { ok: true };
   });
   ipcMain.handle('cnseb:navigate-home', event => {
-    if (!isTrustedNavigationSender(event) || examMode) return { ok: false };
+    // Leaving an exam page is fine until the attempt starts.
+    if (!isTrustedNavigationSender(event) || (examMode && examAttemptActive)) return { ok: false };
     pendingExamUrl = null;
     pendingHandoffCode = null;
     pendingRedeemedHandoff = null;
