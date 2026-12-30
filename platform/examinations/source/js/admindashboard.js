@@ -1429,14 +1429,8 @@ window.loadAllExams = async function() {
             }); 
         }
         
-        let filteredExams = allExams;
-        if (currentExamFilter === 'active') {
-            filteredExams = allExams.filter(e => !hasResultsMap[e.id]);
-        } else if (currentExamFilter === 'completed') {
-            filteredExams = allExams.filter(e => hasResultsMap[e.id]);
-        }
-        
-        displayAllExams(filteredExams, countMap, hasResultsMap);
+        window.examManagementCounts = { countMap, hasResultsMap };
+        window.renderExamManagement();
         if (loadingDiv) loadingDiv.style.display = 'none';
         if (table) table.style.display = 'table';
         updateStats();
@@ -1451,6 +1445,71 @@ window.loadAllExams = async function() {
 };
 
 // ============================================
+// 🔎 EXAM MANAGEMENT: search, filters and sort over the loaded exams
+// ============================================
+const examCourseLabel = e => {
+    const name = String(e.course_name || '');
+    return [e.course_code || e.course, /^select course/i.test(name) ? '' : name].filter(Boolean).join(' · ') || '-';
+};
+window.renderExamManagement = function() {
+    const { countMap = {}, hasResultsMap = {} } = window.examManagementCounts || {};
+    const value = id => String(document.getElementById(id)?.value || '').trim().toLowerCase();
+    const search = value('examMgmtSearch'), type = value('examMgmtType'), published = value('examMgmtPublished');
+    const programme = value('examMgmtProgramme'), sort = value('examMgmtSort') || 'newest';
+    const all = allExams || [];
+
+    // Offer only the programmes that have exams.
+    const programmeSelect = document.getElementById('examMgmtProgramme');
+    if (programmeSelect) {
+        const wanted = [...new Set(all.map(e => String(e.target_program || '').trim()).filter(Boolean))].sort();
+        if (programmeSelect.options.length !== wanted.length + 1) {
+            const current = programmeSelect.value;
+            programmeSelect.innerHTML = '<option value="">All programmes</option>' +
+                wanted.map(v => `<option value="${escapeAdminHtml(v)}">${escapeAdminHtml(v)}</option>`).join('');
+            programmeSelect.value = current;
+        }
+    }
+
+    const when = e => `${e.exam_date || ''}T${e.exam_start_time || ''}`;
+    const name = e => String(e.title || e.exam_name || '');
+    const rows = all.filter(e => {
+        if (currentExamFilter === 'active' && hasResultsMap[e.id]) return false;
+        if (currentExamFilter === 'completed' && !hasResultsMap[e.id]) return false;
+        if (type && (String(e.exam_type || '').toUpperCase().includes('CAT') ? 'cat' : 'exam') !== type) return false;
+        if (published && (e.status === 'published' ? 'published' : 'draft') !== published) return false;
+        if (programme && String(e.target_program || '').trim().toLowerCase() !== programme) return false;
+        const haystack = [name(e), examCourseLabel(e), e.target_program, e.block_term || e.block, e.intake_year, e.exam_date, e.exam_type, e.status].join(' ').toLowerCase();
+        return !search || search.split(/\s+/).every(word => haystack.includes(word));
+    }).sort((a, b) => sort === 'name' ? name(a).localeCompare(name(b))
+        : sort === 'oldest' ? when(a).localeCompare(when(b))
+        : when(b).localeCompare(when(a)));
+
+    const summary = document.getElementById('examMgmtSummary');
+    if (summary) summary.textContent = `Showing ${rows.length} of ${all.length} exams`;
+    const pages = Math.max(1, Math.ceil(rows.length / itemsPerPage));
+    currentPage.exams = Math.min(currentPage.exams || 1, pages);
+    displayAllExams(rows, countMap, hasResultsMap);
+};
+(function () {
+    const ids = ['examMgmtSearch', 'examMgmtType', 'examMgmtPublished', 'examMgmtProgramme', 'examMgmtSort'];
+    const apply = () => { currentPage.exams = 1; window.renderExamManagement(); };
+    let typingTimer = null;
+    document.addEventListener('input', event => {
+        if (event.target?.id !== 'examMgmtSearch') return;
+        clearTimeout(typingTimer);
+        typingTimer = setTimeout(apply, 200);
+    });
+    document.addEventListener('change', event => {
+        if (ids.includes(event.target?.id) && event.target.tagName === 'SELECT') apply();
+    });
+    document.addEventListener('click', event => {
+        if (!event.target.closest?.('#examMgmtClear')) return;
+        ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = id === 'examMgmtSort' ? 'newest' : ''; });
+        apply();
+    });
+})();
+
+// ============================================
 // 📝 DISPLAY ALL EXAMS - MODERN
 // ============================================
 function displayAllExams(exams, countMap, hasResultsMap) {
@@ -1461,7 +1520,7 @@ function displayAllExams(exams, countMap, hasResultsMap) {
     if (!tbody) return;
     
     if (!page || page.length === 0) { 
-        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:40px; color:#94A3B8;"><i class="fas fa-file-alt" style="font-size:2rem; display:block; margin-bottom:10px;"></i>No exams found</td></tr>'; 
+        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:40px; color:#94A3B8;"><i class="fas fa-file-alt" style="font-size:2rem; display:block; margin-bottom:10px;"></i>No exams match. Try another search or press Clear.</td></tr>'; 
         return; 
     }
 
@@ -1477,7 +1536,7 @@ function displayAllExams(exams, countMap, hasResultsMap) {
             const typeBadge = e.exam_type?.includes('CAT') ? 'badge-cat' : 'badge-exam';
             const examDisplayName = String(e.title || e.exam_name || 'Unnamed Exam');
             const safeExamDisplayName = escapeAdminHtml(examDisplayName);
-            const safeCourseDisplay = escapeAdminHtml(e.course_code || e.course || '-');
+            const safeCourseDisplay = escapeAdminHtml(examCourseLabel(e));
             const safeExamNameArgument = escapeAdminHtml(JSON.stringify(examDisplayName));
 
             let timerData;
@@ -1525,7 +1584,7 @@ function displayAllExams(exams, countMap, hasResultsMap) {
 
             return `<tr>
                 <!-- Column 1: Exam Name -->
-                <td><strong>${safeExamDisplayName}</strong></td>
+                <td><strong>${safeExamDisplayName}</strong><span style="display:block;font-size:12.5px;color:#64748b;">${escapeAdminHtml([e.target_program, e.block_term || e.block, e.exam_date, String(e.exam_start_time || '').slice(0, 5)].filter(Boolean).join(' · '))}</span></td>
                 
                 <!-- Column 2: Type -->
                 <td><span class="exam-type-badge ${typeBadge}">${typeLabel}</span></td>

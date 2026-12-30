@@ -748,6 +748,32 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/platform/portal-theme.css?v=20261223-1">
 <script src="/platform/portal-theme.js?v=20261223-5" defer></script>
+<style id="cn-exam-management-v2">
+#examMgmtToolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:14px}
+#examMgmtToolbar label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:#475569;flex:1 1 140px;min-width:0}
+#examMgmtToolbar label.em-search{flex:3 1 260px}
+#examMgmtToolbar input,#examMgmtToolbar select{width:100%;box-sizing:border-box;min-height:42px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;font:inherit;font-size:14.5px;font-weight:500;color:#0f172a}
+#examMgmtToolbar input:focus,#examMgmtToolbar select:focus{outline:2px solid var(--cn-institution-primary,#0A3D62);outline-offset:1px}
+#examMgmtClear{min-height:42px;padding:8px 16px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;font-weight:700;cursor:pointer}
+#examMgmtSummary{flex:1 0 100%;font-size:13px;color:#64748b}
+@media(max-width:760px){
+ #exams #examsTable[style*="display: table"]{display:block!important;min-width:0!important;width:100%!important}
+ #exams #examsTable thead{display:none!important}
+ #exams #examsTable tbody{display:block!important}
+ #exams #examsTable tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:14px;border-bottom:8px solid #eef2f7}
+ #exams #examsTable td{display:block!important;width:auto!important;min-width:0!important;padding:0!important;border:0!important;text-align:left!important;white-space:normal!important}
+ #exams #examsTable td:first-child,#exams #examsTable td:last-child,#exams #examsTable td[colspan]{grid-column:1/-1}
+ #exams #examsTable td:nth-child(2)::before{content:"Type";display:block;font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase}
+ #exams #examsTable td:nth-child(3)::before{content:"Course";display:block;font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase}
+ #exams #examsTable td:nth-child(4)::before{content:"Total marks";display:block;font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase}
+ #exams #examsTable td:nth-child(5)::before{content:"Duration";display:block;font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase}
+ #exams #examsTable td:nth-child(6)::before{content:"Students";display:block;font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase}
+ #exams #examsTable td:nth-child(7)::before{content:"Status";display:block;font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase}
+ #exams #examsTable td:nth-child(8)::before{content:"Timer";display:block;font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase}
+ #exams #examsTable td:nth-child(9)::before{content:"Time left";display:block;font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase}
+ #exams #examsTable td:nth-child(10)::before{content:"Published";display:block;font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase}
+}
+</style>
 </head>
 <body>
 
@@ -1147,6 +1173,16 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 </div>
             </div>
 
+            <div id="examMgmtToolbar">
+                <label class="em-search">Search<input type="search" id="examMgmtSearch" placeholder="Exam name, course code, unit, date…" autocomplete="off" spellcheck="false"></label>
+                <label>Type<select id="examMgmtType"><option value="">All types</option><option value="cat">CAT</option><option value="exam">Exam</option></select></label>
+                <label>Published<select id="examMgmtPublished"><option value="">All</option><option value="published">Published</option><option value="draft">Draft</option></select></label>
+                <label>Programme<select id="examMgmtProgramme"><option value="">All programmes</option></select></label>
+                <label>Sort by<select id="examMgmtSort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select></label>
+                <button type="button" id="examMgmtClear"><i class="fas fa-undo"></i> Clear</button>
+                <span id="examMgmtSummary" aria-live="polite"></span>
+            </div>
+
             <div style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
                 <div style="overflow-x: auto;">
                     <table id="examsTable" style="width: 100%; border-collapse: collapse; font-size: 15px; display:none;">
@@ -1160,6 +1196,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                                 <th style="padding: 10px 14px; text-align: center; font-weight: 600; color: #475569;">Students</th>
                                 <th style="padding: 10px 14px; text-align: center; font-weight: 600; color: #475569;">Status</th>
                                 <th style="padding: 10px 14px; text-align: center; font-weight: 600; color: #475569;">Timer</th>
+                                <th style="padding: 10px 14px; text-align: center; font-weight: 600; color: #475569;">Time left</th>
                                 <th style="padding: 10px 14px; text-align: center; font-weight: 600; color: #475569;">Published</th>
                                 <th style="padding: 10px 14px; text-align: center; font-weight: 600; color: #475569; min-width: 120px;">Actions</th>
                             </tr>
@@ -2262,7 +2299,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
     <script src="/platform/examinations/source/js/admin-question-paste-builder.js?v=20261124-paste-v1"></script>
 
     <script src="/platform/js/cnseb-live-viewer.js?v=20261207-inline-multiview-v2"></script>
-    <script src="/platform/examinations/source/js/admindashboard.js?v=20261230-auto-filter-v1"></script>
+    <script src="/platform/examinations/source/js/admindashboard.js?v=20261230-exam-mgmt-v1"></script>
     <script src="/platform/examinations/source/js/camera-view.js?v=20261230-camera-v1" defer></script>
     <script src="/platform/examinations/source/js/admin-account.js?v=20261230-account-v2" defer></script>
 <script>
