@@ -479,7 +479,7 @@ function populateSelect(selectElement, data, valueKey, textKey, defaultText) {
     selectElement.innerHTML = `<option value="">-- ${defaultText} --</option>`;
     data?.forEach(item => {
         const text = item[textKey] || item[valueKey];
-        selectElement.innerHTML += `<option value="${item[valueKey]}">${escapeHtml(text)}</option>`;
+        selectElement.insertAdjacentHTML('beforeend', `<option value="${item[valueKey]}">${escapeHtml(text)}</option>`);
     });
 }
 
@@ -6252,7 +6252,7 @@ async function loadFilterOptions() {
             });
             sortedPrograms.forEach(p => {
                 const displayName = getProgramDisplayName(p);
-                programFilter.innerHTML += `<option value="${p}">${displayName}</option>`;
+                programFilter.insertAdjacentHTML('beforeend', `<option value="${p}">${displayName}</option>`);
             });
         }
         
@@ -6260,7 +6260,7 @@ async function loadFilterOptions() {
         if (blockFilter) {
             blockFilter.innerHTML = '<option value="all">📅 All Blocks/Terms</option>';
             USERS_STATE.cache.blocks.forEach(b => {
-                blockFilter.innerHTML += `<option value="${b}">${b}</option>`;
+                blockFilter.insertAdjacentHTML('beforeend', `<option value="${b}">${b}</option>`);
             });
         }
         
@@ -6345,7 +6345,7 @@ async function loadPendingApprovals() {
                 photoHtml = `<span class="badge badge-secondary" style="font-size:11px;cursor:pointer;" onclick="viewDocument('${escapedUserId}','photo')">No photo</span>`;
             }
             
-            tbody.innerHTML += `
+            tbody.insertAdjacentHTML('beforeend', `
                 <tr>
                     <td><strong>${escapedName}</strong></td>
                     <td>${escapedEmail}</td>
@@ -6387,7 +6387,7 @@ async function loadPendingApprovals() {
                         </button>
                     </td>
                 </tr>
-            `;
+            `);
         }
         
         // ✅ UPDATE STATS
@@ -6478,7 +6478,7 @@ async function loadStudents() {
             const blockLabel = programType === 'TVET' ? 'Term' : 'Block';
             const blockDisplay = student.block || student.current_block || 'N/A';
             
-            tbody.innerHTML += `
+            tbody.insertAdjacentHTML('beforeend', `
                 <tr>
                     <td>${index + 1}</td>
                     <td>${escapeHtml(student.student_id || 'N/A')}</td>
@@ -6498,7 +6498,7 @@ async function loadStudents() {
                         <button class="btn-delete" onclick="deleteProfile('${escapeHtml(student.user_id)}', '${escapeHtml(student.full_name)}')">Delete</button>
                     </td>
                 </tr>
-            `;
+            `);
         });
         
     } catch (error) {
@@ -9843,7 +9843,7 @@ if (typeof loadUnits === 'undefined') {
                 const blockColor = isTVET ? '#92400e' : '#1e40af';
 
                 // ✅ FIXED: CORRECT COLUMN ORDER - Block THEN Year
-                tbody.innerHTML += `<tr>
+                tbody.insertAdjacentHTML('beforeend', `<tr>
                     <td><strong>${escapeHtml(u.unit_code)}</strong></td>                              <!-- 1. Code -->
                     <td>${escapeHtml(u.unit_name)}</td>                                              <!-- 2. Unit Name -->
                     <td>
@@ -9868,7 +9868,7 @@ if (typeof loadUnits === 'undefined') {
                             <i class="fas fa-trash"></i>
                         </button>
                     </td>                                                                           <!-- 10. Actions -->
-                </tr>`;
+                </tr>`);
             });
             
             updateUnitCount(units.length);
@@ -14339,7 +14339,7 @@ async function loadBackupHistory() {
             const createdDate = b.created_at ? new Date(b.created_at).toLocaleString() : 'N/A';
             const status = b.status || 'Completed';
             
-            tbody.innerHTML += `
+            tbody.insertAdjacentHTML('beforeend', `
                 <tr>
                     <td><strong>${escapeHtml(fileName)}</strong></td>
                     <td>${createdDate}</td>
@@ -14353,7 +14353,7 @@ async function loadBackupHistory() {
                         </button>
                     </td>
                 </tr>
-            `;
+            `);
         });
         
     } catch (error) {
@@ -21899,7 +21899,7 @@ async function renderProgramsTable(programs) {
         };
         const typeDisplay = `${typeEmoji[p.program_type] || '📚'} ${p.program_type}`;
         
-        tbody.innerHTML += `
+        tbody.insertAdjacentHTML('beforeend', `
             <tr>
                 <td><strong>${escapeHtml(p.program_code)}</strong></td>
                 <td>${escapeHtml(p.program_name)}</td>
@@ -21929,7 +21929,7 @@ async function renderProgramsTable(programs) {
                     </button>
                 </td>
             </tr>
-        `;
+        `);
     }
 }
 

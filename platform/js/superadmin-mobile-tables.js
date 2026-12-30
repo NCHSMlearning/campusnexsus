@@ -9,11 +9,14 @@
     const tables = [];
     if (root?.matches?.('table')) tables.push(root);
     root?.querySelectorAll?.(selector).forEach(table => tables.push(table));
-    tables.forEach(table => {
-      if (!table.isConnected || table.closest('[data-cn-mobile-table-scroll]')) return;
-      const parent = table.parentElement;
-      if (!parent) return;
-      if (parent.scrollWidth > parent.clientWidth + 8) {
+    // Measure every table first, then change the DOM. Alternating reads and
+    // writes forces a full page layout per table and stalls the dashboard.
+    const pending = tables
+      .filter(table => table.isConnected && table.parentElement && !table.closest('[data-cn-mobile-table-scroll]'))
+      .map(table => ({ table, parent: table.parentElement, overflows: table.parentElement.scrollWidth > table.parentElement.clientWidth + 8 }));
+    pending.forEach(({ table, parent, overflows }) => {
+      if (table.closest('[data-cn-mobile-table-scroll]')) return;
+      if (overflows) {
         parent.style.maxWidth = '100%';
         parent.style.overflowX = 'auto';
         parent.style.webkitOverflowScrolling = 'touch';

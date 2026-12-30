@@ -236,7 +236,7 @@ function nckUpdateStudentSelect() {
     
     select.innerHTML = '<option value="">-- Select Student to Add --</option>';
     nck_ms_availableStudents.forEach(s => {
-        select.innerHTML += `<option value="${s.admission_number}">${s.full_name} (${s.admission_number})</option>`;
+        select.insertAdjacentHTML('beforeend', `<option value="${s.admission_number}">${s.full_name} (${s.admission_number})</option>`);
     });
     const display = document.getElementById('nck_ms_available_count_display');
     if (display) display.textContent = nck_ms_availableStudents.length;
