@@ -143,7 +143,8 @@
       lecturer: first(row, ['lecturer_name','lecturer','teacher_name','teacher','instructor']),
       notes: first(row, ['notes','description','remarks','comment']),
       week: first(row, ['week','teaching_week','week_number','week_no','teachingWeek'], ''),
-      block: first(row, ['block','student_block','class_block'], '')
+      block: first(row, ['block','student_block','class_block'], ''),
+      date: String(first(row, ['class_date','session_date'], '')).slice(0, 10)
     };
   }
 
@@ -239,6 +240,7 @@
 
   function sortRows(rows) {
     return [...rows].sort((a,b) => {
+      if (a.date && b.date && a.date !== b.date) return a.date < b.date ? -1 : 1;
       const d = dayIndex(a.day) - dayIndex(b.day);
       if (d !== 0) return d;
       return (minutesFromTime(a.start) ?? 9999) - (minutesFromTime(b.start) ?? 9999);
@@ -341,8 +343,22 @@
     if (profileYear) setText('timetable-academic-year', `Academic Year ${profileYear}`);
   }
 
+  // The moment a dated class starts or ends, in Kenyan time.
+  function classMoment(row, time) {
+    const minutes = minutesFromTime(time) ?? 0;
+    const pad = n => String(n).padStart(2, '0');
+    return new Date(`${row.date}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00+03:00`);
+  }
+
   function countUpcomingThisWeek(rows) {
     if (!rows.length) return 0;
+    if (rows.some(r => r.date)) {
+      const now = new Date();
+      const weekEnd = new Date(now);
+      weekEnd.setDate(weekEnd.getDate() + (7 - ((weekEnd.getDay() + 6) % 7)));
+      weekEnd.setHours(0, 0, 0, 0);
+      return rows.filter(r => r.date && classMoment(r, r.start) >= now && classMoment(r, r.start) < weekEnd).length;
+    }
     const today = new Date();
     const todayIndex = (today.getDay() + 6) % 7;
     const nowMin = today.getHours()*60 + today.getMinutes();
@@ -370,6 +386,17 @@
     const now = new Date();
     const todayIndex = (now.getDay()+6)%7;
     const nowMin = now.getHours()*60 + now.getMinutes();
+
+    if (rows.some(r => r.date)) {
+      const next = rows.filter(r => r.date && classMoment(r, r.end || r.start) > now)
+        .sort((a, b) => classMoment(a, a.start) - classMoment(b, b.start))[0];
+      setText('next-class-name', next ? [next.unitCode, next.unitName].filter(Boolean).join(' - ') || 'Scheduled class' : 'No upcoming class');
+      setText('next-class-time', next ? formatRange(next.start, next.end) : '—');
+      setText('next-class-day', next ? classMoment(next, next.start).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Africa/Nairobi' }) : '—');
+      setText('next-class-venue', next ? next.venue : '—');
+      setText('next-class-lecturer', next ? next.lecturer : '—');
+      return;
+    }
 
     const candidates = rows.map(r => {
       const d = dayIndex(r.day);
@@ -450,6 +477,64 @@
     if (hidden) hidden.textContent = block || 'Block not assigned';
   }
 
+  // The timetable the institution publishes (the same one the dashboard's
+  // "Next class" card reads), limited to this student's cohort.
+  async function fetchPublishedTimetable(client, institutionId, block, profile) {
+    const [entries, programmes] = await Promise.all([
+      client.from('institution_timetable_entries').select('*')
+        .eq('institution_id', institutionId).eq('publication_status', 'published')
+        .order('session_date', { ascending: true }).order('start_time', { ascending: true }).limit(1500),
+      client.from('programs').select('id,program_code,program_name').eq('institution_id', institutionId)
+    ]);
+    if (entries.error) {
+      console.warn('[Student timetable] Published timetable lookup failed:', entries.error.message);
+      return [];
+    }
+
+    const clean = value => String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    const program = clean(profile?.program || profile?.program_code || profile?.program_name || profile?.department);
+    // An entry may name the programme by its code, its full name or its record id.
+    const mine = new Set([program]);
+    (programmes.data || []).forEach(p => {
+      const names = [p.id, p.program_code, p.program_name].map(clean);
+      if (names.includes(program)) names.forEach(name => mine.add(name));
+    });
+    const intake = String(profile?.intake_year || profile?.admission_year || '').trim();
+    const year = Number(String(profile?.year_of_study || profile?.current_year || '').match(/\d+/)?.[0] || 0);
+
+    const cohort = (entries.data || []).filter(entry => {
+      if (!entry.session_date) return false;
+      if (entry.programme && program && !mine.has(clean(entry.programme))) return false;
+      if (intake && entry.intake_year && String(entry.intake_year).trim() !== intake) return false;
+      if (block && entry.block && clean(entry.block) !== clean(block)) return false;
+      const entryYear = Number(String(entry.year_of_study || '').match(/\d+/)?.[0] || 0);
+      return !(year && entryYear && entryYear !== year);
+    });
+    if (!cohort.length) return [];
+
+    const day = value => new Date(`${String(value).slice(0, 10)}T12:00:00+03:00`);
+    const mondayOf = value => {
+      const date = day(value);
+      date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+      return date;
+    };
+    const firstMonday = mondayOf(cohort[0].session_date);
+    return cohort.map(entry => normalizeRow({
+      id: entry.id,
+      day_of_week: day(entry.session_date).toLocaleDateString('en-US', { weekday: 'long' }),
+      session_date: entry.session_date,
+      start_time: entry.start_time || '',
+      end_time: entry.end_time || '',
+      unit_name: entry.session_title || entry.course_name || 'Teaching session',
+      session_type: entry.session_type || 'Lecture',
+      venue: entry.venue || '',
+      lecturer_name: entry.lecturer_name || 'Lecturer not assigned',
+      week_number: Math.round((mondayOf(entry.session_date) - firstMonday) / 604800000) + 1,
+      block: entry.block || block || '',
+      notes: day(entry.session_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    }));
+  }
+
   async function fetchTimetable(block, profile) {
     const client = getSupabase();
     if (!client) throw new Error('Supabase client is not available yet.');
@@ -457,7 +542,10 @@
     const institutionId = window.CURRENT_INSTITUTION_ID || profile?.institution_id || window.currentUserProfile?.institution_id;
     if (!institutionId) throw new Error('Institution assignment is unavailable for timetable lookup.');
 
-    // Published operational sessions are the preferred source. The legacy
+    const published = await fetchPublishedTimetable(client, institutionId, block, profile);
+    if (published.length) return published;
+
+    // Without a published timetable, fall back to operational sessions. The legacy
     // timetables table remains a read-only fallback while existing institutions
     // complete their timetable transition.
     const { data: sessions, error: sessionError } = await client
