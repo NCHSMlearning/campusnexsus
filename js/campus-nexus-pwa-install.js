@@ -36,8 +36,24 @@
   var card = null;
   var help = null;
 
+  // Remember an install so that the browser version stops asking too.
+  var INSTALLED_KEY = 'cn_pwa_installed';
+  var installed = false;
+  try { installed = localStorage.getItem(INSTALLED_KEY) === '1'; } catch (_) {}
+  function markInstalled() {
+    installed = true;
+    try { localStorage.setItem(INSTALLED_KEY, '1'); } catch (_) {}
+    if (card) card.hidden = true;
+    if (help) help.hidden = true;
+  }
+  if (!isNativeApp() && isStandalone()) markInstalled();
+  if (navigator.getInstalledRelatedApps) {
+    navigator.getInstalledRelatedApps().then(function (apps) { if (apps.length) markInstalled(); }).catch(function () {});
+  }
+
   function buildPrompt() {
-    if (card || isStandalone() || dismissed || (!isIOS && !isAndroid && !isChromeEdge)) return;
+    // Outside iOS, ask only when the browser says the app can be installed: it stays silent once it is.
+    if (card || isStandalone() || dismissed || installed || (!isIOS && !installEvent)) return;
     var style = document.createElement('style');
     style.textContent = [
       '#cn-pwa-install-card{position:fixed;z-index:2147483000;right:18px;bottom:18px;width:min(390px,calc(100vw - 28px));display:flex;align-items:center;gap:11px;padding:12px;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:#082f55;color:#fff;box-shadow:0 12px 34px rgba(4,25,45,.28);font-family:Inter,system-ui,sans-serif}',
@@ -58,9 +74,6 @@
 
     card = document.createElement('aside');
     card.id = 'cn-pwa-install-card';
-    // Always show a mobile install entry point. Android may not dispatch
-    // beforeinstallprompt until browser criteria are met; the manual guide
-    // must remain reachable in that case. iOS requires the same guidance.
     card.hidden = false;
     card.setAttribute('role', 'region');
     card.setAttribute('aria-label', 'Install Campus Nexus');
@@ -79,10 +92,11 @@
     document.body.appendChild(help);
 
     function closeHelp(){ help.hidden = true; }
-    function dismiss(){
-      try { localStorage.setItem('cn_pwa_install_dismissed_until', String(Date.now() + 7*24*60*60*1000)); } catch (_) {}
+    function snooze(days){
+      try { localStorage.setItem('cn_pwa_install_dismissed_until', String(Date.now() + days*24*60*60*1000)); } catch (_) {}
       card.hidden = true; closeHelp();
     }
+    function dismiss(){ snooze(7); }
     card.querySelector('.cn-pwa-close').addEventListener('click', dismiss);
     card.querySelector('.cn-pwa-go').addEventListener('click', async function(){
       if (installEvent) {
@@ -90,12 +104,13 @@
         try {
           await prompt.prompt();
           var choice = await prompt.userChoice;
-          if (choice && choice.outcome === 'accepted') { card.hidden = true; return; }
+          if (choice && choice.outcome === 'accepted') { markInstalled(); return; }
         } catch (error) { console.warn('PWA install prompt failed', error); }
       }
       if (isIOS || isChromeEdge || isAndroid) help.hidden = false;
     });
-    help.querySelector('button').addEventListener('click', closeHelp);
+    // Safari cannot tell us whether the app was added, so after showing the steps stay quiet for 90 days.
+    help.querySelector('button').addEventListener('click', function(){ if (isIOS) snooze(90); else closeHelp(); });
     help.addEventListener('click', function(event){ if(event.target === help) closeHelp(); });
     document.addEventListener('keydown', function(event){ if(event.key === 'Escape') closeHelp(); });
   }
@@ -103,13 +118,15 @@
   window.addEventListener('beforeinstallprompt', function(event){
     event.preventDefault();
     installEvent = event;
+    // The browser only offers this when the app is not installed (for example after removing it).
+    installed = false;
+    try { localStorage.removeItem(INSTALLED_KEY); } catch (_) {}
     buildPrompt();
     if (card && !isStandalone()) card.hidden = false;
   });
   window.addEventListener('appinstalled', function(){
     installEvent = null;
-    if (card) card.hidden = true;
-    if (help) help.hidden = true;
+    markInstalled();
   });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildPrompt, {once:true});
