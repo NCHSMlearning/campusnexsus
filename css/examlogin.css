@@ -12,17 +12,18 @@ body{margin:0;background:var(--page)!important;color:var(--ink);font:15px/1.5 In
 a{color:var(--accent)!important}
 svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-.exam-login-shell{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(470px,.8fr);min-height:100svh}
+.exam-login-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100svh}
 
 /* left panel */
 .exam-login-visual{display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:clamp(28px,4.5vw,64px);color:#fff;
   background:radial-gradient(circle at 100% 0,#ffffff1c,transparent 45%),linear-gradient(155deg,var(--strong),var(--deep))!important;
   min-height:100svh;overflow:hidden}
+.exam-login-visual>*{width:100%;max-width:620px;margin-inline:auto}
 .exam-visual-brand{display:flex;align-items:center;gap:14px}
 .exam-visual-logo{width:56px;height:56px;padding:5px;border-radius:14px;background:#fff;object-fit:contain}
 .exam-visual-brand b{display:block;font-size:19px;line-height:1.3}
 .exam-visual-brand small{display:block;font-size:13px;opacity:.8}
-.exam-visual-copy{max-width:520px}
+.exam-visual-copy p{max-width:520px}
 .exam-visual-copy h2{margin:0 0 16px;font-size:clamp(30px,3.6vw,50px);line-height:1.12;letter-spacing:-.03em;color:#fff}
 .exam-visual-copy p{margin:0 0 28px;font-size:16px;line-height:1.7;opacity:.86}
 .exam-visual-copy ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
