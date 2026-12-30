@@ -87,6 +87,12 @@ const ZERO_QUESTION_ID = '00000000-0000-0000-0000-000000000000';
         return window.openCameraView(studentId, examId, studentName, examName);
     };
 
+// exam_heartbeats / exam_proctoring_logs store UTC without a zone marker; read it as UTC, not local time.
+function utcRows(rows) {
+    (rows || []).forEach(r => { if (r.timestamp && !/(Z|[+-]\d\d:?\d\d)$/.test(r.timestamp)) r.timestamp += 'Z'; });
+    return rows || [];
+}
+
     async function getAdminCnsebLiveSessions() {
         try {
             const authResult = await sb.auth.getUser();
@@ -4808,9 +4814,9 @@ window.closeCameraModal = function() {
             getAdminCnsebLiveSessions()
         ]);
 
-        const heartbeatRows = heartbeatResult.error ? [] : (heartbeatResult.data || []);
+        const heartbeatRows = heartbeatResult.error ? [] : utcRows(heartbeatResult.data);
         const attemptRows = attemptResult.error ? [] : (attemptResult.data || []);
-        const logRows = logsResult.error ? [] : (logsResult.data || []);
+        const logRows = logsResult.error ? [] : utcRows(logsResult.data);
         if (heartbeatResult.error) console.warn('Live Students heartbeat lookup failed:', heartbeatResult.error.message);
         if (attemptResult.error) console.warn('Live Students active-attempt lookup failed:', attemptResult.error.message);
         if (logsResult.error) console.warn('Live Students recent-log lookup failed:', logsResult.error.message);
@@ -4842,7 +4848,7 @@ window.closeCameraModal = function() {
         (cnsebMonitor.sessions || []).forEach(row => {
             if (!row.student_id || !row.exam_id || !row.last_heartbeat) return;
             upsertSession(row.student_id, row.exam_id, {
-                heartbeat: { timestamp: row.last_heartbeat, face_detected: null, answered_count: 0, total_questions: 0, cnseb: true },
+                heartbeat: { face_detected: null, answered_count: 0, total_questions: 0, ...sessions.get(sessionKey(row.student_id, row.exam_id))?.heartbeat, timestamp: row.last_heartbeat, cnseb: true },
                 cnsebSession: row,
                 source: 'cnseb'
             }, row.last_heartbeat);
@@ -5251,8 +5257,8 @@ window.loadLiveFeed = async function() {
         if (heartbeatResult.error) throw new Error('Could not read live exam heartbeats: ' + heartbeatResult.error.message);
         if (logsResult.error) console.warn('Live feed audit logs unavailable:', logsResult.error.message);
 
-        const heartbeats = heartbeatResult.data || [];
-        const recentLogs = logsResult.data || [];
+        const heartbeats = utcRows(heartbeatResult.data);
+        const recentLogs = utcRows(logsResult.data);
         const latestByPair = new Map();
         heartbeats.forEach(row => {
             if (!row.student_id || !row.exam_id || !row.timestamp) return;
@@ -5272,7 +5278,8 @@ window.loadLiveFeed = async function() {
             };
             const key = String(row.student_id) + '_' + String(row.exam_id);
             const previous = latestByPair.get(key);
-            if (!previous || new Date(row.timestamp) > new Date(previous.timestamp)) latestByPair.set(key, row);
+            if (!previous) latestByPair.set(key, row);
+            else if (new Date(row.timestamp) > new Date(previous.timestamp)) latestByPair.set(key, { ...previous, timestamp: row.timestamp, cnseb: true, user_agent: row.user_agent });
         });
 
         // Heartbeats are sent every 15 seconds, but network/RLS failures can
