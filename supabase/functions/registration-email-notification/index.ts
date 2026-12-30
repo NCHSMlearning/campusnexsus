@@ -218,7 +218,8 @@ Deno.serve(async (req: Request) => {
       summary("YOUR REGISTRATION DETAILS", [
         ["Name", applicantName], ["Email", applicantEmail], [idLabel, identifier], [programLabel, programOrDepartment],
       ]) +
-      button(brand, portalUrl, "Open " + portalName, "You can sign in once your institution has approved your account."),
+      button(brand, portalUrl, "Open " + portalName, "You can sign in once your institution has approved your account.") +
+      `<tr><td align="center" style="padding:4px 30px 18px;text-align:center;font-size:13px;line-height:21px;color:#52657a">Meanwhile, you can <a href="https://campusnexus.co.ke" style="color:${hex(brand.primary_color, "#123B63")};font-weight:700">visit the Campus Nexus platform</a>.</td></tr>`,
     );
 
     const adminHtml = emailShell(
