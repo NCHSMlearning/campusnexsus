@@ -2591,7 +2591,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <div class="nchsm-header-right">
 <button aria-label="Notifications" class="nchsm-header-icon" id="notificationToggle" title="Notifications" type="button">
 <i aria-hidden="true" class="fas fa-bell"></i>
-<span class="nchsm-notification-count">3</span>
+<span class="nchsm-notification-count" style="display:none">0</span>
 <span aria-hidden="true" id="notificationDot"></span>
 </button>
 <button aria-label="Theme" class="nchsm-header-icon nchsm-sun-btn" id="header-theme-toggle" title="Theme" type="button">
@@ -14231,7 +14231,8 @@ html,body{max-width:100%!important}
 <script src="/platform/js/institution-portal-branding.js?v=20261230-nav-v1" defer></script>
 <script src="/js/campus-nexus-code-guard.js?v=20261124-global-guard-v1" defer></script>
 <script src="/js/campus-nexus-scroll-repair.js?v=20261229-loop-fix" defer></script>
-<script src="/platform/js/student-graduation-documents.js?v=20261230-journey-v12" defer></script><style id="student-graduation-journey-polish">
+<script src="/platform/js/student-graduation-documents.js?v=20261230-journey-v12" defer></script>
+<script src="/platform/js/student-release-alerts.js?v=20261230-alerts-v1" defer></script><style id="student-graduation-journey-polish">
 #graduation-documents #studentDocsSmartItems{display:block!important;min-width:0}
 #graduation-documents .sdj-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,1.1fr);gap:16px;padding:18px;border:1px solid #dbe7f1;border-radius:16px;background:linear-gradient(135deg,#f5faff,#fff);margin-bottom:12px}
 #graduation-documents .sdj-kicker{display:block;color:#0b789c;font-size:10px;font-weight:850;letter-spacing:1.1px}
