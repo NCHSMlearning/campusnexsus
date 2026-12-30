@@ -22,21 +22,37 @@
 @media(max-width:760px){.exam-options{grid-template-columns:1fr;gap:11px}.exam-option{padding:18px}.option-copy p{min-height:0;margin-bottom:14px}.choice-intro{margin-bottom:17px}.content{padding:20px 16px}.hero{min-height:0}.hero-copy{padding:24px 20px}.hero-art{min-height:150px}.security-visual{width:130px}.visual-chip{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.choice-button{transition:none}.choice-button:hover{transform:none}}
 </style>
+<style id="cn-launch-v2">
+.hero{grid-template-columns:1fr!important;min-height:0!important}.hero-art{display:none!important}
+.hero-copy{padding:26px clamp(22px,3.5vw,42px) 20px!important}
+.hero h1{font-size:clamp(25px,3.4vw,36px)!important;line-height:1.15!important;margin:10px 0 8px!important}
+.exam-facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.exam-facts[hidden],.choice-intro[hidden],.checklist[hidden]{display:none!important}
+.exam-facts span{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;background:#eef6fd;border:1px solid #d5e8f7;color:#0b2f50;font-size:13px;font-weight:700}
+.exam-options.single{grid-template-columns:1fr!important;max-width:620px;margin:0 auto}
+.exam-option p,.simple-note,.choice-intro p{font-size:13.5px!important}
+.option-feedback{font-size:12.5px!important}
+.choice-button{min-height:52px;font-size:15px!important;width:100%;box-sizing:border-box;justify-content:center}
+.checklist{margin:16px 0 0;padding:15px 18px;border:1px solid #e0eaf3;border-radius:14px;background:#fbfdff}
+.checklist h3{margin:0 0 8px;font-size:14px;color:#0b2f50}.checklist ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+.checklist li{display:flex;gap:9px;font-size:13.5px;line-height:1.45;color:#3d566e}.checklist li i{color:#0f8a6c;margin-top:3px}
+@media(max-width:760px){.checklist ul{grid-template-columns:1fr}.option-icon{display:none!important}}
+</style>
 </head>
 <body>
 
 <div class="shell">
  <header class="topbar"><div class="brand"><span class="brand-mark"><i class="fa-solid fa-shield-halved"></i></span><span>CAMPUS NEXUS<small>SECURE EXAMINATION ACCESS</small></span></div><div class="secure-pill"><i class="fa-solid fa-lock"></i> Protected exam launch</div></header>
  <main class="card">
-  <section class="hero"><div class="hero-copy"><span class="eyebrow"><i class="fa-solid fa-circle-check"></i> Secure assessment portal</span><h1>Connecting to examination service…</h1><p class="lead">Please wait while Campus Nexus verifies your student sign-in and checks which examination methods your institution allows. Your examination has not started.</p></div>
+  <section class="hero"><div class="hero-copy"><span class="eyebrow"><i class="fa-solid fa-circle-check"></i> Secure assessment portal</span><h1>Connecting to examination service…</h1><p class="lead">Please wait while Campus Nexus verifies your student sign-in and checks which examination methods your institution allows. Your examination has not started.</p><div class="exam-facts" id="exam-facts" hidden></div></div>
    <div class="hero-art" aria-hidden="true"><div class="orb"></div><div class="visual-chip chip-one"><i class="fa-solid fa-check-circle"></i> Secure session</div><div class="security-visual"><div class="shield"><i class="fa-solid fa-shield-halved"></i></div><strong>EXAM MODE</strong><span>Focused · Protected · Ready</span></div><div class="visual-chip chip-two"><i class="fa-solid fa-lock"></i> Protected launch</div></div>
   </section>
   <section class="content">
-   <div class="choice-intro"><span class="choice-kicker">CHOOSE HOW TO TAKE YOUR EXAM</span><h2>How would you like to continue?</h2><p>Select one of the available examination methods. Your exam details will be carried forward automatically.</p></div>
+   <div class="choice-intro" hidden><span class="choice-kicker">CHOOSE HOW TO TAKE YOUR EXAM</span><h2>How would you like to continue?</h2><p>Select one of the available examination methods. Your exam details will be carried forward automatically.</p></div>
    <div class="exam-options" hidden>
     <article class="exam-option secure-option"><div class="option-icon"><i class="fa-solid fa-shield-halved"></i></div><div class="option-copy"><span class="option-label">RECOMMENDED ON WINDOWS</span><h3>Secure Exam Browser</h3><p>Open your assessment in the Campus Nexus desktop application for a controlled examination environment.</p></div><button class="choice-button secure-button" id="open-app" type="button">Open Secure Exam Browser <i class="fa-solid fa-arrow-up-right-from-square"></i></button><a class="download-link" id="download-link" href="https://github.com/NCHSMlearning/campusnexsus/releases/download/cnseb-latest/Campus-Nexus-Secure-Exam-Browser-Setup.exe"><i class="fa-brands fa-windows"></i> Don’t have the app? Download Windows installer</a><p class="option-feedback" id="secure-feedback" aria-live="polite">Available on supported Windows computers with the app installed.</p></article>
     <article class="exam-option web-option"><div class="option-icon"><i class="fa-solid fa-globe"></i></div><div class="option-copy"><span class="option-label">BROWSER EXAMINATION</span><h3>Continue on this website</h3><p>Take the examination in your current web browser, if this option is permitted by your institution.</p></div><a class="choice-button web-button" id="browser-fallback" href="#">Continue in browser <i class="fa-solid fa-arrow-right"></i></a><p class="option-feedback">Use this option only when your institution allows browser-based examinations.</p></article>
    </div>
+   <div class="checklist" hidden><h3>Before you start</h3><ul><li><i class="fa-solid fa-check"></i><span>Charge your device and keep a steady internet connection.</span></li><li><i class="fa-solid fa-check"></i><span>Allow the camera (and microphone) when asked.</span></li><li><i class="fa-solid fa-check"></i><span>Sit in good light with your face clearly in view.</span></li><li><i class="fa-solid fa-check"></i><span>Stay on the exam page. Leaving it is recorded.</span></li><li><i class="fa-solid fa-check"></i><span>Turn on Do Not Disturb so notifications don’t interrupt you.</span></li><li><i class="fa-solid fa-check"></i><span>Close other apps and tabs before you begin.</span></li></ul></div>
    <div class="simple-note"><i class="fa-solid fa-circle-info"></i><span><strong>Not sure which to choose?</strong> Follow your institution’s examination instructions. If the secure application is required, use the first option.</span></div>
   </section>
  </main>
@@ -189,16 +205,41 @@ window.__CN_EXAM_AUTH_READY__ = new Promise(function(resolve,reject){
   browserExamUrl.searchParams.set('cnseb_mode','web');
   browserButton.href=browserExamUrl.href;
  }
- if(note)note.textContent='Your institution has authorised the available examination methods below. Choose one to continue.';
  options.hidden=!(allowSecure||allowWeb);
  if(!allowSecure&&!allowWeb){
   showStatus('No examination method is enabled','Contact your institution administrator. No exam attempt has been started.');
   return;
  }
  window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__?.();
+ // The desktop app only runs on Windows: do not offer it first on a phone when the browser is allowed.
+ if(!isWindows&&allowWeb)secureCard.hidden=true;
+ const offerSecure=!secureCard.hidden, offerBoth=offerSecure&&allowWeb;
+ options.classList.toggle('single',!offerBoth);
+ document.querySelector('.checklist').hidden=false;
+ const intro=document.querySelector('.choice-intro');
+ intro.hidden=!offerBoth;
+ if(!isWindows&&!allowWeb)showStatus('This exam needs a Windows computer','Your institution requires the Secure Exam Browser for this exam. Open it on a Windows computer. No exam attempt has been started.');
+ else showStatus('You’re ready to start',offerBoth?'Your sign-in is verified. Choose how to take the exam. Your time has not started yet.':'Your sign-in is verified. Press the button below when you are ready. Your time has not started yet.');
+ if(note){
+  note.textContent=offerBoth?'Follow your institution’s instructions. If the secure application is required, use the first option.':'If something goes wrong, return to your student portal and open the exam again.';
+ }
+ // Name the exam being opened; the page works without this.
+ const examRowId=Number(selectedExamUrl.searchParams.get('exam_id'));
+ if(examRowId)Promise.resolve(window.examSupabase.from('exams').select('title,exam_name,course_code,duration_minutes,total_marks').eq('id',examRowId).maybeSingle()).then(function(result){
+  const exam=result&&result.data, facts=document.getElementById('exam-facts');
+  if(!exam||!facts)return;
+  [['fa-file-lines',exam.title||exam.exam_name],['fa-book',exam.course_code],['fa-clock',exam.duration_minutes&&exam.duration_minutes+' minutes'],['fa-star',exam.total_marks&&exam.total_marks+' marks']].forEach(function(item){
+   if(!item[1])return;
+   const chip=document.createElement('span'), icon=document.createElement('i');
+   icon.className='fa-solid '+item[0];
+   chip.append(icon,document.createTextNode(String(item[1])));
+   facts.append(chip);
+  });
+  facts.hidden=!facts.childElementCount;
+ }).catch(function(error){console.warn('[CN-SEB] Exam details unavailable:',error);});
  if(!isWindows){
   openButton.disabled=true;openButton.style.opacity='.5';openButton.style.cursor='not-allowed';
-  feedback.textContent='The desktop application is available on Windows only. Use the browser option if your institution permits it.';
+  feedback.textContent='The desktop application is available on Windows only.'+(allowWeb?' Use the browser option instead.':'');
   downloadButton.style.display='none';
  }
  openButton.addEventListener('click',async function(){
