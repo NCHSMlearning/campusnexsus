@@ -99,3 +99,6 @@ html body.tour .t-btn.alt{background:var(--cns-card);border-color:var(--cns-line
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tour *{animation:none!important;transition:none!important}}
 .tour .t-shot{max-width:1040px;margin:0 auto}
 .tour .t-shot img{width:100%;border-radius:18px;box-shadow:0 24px 60px rgba(20,25,60,.22)}
+.tour .t-portals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tour .t-portals .t-shot{margin:0}
+@media(max-width:820px){.tour .t-portals{grid-template-columns:1fr}}

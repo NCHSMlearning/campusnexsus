@@ -606,6 +606,9 @@ section{padding:56px 0}
 .nav .theme-picker>summary:hover,.nav .menu:hover{border-color:var(--blue);transform:translateY(-1px)}
 .theme-picker svg circle{stroke:none}.theme-picker .d1{fill:#e5484d}.theme-picker .d2{fill:#f5a524}.theme-picker .d3{fill:#0d9488}
 @media(max-width:380px){.nav .login-button{width:42px;padding:0;justify-content:center}.login-button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(min-width:761px){html body .mobile{left:auto;right:16px;width:320px;box-shadow:0 24px 60px rgba(15,20,50,.28)}html body .mobile.open{animation:cn-menu-in .22s ease-out}}
+@keyframes cn-menu-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){html body .mobile.open{animation:none}}
 </style>
 <style id="cn-full-width">
 /* content runs from margin to margin */
@@ -747,6 +750,21 @@ html body .cn-wordmark,html body .cns-footer a.cns-brand.cn-wordmark{display:inl
 </style>
 <svg viewBox="0 0 1200 80" preserveAspectRatio="xMidYMid slice" focusable="false"><path class="rail" d="M0 44 L150 44 l14 -10 l12 10 l12 0 l10 14 l16 -50 l18 66 l14 -30 l14 0 L550 44 l14 -10 l12 10 l12 0 l10 14 l16 -50 l18 66 l14 -30 l14 0 L950 44 l14 -10 l12 10 l12 0 l10 14 l16 -50 l18 66 l14 -30 l14 0 L1200 44"/><path class="beat" pathLength="1200" d="M0 44 L150 44 l14 -10 l12 10 l12 0 l10 14 l16 -50 l18 66 l14 -30 l14 0 L550 44 l14 -10 l12 10 l12 0 l10 14 l16 -50 l18 66 l14 -30 l14 0 L950 44 l14 -10 l12 10 l12 0 l10 14 l16 -50 l18 66 l14 -30 l14 0 L1200 44"/></svg>
 </div>
+<section class="cn-real" aria-labelledby="cn-real-title">
+<style>
+.cn-real{padding:18px clamp(14px,2vw,32px) 8px;text-align:center}
+.cn-real h2{margin:0 0 6px;font-size:clamp(24px,3vw,34px);color:var(--ink)}
+.cn-real>p{margin:0 0 18px;color:var(--ink);opacity:.72}
+.cn-real-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:1280px;margin:0 auto}
+.cn-real figure{margin:0}
+.cn-real img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 16px 40px rgba(20,25,60,.18)}
+.cn-real figcaption{margin-top:8px;font-weight:700;font-size:14px;color:var(--ink)}
+@media(max-width:820px){.cn-real-grid{grid-template-columns:1fr;max-width:520px}}
+</style>
+<h2 id="cn-real-title">Our real portals</h2>
+<p>A glimpse of the working system. Book a demo to see the full design.</p>
+<div class="cn-real-grid"><figure><a href="/images/showcase/portal-student.jpg" target="_blank" rel="noopener"><img src="/images/showcase/portal-student.jpg" width="2200" height="1240" loading="lazy" decoding="async" alt="Student portal preview with the design blurred. Sample data."></a><figcaption>Student portal</figcaption></figure><figure><a href="/images/showcase/portal-lecturer.jpg" target="_blank" rel="noopener"><img src="/images/showcase/portal-lecturer.jpg" width="2200" height="1240" loading="lazy" decoding="async" alt="Lecturer portal preview with the design blurred. Sample data."></a><figcaption>Lecturer portal</figcaption></figure><figure><a href="/images/showcase/portal-admin.jpg" target="_blank" rel="noopener"><img src="/images/showcase/portal-admin.jpg" width="2200" height="1240" loading="lazy" decoding="async" alt="Administrator preview with the design blurred. Sample data."></a><figcaption>Administrator</figcaption></figure></div>
+</section>
 <section aria-label="Product tour" style="padding:28px 0"><div class="container"><a href="/explore" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:22px 26px;border-radius:20px;background:var(--night);color:#fff;text-decoration:none"><span><strong style="display:block;font-size:20px;line-height:1.3">Take the CampusNexus tour</strong><span style="color:var(--on-night)">Try the portals, browse every module and answer a NurseIQ sample question.</span></span><span style="background:var(--gold);color:#161a35;font-weight:700;border-radius:999px;padding:11px 22px">Explore now &rarr;</span></a></div></section>
 <div class="tabbar" role="tablist" aria-label="Homepage sections"><button type="button" role="tab" data-tab="overview" aria-selected="true"><i class="fa-solid fa-house" aria-hidden="true"></i>Overview</button><button type="button" role="tab" data-tab="platform" aria-selected="false"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Platform</button><button type="button" role="tab" data-tab="pricing" aria-selected="false"><i class="fa-solid fa-tag" aria-hidden="true"></i>Pricing</button><button type="button" role="tab" data-tab="team" aria-selected="false"><i class="fa-solid fa-users" aria-hidden="true"></i>Our team</button><button type="button" role="tab" data-tab="contact" aria-selected="false"><i class="fa-solid fa-envelope" aria-hidden="true"></i>Contact</button></div>
 <div data-panel="overview" role="tabpanel">
@@ -1147,6 +1165,8 @@ function toggleMobile(){
  const button=document.querySelector('.menu');
  const isOpen=menu.classList.toggle('open');
  button?.setAttribute('aria-expanded',String(isOpen));
+ // open just under the header button, wherever the page is scrolled
+ if(isOpen&&button){const top=Math.round(button.getBoundingClientRect().bottom+12);menu.style.top=top+'px';menu.style.maxHeight='calc(100dvh - '+(top+12)+'px)'}
  button?.setAttribute('aria-label',isOpen?'Close menu':'Open menu');
  const icon=button?.querySelector('i');
  if(icon){icon.classList.toggle('fa-bars',!isOpen);icon.classList.toggle('fa-xmark',isOpen)}
