@@ -307,7 +307,7 @@
         .cn-product-toggle.is-enabled{border-color:#a7f3d0;background:#ecfdf5;color:#047857}
         .cn-product-toggle:disabled{opacity:.6;cursor:wait}
         @media(max-width:760px){.cn-product-access-grid{grid-template-columns:1fr}}
-        .cn-institution-modal{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:clamp(10px,3vw,28px);background:rgba(8,20,38,.68);backdrop-filter:blur(5px)}
+        .cn-institution-modal{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:clamp(10px,3vw,28px);background:rgba(8,20,38,.72)}
         .cn-institution-modal.is-open{display:flex}
         .cn-institution-dialog{width:min(980px,100%);max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.3);overflow:hidden}
         .cn-institution-modal-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 24px;background:linear-gradient(120deg,#082f49,#0f766e);color:#fff;flex:0 0 auto}
@@ -708,6 +708,38 @@
     form.addEventListener("cn:wizard-reset",()=>{active=0;render();});
   }
 
+  // Two-column form, a section jump bar and an always-visible save button.
+  function enhanceInstitutionModal() {
+    const body = $("cnInstitutionModalBody");
+    const form = $("cnInstitutionForm");
+    if (!institutionModal || !body || !form || $("cnInstitutionSections")) return;
+    const style = document.createElement("style");
+    style.textContent = [
+      "#cnInstitutionSections{display:flex;gap:8px;overflow-x:auto;padding:10px 18px;background:#fff;border-bottom:1px solid #e2e8f0;flex:0 0 auto}",
+      "#cnInstitutionSections button{flex:0 0 auto;padding:8px 14px;border:1px solid #d5e0eb;border-radius:999px;background:#f8fbff;color:#17324d;font:700 12px/1.2 Inter,system-ui,sans-serif;cursor:pointer}",
+      "#cnInstitutionSections button:hover,#cnInstitutionSections button:focus-visible{background:#0b477d;border-color:#0b477d;color:#fff}",
+      "#cnInstitutionEditModal #cnInstitutionForm .cn-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;align-items:start}",
+      "#cnInstitutionEditModal #cnInstitutionForm .cn-grid>:not(.cn-field),#cnInstitutionEditModal #cnInstitutionForm .cn-grid>.cn-span{grid-column:1/-1}",
+      "#cnInstitutionEditModal .cn-step-title{scroll-margin-top:12px}",
+      "#cnInstitutionEditModal #cnInstitutionForm .cn-form-footer{position:sticky;bottom:-30px;z-index:5;background:#fff;padding:12px 0;border-top:1px solid #e2e8f0}",
+      "#cnInstitutionEditModal .cn-institution-modal-body{overscroll-behavior:contain}",
+      "@media(max-width:700px){#cnInstitutionEditModal #cnInstitutionForm .cn-grid{grid-template-columns:minmax(0,1fr)}#cnInstitutionEditModal #cnInstitutionForm{padding:14px}#cnInstitutionEditModal #cnInstitutionForm .cn-form-footer{bottom:-16px}}"
+    ].join("");
+    institutionModal.appendChild(style);
+    const nav = document.createElement("nav");
+    nav.id = "cnInstitutionSections";
+    nav.setAttribute("aria-label", "Form sections");
+    form.querySelectorAll(".cn-step-title").forEach(title => {
+      const button = document.createElement("button");
+      button.type = "button";
+      const number = title.querySelector(".cn-step-number")?.textContent.trim() || "";
+      button.textContent = title.textContent.trim().slice(number.length).trim();
+      button.addEventListener("click", () => title.scrollIntoView({block:"start"}));
+      nav.appendChild(button);
+    });
+    body.before(nav);
+  }
+
   function openInstitutionModal() {
     ensureInstitutionModal();
     if (!institutionModal) throw new Error("The institution registration dialog could not be initialized.");
@@ -717,6 +749,7 @@
     // resetForm() closes the dialog and restores the form to its original page
     // position. Reattach it every time before showing the modal.
     if (form.parentElement !== body) body.appendChild(form);
+    enhanceInstitutionModal();
     institutionModal.classList.add("is-open");
     institutionModal.setAttribute("aria-hidden","false");
     document.body.classList.add("cn-modal-lock");
@@ -1262,41 +1295,31 @@
     // permanent loading state or flooding Supabase with duplicate requests.
     if (institutionLoadPromise) return institutionLoadPromise;
     const host = $("cnInstitutionRows");
-    if (host) host.innerHTML = '<tr><td colspan="7" class="cn-empty">Loading institutions…</td></tr>';
+    if (host && !institutionsLoaded) host.innerHTML = '<tr><td colspan="7" class="cn-empty">Loading institutions…</td></tr>';
     institutionLoadPromise = (async () => {
       const withTimeout = (promise, label, ms = 15000) => Promise.race([
         promise,
         new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timed out. Check the connection and try Refresh.")), ms))
       ]);
       try {
-        const base = await withTimeout(
+        // Super Admin reads every institution, so the settings queries do not
+        // need the ids first: request everything at once.
+        const [base,m,s,u,l,a] = await withTimeout(Promise.all([
           sb.from("institutions").select("*").order("created_at", {ascending:false}).limit(250),
-          "Loading institutions"
-        );
-        if (base.error) throw base.error;
+          sb.from("institution_modules").select("institution_id,module_key,enabled").limit(10000),
+          sb.from("institution_subscriptions").select("id,institution_id,plan_name,amount,currency,billing_cycle,status,starts_at,ends_at").order("created_at",{ascending:false}).limit(1000),
+          // Only active primary administrators are needed for the management list.
+          sb.from("institution_users").select("institution_id,user_id,role,status").eq("role","institution_admin").eq("status","active").limit(1000),
+          sb.from("institution_registration_links").select("id,institution_id,code,is_active,expires_at").eq("is_active",true).order("created_at",{ascending:false}).limit(1000),
+          sb.rpc("platform_list_institution_role_access")
+        ]), "Loading institutions");
+        for (const result of [base,m,s,u,l,a]) if (result.error) throw result.error;
         const data = base.data || [];
-        const ids = data.map(i => i.id);
-        let modules = [], subscriptions = [], memberships = [], registrationLinks = [], roleAccess = [];
-        if (ids.length) {
-          const [m,s,u,l,a] = await withTimeout(Promise.all([
-            sb.from("institution_modules").select("institution_id,module_key,enabled").in("institution_id",ids).limit(10000),
-            sb.from("institution_subscriptions").select("id,institution_id,plan_name,amount,currency,billing_cycle,status,starts_at,ends_at").in("institution_id",ids).order("created_at",{ascending:false}).limit(1000),
-            // Only active primary administrators are needed for the management list.
-            sb.from("institution_users").select("institution_id,user_id,role,status").in("institution_id",ids).eq("role","institution_admin").eq("status","active").limit(1000),
-            sb.from("institution_registration_links").select("id,institution_id,code,is_active,expires_at").in("institution_id",ids).eq("is_active",true).order("created_at",{ascending:false}).limit(1000),
-            sb.rpc("platform_list_institution_role_access")
-          ]), "Loading institution settings");
-          if (m.error) throw m.error;
-          if (s.error) throw s.error;
-          if (u.error) throw u.error;
-          if (l.error) throw l.error;
-          if (a.error) throw a.error;
-          modules = m.data || [];
-          subscriptions = s.data || [];
-          memberships = u.data || [];
-          registrationLinks = l.data || [];
-          roleAccess = Array.isArray(a.data) ? a.data : [];
-        }
+        const modules = m.data || [];
+        const subscriptions = s.data || [];
+        const memberships = u.data || [];
+        const registrationLinks = l.data || [];
+        const roleAccess = Array.isArray(a.data) ? a.data : [];
         const firstByInstitution = rows => {
           const map = new Map();
           rows.forEach(row => { if (!map.has(row.institution_id)) map.set(row.institution_id,row); });
@@ -1630,8 +1653,9 @@
       const institutionSection = $("institutions");
       if (window.location.hash === "#institutions" || institutionSection?.classList.contains("active")) {
         await loadWhenOpened();
-      } else if ($("cnInstitutionRows")) {
-        $("cnInstitutionRows").innerHTML = '<tr><td colspan="7" class="cn-empty">Open Institution Management to load the institution catalogue.</td></tr>';
+      } else {
+        const whenIdle = window.requestIdleCallback || (run => setTimeout(run, 1));
+        setTimeout(() => whenIdle(loadWhenOpened), 2500);
       }
     } catch (error) {
       console.error("Campus Nexus Institution Management:",error);
