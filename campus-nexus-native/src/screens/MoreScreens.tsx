@@ -18,6 +18,7 @@ import { AppearanceControls } from '../ui/Appearance';
 import { supabase } from '../lib/supabase';
 import { profileProblem } from '../data/profile';
 
+import { CheckIn } from './CheckIn';
 export function AttendanceScreen() {
   const { profile } = useAccount();
   const { c } = useTheme();
@@ -27,11 +28,7 @@ export function AttendanceScreen() {
   };
   return (
     <Page refresh={log}>
-      <Card style={{ gap: 12 }}>
-        <Text variant="heading">Check in to a class</Text>
-        <Text variant="small" color={c.soft}>Check-in needs your camera and location, and opens on the student portal.</Text>
-        <Button icon="open-outline" label="Check in on the portal" onPress={() => void openLink(portalUrl(profile.role))} />
-      </Card>
+      <CheckIn onDone={() => void log.refresh()} />
       <Loaded from={log}>{list => list.length ? (
         <Section title="History">
           <Card style={s.list}>{list.map((a, i) => (

@@ -34,6 +34,7 @@ import { AuditScreen, ClassesScreen, MarkingScreen, MarksApprovalScreen, MyStude
 import { AssignmentsScreen, PublishMarksScreen, UploadScreen } from './src/screens/Publishing';
 import { MarksEntryScreen } from './src/screens/MarksEntry';
 import { ExamsScreen } from './src/screens/Exams';
+import { WebButton } from './src/ui/WebButton';
 import { UpdatePrompt } from './src/ui/UpdateCard';
 import { MiniPlayer, PodcastProvider } from './src/audio/Podcast';
 import ClinicalPortfolioScreen from './src/screens/ClinicalPortfolioScreen';
@@ -73,7 +74,7 @@ function MainTabs() {
   const insets = useSafeAreaInsets();
   const options = {
     headerStyle: { backgroundColor: c.bg }, headerShadowVisible: false, headerTintColor: c.text,
-    headerTitleStyle: { fontWeight: '800' as const, fontSize: 20 }, headerTitleAlign: 'left' as const,
+    headerTitleStyle: { fontWeight: '800' as const, fontSize: 20 }, headerTitleAlign: 'left' as const, headerRight: () => <WebButton />,
     tabBarActiveTintColor: c.brand, tabBarInactiveTintColor: c.faint,
     tabBarStyle: { backgroundColor: c.card, borderTopColor: c.line, height: 60 + insets.bottom, paddingTop: 4 }, tabBarLabelStyle: { fontSize: 12, fontWeight: '600' as const },
   };
@@ -144,7 +145,7 @@ function SignedIn() {
     <InboxProvider open={openItem}>
     {/* Menus on stacked screens open tabs that live one level down. */}
     <NavigationContainer ref={navigation} navigationInChildEnabled onStateChange={onRoute} onReady={() => { setReady(true); onRoute(); }} theme={{ ...base, colors: { ...base.colors, primary: c.brand, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
-      <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: c.bg }, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal', orientation: 'portrait_up' }}>
+      <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: c.bg }, headerShadowVisible: false, headerTintColor: c.text, headerBackButtonDisplayMode: 'minimal', orientation: 'portrait_up', headerRight: () => <WebButton /> }}>
         <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
         <Stack.Screen name="Fees" component={FeesScreen} options={{ title: 'Fees and payments' }} />
         <Stack.Screen name="Attendance" component={AttendanceScreen} />

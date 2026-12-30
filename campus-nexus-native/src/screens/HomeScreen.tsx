@@ -1,4 +1,5 @@
 import React from 'react';
+import { openLink, portalUrl } from '../ui/links';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -161,6 +162,9 @@ export default function HomeScreen() {
             <Text variant="small" color={c.onHeroSoft}>{greeting}</Text>
             <Text variant="title" color={c.onHero} numberOfLines={1} accessibilityRole="header">{first || 'Student'}</Text>
           </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Open on the web" hitSlop={8} onPress={() => void openLink(portalUrl(profile.role))} style={h.bell}>
+            <Icon name="globe-outline" size={22} color={c.onHero} />
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={inbox.unread ? `Notifications, ${inbox.unread} new` : 'Notifications'}
             hitSlop={8} onPress={() => nav.navigate('Inbox')} style={h.bell}>
             <Icon name="notifications" size={22} color={c.onHero} />

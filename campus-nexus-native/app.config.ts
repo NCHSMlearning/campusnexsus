@@ -12,7 +12,7 @@ const config: ExpoConfig = {
   name: production ? 'Campus Nexus' : 'Campus Nexus Preview',
   slug: 'campus-nexus-native',
   scheme: 'campusnexus',
-  version: '3.12.0',
+  version: '3.13.0',
   // Screens are held upright by the navigator; full-screen documents may rotate.
   orientation: 'default',
   userInterfaceStyle: 'automatic',
@@ -44,6 +44,9 @@ const config: ExpoConfig = {
     // Plays lesson audio; the app never records.
     ['expo-audio', { microphonePermission: false }],
     'expo-secure-store',
+    // Class check-in: a picture and the phone's position, only while checking in.
+    ['expo-location', { locationWhenInUsePermission: 'Campus Nexus uses your location to check you in to a class.' }],
+    ['expo-image-picker', { cameraPermission: 'Campus Nexus takes a picture when you check in to a class.', microphonePermission: false, photosPermission: false }],
     ['expo-local-authentication', { faceIDPermission: 'Use Face ID to unlock Campus Nexus.' }],
     ['expo-splash-screen', {
       image: './assets/splash.png', imageWidth: 220, resizeMode: 'contain',

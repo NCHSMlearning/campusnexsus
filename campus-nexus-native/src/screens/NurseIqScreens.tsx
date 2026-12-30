@@ -9,6 +9,10 @@ import { phonePracticeStore } from '../data/practiceStore';
 import { dateKey, money, shortDate } from '../data/rules';
 import { useBack } from '../lib/useBack';
 import { useResource } from '../lib/useResource';
+import { supabase } from '../lib/supabase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DAILY_GOAL, track } from '../data/goal';
+import { openLink, WEBSITE } from '../ui/links';
 import { Chip, faded, Feature, Glass, lookOf, white } from '../ui/art';
 import { Button, Card, Empty, Field, Icon, IconBadge, Loaded, Page, Ring, s, Text, Tile } from '../ui/kit';
 import { Enter } from '../ui/motion';
@@ -123,27 +127,49 @@ export function LearnerHome() {
   }, 'NurseIQ could not be loaded.');
   const [open, setOpen] = useState('');
   const [totals, setTotals] = useState({ points: 0, done: 0, correct: 0 });
+  const [goal, setGoal] = useState({ today: 0, streak: 0 });
   useEffect(() => {
     if (open || !data.data) return;
     void Promise.all(data.data.courses.map(x => phonePracticeStore(`${userId}.${x.id}`).load())).then(all => {
       const answered = all.flatMap(x => Object.values(x)).filter(x => x?.answered);
       setTotals({ points: all.reduce((n, x) => n + earned(x), 0), done: answered.length, correct: answered.filter(x => x.correct).length });
+      const key = `nurseiq.goal.${userId}`;
+      void AsyncStorage.getItem(key).then(saved => {
+        const next = track(saved ? JSON.parse(saved) : null, dateKey(Date.now()), answered.length);
+        setGoal({ today: next.today, streak: next.streak });
+        return AsyncStorage.setItem(key, JSON.stringify(next.goal));
+      }).catch(() => undefined);
     }).catch(() => undefined);
   }, [open, data.data, userId]);
   const chosen = data.data?.courses.find(x => x.id === open);
-  const name = email.split('@')[0];
+  // The name the learner registered with; a college student's account has it on their record.
+  const who = useResource(`${userId}.nurseiq.name`, async () => {
+    const { data: auth } = await supabase.auth.getUser();
+    const given = String(auth.user?.user_metadata?.full_name ?? '').trim();
+    if (given) return given;
+    const { data: record } = await supabase.from('consolidated_user_profiles_table').select('full_name').eq('user_id', userId).maybeSingle();
+    return String(record?.full_name ?? '').trim();
+  }, 'Your name could not be loaded.');
+  const name = who.data ?? '';
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.bg }}>
       {chosen ? <CourseHome userId={userId} course={chosen} sub={data.data!.subs.find(x => x.courseId === chosen.id)} onBack={() => setOpen('')} refresh={data.refresh} /> : (
         <Page refresh={data}>
           <Feature look={lookOf('iq')}>
             <Text variant="small" color={faded}>NurseIQ</Text>
-            <Text variant="title" color={white}>{`Hello, ${name}`}</Text>
+            <Text variant="title" color={white}>{name ? `Hello, ${name}` : 'Hello'}</Text>
             <Text variant="small" color={faded}>A few questions every day adds up. Pick your exam.</Text>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               <Chip label={`${totals.points} points`} /><Chip label={`${totals.done} answered`} /><Chip label={`${percent(totals.correct, totals.done)}% correct`} />
             </View>
           </Feature>
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <Ring value={Math.min(1, goal.today / DAILY_GOAL)} size={64} color={c.brand} track={c.sunken}><Text variant="strong">{goal.today}</Text></Ring>
+            <View style={s.grow}>
+              <Text variant="strong">{goal.today >= DAILY_GOAL ? 'Today’s goal reached' : `Today’s goal: ${DAILY_GOAL} new questions`}</Text>
+              <Text variant="small" color={c.soft}>{goal.streak ? `${goal.streak} ${goal.streak === 1 ? 'day' : 'days'} in a row. Keep it going.` : 'Meet it every day to build a streak.'}</Text>
+            </View>
+          </Card>
           <Loaded from={data}>{d => d.status === 'pending' || d.status === 'declined' ? (
             <Card style={{ gap: 10, alignItems: 'center', paddingVertical: 28 }}>
               <IconBadge name={d.status === 'pending' ? 'hourglass' : 'close-circle'} tone={d.status === 'pending' ? 'warn' : 'bad'} size={64} />
@@ -166,6 +192,7 @@ export function LearnerHome() {
               </Enter>
             );
           })}</>}</Loaded>
+          <Button kind="quiet" icon="globe-outline" label="Open Campus Nexus on the web" onPress={() => void openLink(WEBSITE)} />
           <Button kind="quiet" icon="log-out" label="Sign out" onPress={() => void signOut()} />
         </Page>
       )}

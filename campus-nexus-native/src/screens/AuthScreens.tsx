@@ -170,12 +170,19 @@ export function WelcomeScreen() {
   );
 }
 
+/** What signing in to the school gives you, shown under the heading. */
+const Offers = () => (
+  <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 6 }}>
+    {['Timetable', 'Attendance', 'Results', 'Fees'].map(x => <Chip key={x} label={x} />)}
+  </View>
+);
+
 export function InstitutionScreen({ back }: { back?: React.ReactNode }) {
   const { chooseInstitution } = useAuth();
   const [code, setCode] = useState('');
   const { busy, error, submit, clear } = useSubmit(async () => chooseInstitution(await findInstitution(code)));
   return (
-    <Frame title="Find your campus" detail="Enter the 3-digit code your institution gave you.">
+    <Frame title="Find your campus" detail="Enter the 3-digit code your institution gave you." extra={<Offers />}>
       <Field label="Institution code" value={code} onChangeText={v => { setCode(v.replace(/\D/g, '').slice(0, 3)); clear(); }}
         keyboardType="number-pad" maxLength={3} placeholder="000" style={a.code} onSubmitEditing={() => code.length === 3 && void submit()} />
       {!!error && <Notice tone="bad" icon="alert-circle">{error}</Notice>}
@@ -195,7 +202,7 @@ export function SignInScreen() {
   const ready = !!identifier.trim() && !!password;
   const { busy, error, submit, clear } = useSubmit(() => signIn(identifier.trim(), password));
   return (
-    <Frame title="Welcome back" detail="Use the same details as the Campus Nexus website." logo={institution?.logo_url}>
+    <Frame title="Welcome back" detail="Use the same details as the Campus Nexus website." logo={institution?.logo_url} extra={<Offers />}>
       <LoadingOverlay visible={busy} title="Signing you in" detail={institution?.institution_name} />
       <Pressable accessibilityRole="button" accessibilityLabel={`${institution?.institution_name}. Change institution`}
         disabled={busy} onPress={() => chooseInstitution(null)} style={[a.campus, { backgroundColor: c.brandSoft }]}>
@@ -215,6 +222,7 @@ export function SignInScreen() {
       <Pressable accessibilityRole="link" hitSlop={8} style={a.link} onPress={() => void openLink('https://campusnexus.co.ke/forgot-password.html')}>
         <Text variant="strong" color={c.brand}>Forgot your password?</Text>
       </Pressable>
+      <Button kind="quiet" icon="globe-outline" label="Use the web portal instead" onPress={() => void openLink('https://campusnexus.co.ke/platform/login.html')} />
     </Frame>
   );
 }
