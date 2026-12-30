@@ -735,6 +735,18 @@ html body .cn-wordmark,html body .cns-footer a.cns-brand.cn-wordmark{display:inl
     </div>
   </div>
 </div></section>
+<div class="cn-pulse" aria-hidden="true">
+<style>
+.cn-pulse{display:block;width:100%;line-height:0;padding:6px 0}
+.cn-pulse svg{display:block;width:100%;height:76px}
+.cn-pulse path{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.cn-pulse .rail{stroke:#d9a400;opacity:.4}
+.cn-pulse .beat{stroke:#ef2b2d;stroke-width:4;stroke-dasharray:70 330;animation:cn-pulse-run 1.8s linear infinite;filter:drop-shadow(0 0 5px rgba(239,43,45,.8))}
+@keyframes cn-pulse-run{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.cn-pulse .beat{animation:none}}
+</style>
+<svg viewBox="0 0 1200 80" preserveAspectRatio="xMidYMid slice" focusable="false"><path class="rail" d="M0 44 L150 44 l14 -10 l12 10 l12 0 l10 14 l16 -50 l18 66 l14 -30 l14 0 L550 44 l14 -10 l12 10 l12 0 l10 14 l16 -50 l18 66 l14 -30 l14 0 L950 44 l14 -10 l12 10 l12 0 l10 14 l16 -50 l18 66 l14 -30 l14 0 L1200 44"/><path class="beat" pathLength="1200" d="M0 44 L150 44 l14 -10 l12 10 l12 0 l10 14 l16 -50 l18 66 l14 -30 l14 0 L550 44 l14 -10 l12 10 l12 0 l10 14 l16 -50 l18 66 l14 -30 l14 0 L950 44 l14 -10 l12 10 l12 0 l10 14 l16 -50 l18 66 l14 -30 l14 0 L1200 44"/></svg>
+</div>
 <section aria-label="Product tour" style="padding:28px 0"><div class="container"><a href="/explore" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:22px 26px;border-radius:20px;background:var(--night);color:#fff;text-decoration:none"><span><strong style="display:block;font-size:20px;line-height:1.3">Take the CampusNexus tour</strong><span style="color:var(--on-night)">Try the portals, browse every module and answer a NurseIQ sample question.</span></span><span style="background:var(--gold);color:#161a35;font-weight:700;border-radius:999px;padding:11px 22px">Explore now &rarr;</span></a></div></section>
 <div class="tabbar" role="tablist" aria-label="Homepage sections"><button type="button" role="tab" data-tab="overview" aria-selected="true"><i class="fa-solid fa-house" aria-hidden="true"></i>Overview</button><button type="button" role="tab" data-tab="platform" aria-selected="false"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Platform</button><button type="button" role="tab" data-tab="pricing" aria-selected="false"><i class="fa-solid fa-tag" aria-hidden="true"></i>Pricing</button><button type="button" role="tab" data-tab="team" aria-selected="false"><i class="fa-solid fa-users" aria-hidden="true"></i>Our team</button><button type="button" role="tab" data-tab="contact" aria-selected="false"><i class="fa-solid fa-envelope" aria-hidden="true"></i>Contact</button></div>
 <div data-panel="overview" role="tabpanel">
