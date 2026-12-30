@@ -1023,6 +1023,31 @@ async function fetchEventsFromDatabase() {
         console.error('exams_with_courses error:', error.message);
     }
     
+    // ===== 3. Classes from the published timetable =====
+    try {
+        const classes = typeof window.getPublishedClasses === 'function' ? await window.getPublishedClasses() : [];
+        classes.forEach(item => {
+            events.push({
+                id: `class_${item.id}`,
+                date: item.date,
+                title: item.unitName || 'Class',
+                type: 'CLASS',
+                details: [item.type, item.lecturer].filter(Boolean).join(' · '),
+                venue: item.venue,
+                startTime: item.start,
+                endTime: item.end,
+                organizer: item.lecturer,
+                color: getEventColor('CLASS'),
+                icon: getEventIcon('CLASS'),
+                source: 'Class timetable',
+                program: userProgram,
+                block: userBlock
+            });
+        });
+    } catch (error) {
+        console.error('published timetable error:', error.message);
+    }
+
     console.log(`🎯 Total raw events: ${events.length}`);
     return events;
 }

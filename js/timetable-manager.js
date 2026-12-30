@@ -416,6 +416,12 @@
     setText('next-class-lecturer', next.lecturer);
   }
 
+  // "Sat, 19 Dec", so each row says exactly which day it is.
+  function dayLabel(date) {
+    return new Date(`${date}T12:00:00+03:00`).toLocaleDateString('en-GB',
+      { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Nairobi' });
+  }
+
   function renderTable() {
     const container = getEl('timetable-container');
     if (!container) return;
@@ -451,20 +457,18 @@
             <th>Type</th>
             <th>Venue</th>
             <th>Lecturer</th>
-            <th>Notes</th>
           </tr>
         </thead>
         <tbody>
           ${rows.map(r => `
             <tr>
-              <td><span class="tt-day ${dayClass(r.day)}">${esc(text(r.day))}</span></td>
+              <td><span class="tt-day ${dayClass(r.day)}" style="white-space:nowrap">${esc(r.date ? dayLabel(r.date) : text(r.day))}</span></td>
               <td>${esc(formatRange(r.start,r.end))}</td>
               <td><strong>${esc(text(r.unitCode))}</strong></td>
               <td>${esc(text(r.unitName))}</td>
               <td><span class="tt-type ${typeClass(r.type)}">${esc(text(r.type,'Lecture'))}</span></td>
               <td>${esc(text(r.venue))}</td>
               <td>${esc(text(r.lecturer))}</td>
-              <td>${esc(text(r.notes,'-'))}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -825,6 +829,13 @@
   document.addEventListener('studentPortalReady', boot);
 
   window.initStudentTimetable = initStudentTimetable;
+  // The published classes, for the Calendar page.
+  window.getPublishedClasses = async () => {
+    const client = getSupabase();
+    const { block, profile } = await resolveBlock();
+    const institutionId = window.CURRENT_INSTITUTION_ID || profile?.institution_id || window.currentUserProfile?.institution_id;
+    return client && institutionId ? fetchPublishedTimetable(client, institutionId, block, profile) : [];
+  };
   window.refreshStudentTimetable = refreshStudentTimetable;
   window.forceRefreshTimetable = refreshStudentTimetable;
   window.getStudentTimetableData = () => [...state.data];
