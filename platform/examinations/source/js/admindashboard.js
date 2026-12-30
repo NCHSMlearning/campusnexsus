@@ -4840,7 +4840,8 @@ window.closeCameraModal = function() {
             }
         };
 
-        heartbeatRows.forEach(row => {
+        // Rows arrive newest first; apply oldest first so the newest check-in is the one kept.
+        [...heartbeatRows].reverse().forEach(row => {
             if (!row.student_id || !row.exam_id || !row.timestamp) return;
             upsertSession(row.student_id, row.exam_id, { heartbeat: row, source: 'heartbeat' }, row.timestamp);
         });
