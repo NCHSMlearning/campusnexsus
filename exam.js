@@ -5029,6 +5029,7 @@ class SecureFaceProctor {
                     return;
                 }
                 this.state.detectionErrors = 0;
+                ensureExamRecording();
                 const filteredDetections = this.filterExamFaces(detections);
                 console.debug('[Campus Nexus Face]', {
                     rawFaces: detections.length,
@@ -5786,6 +5787,23 @@ retryCamera() {
 // ============================================================
 // STEALTH PROCTOR CLASS
 // ============================================================
+// The recorder stops for good when the camera drops. Start a new segment once the camera is back.
+let lastRecordingRestartAt = 0;
+function ensureExamRecording() {
+    const proctor = AppState.stealthProctor;
+    const stream = AppState.cameraStream;
+    if (!proctor || !AppState.isExamActive || AppState.isSubmitting) return;
+    if (!stream || !stream.active || !stream.getVideoTracks().some(track => track.readyState === 'live')) return;
+    if (proctor.isRecording) {
+        // Reconnected to a new camera stream while the old recorder is still open: close that segment first.
+        if (proctor.stream !== stream && proctor.mediaRecorder?.state === 'recording') proctor.mediaRecorder.stop();
+        return;
+    }
+    if (Date.now() - lastRecordingRestartAt < 15000) return;
+    lastRecordingRestartAt = Date.now();
+    proctor.startStealthRecording(proctor.studentId || AppState.studentId, proctor.examId || AppState.examId);
+}
+
 class StealthProctor {
     constructor() {
         this.mediaRecorder = null;
@@ -5845,6 +5863,7 @@ class StealthProctor {
             this.mediaRecorder.start(10000);
             this.recordingStartTime = new Date().toISOString();
             this.isRecording = true;
+            clearInterval(this.heartbeatInterval);
             this.heartbeatInterval = setInterval(() => this.sendHeartbeat(this.studentId, this.examId), 15000);
             console.info('Campus Nexus examination video recording started.');
             await logProctoringEvent('video_recording_started', 'Examination video recording started.', 'info');
@@ -5859,9 +5878,11 @@ class StealthProctor {
 
     async saveRecording() {
         if (!this.recordedChunks.length || !this.studentId || !this.examId) return false;
+        const segment = this.recordedChunks;
+        this.recordedChunks = [];
         try {
-            const mimeType = this.recordedChunks[0]?.type || 'video/webm';
-            const blob = new Blob(this.recordedChunks, { type: mimeType });
+            const mimeType = segment[0]?.type || 'video/webm';
+            const blob = new Blob(segment, { type: mimeType });
             if (!blob.size) return false;
             const safeStudent = this.studentId.replace(/[^a-zA-Z0-9_-]/g, '_');
             const safeExam = this.examId.replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -5873,7 +5894,6 @@ class StealthProctor {
                 upsert: false
             });
             if (error) throw error;
-            this.recordedChunks = [];
             await logProctoringEvent('video_recording_uploaded', 'Examination video securely uploaded; automatic deletion is scheduled after 12 hours.', 'info');
             return true;
         } catch (error) {
