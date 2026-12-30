@@ -647,7 +647,7 @@ async function loadDraft(options = {}) {
 
 // ------------------------------------------------------------------- Submission
 function loginUrl() {
-    const url = new URL('/examlogin', window.location.origin);
+    const url = new URL('/platform/login', window.location.origin);
     url.searchParams.set('school_code', normalizeSchoolCode(institution.school_code));
     return url.toString();
 }

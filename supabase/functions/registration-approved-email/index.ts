@@ -146,16 +146,10 @@ Deno.serve(async (req: Request) => {
       .eq("id",profile.institution_id).maybeSingle();
     if(instError || !inst) return reply({success:false,error:"Institution details could not be loaded."},409,origin);
 
-    // Account-approval emails must direct users to the dedicated examination
-    // authentication page, never the general student/institution portal login.
-    // Use the canonical route so institution custom-login settings cannot redirect
-    // an approved learner or lecturer to the wrong authentication flow.
-    // Admitted applicants sign in to the student portal; everyone else keeps the exam login.
+    // Every approved account signs in through the Campus Nexus platform login.
     const isAdmission=String(profile.role||"").toLowerCase()==="student" && String(profile.student_type||"").toLowerCase()==="new";
-    const portalUrl = isAdmission
-      ? "https://campusnexus.co.ke/platform/login?school_code="+encodeURIComponent(String(inst.school_code||""))
-      : "https://campusnexus.co.ke/examlogin";
-    const portalLabel = isAdmission ? "Open Student Portal" : "Open Exam Login";
+    const portalUrl="https://campusnexus.co.ke/platform/login?school_code="+encodeURIComponent(String(inst.school_code||""));
+    const portalLabel=String(profile.role||"").toLowerCase()==="student" ? "Open Student Portal" : "Open Lecturer Portal";
     const name=String(profile.full_name||authUser.user_metadata?.full_name||"there").slice(0,120);
     const institution=String(inst.name||"your institution").slice(0,160);
     const role=String(profile.role).toLowerCase();

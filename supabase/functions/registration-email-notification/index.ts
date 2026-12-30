@@ -190,6 +190,8 @@ Deno.serve(async (req: Request) => {
     const adminEmail = [institution.admin_email, institution.contact_email]
       .map(value => String(value || "").trim().toLowerCase())
       .find(validEmail) || "";
+    const portalUrl = "https://campusnexus.co.ke/platform/login?school_code=" + encodeURIComponent(String(institution.school_code || ""));
+    const portalName = role === "student" ? "Student Portal" : "Lecturer Portal";
     // Institution administrators continue to receive the institution portal link.
     const reviewUrl = "https://campusnexus.co.ke/platform/login";
     const programOrDepartment = role === "student"
@@ -216,7 +218,7 @@ Deno.serve(async (req: Request) => {
       summary("YOUR REGISTRATION DETAILS", [
         ["Name", applicantName], ["Email", applicantEmail], [idLabel, identifier], [programLabel, programOrDepartment],
       ]) +
-      button(brand, "https://campusnexus.co.ke", "Visit Campus Nexus", "Please wait for an approval notification from your institution before trying to access restricted portal services."),
+      button(brand, portalUrl, "Open " + portalName, "You can sign in once your institution has approved your account."),
     );
 
     const adminHtml = emailShell(
