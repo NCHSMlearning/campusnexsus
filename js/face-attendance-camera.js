@@ -109,7 +109,7 @@
     const observer = new IntersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting)) return;
       observer.disconnect();
-      ensureFaceModels().catch(() => { /* retried when the camera opens */ });
+      warmUp().catch(() => { /* retried when the camera opens */ });
     });
     observer.observe(page);
   }
@@ -500,7 +500,7 @@
             if (good) {
               if (!stableFaceFrames) goodSince = performance.now();
               stableFaceFrames += 1;
-              if (stableFaceFrames >= 3 && performance.now() - goodSince >= 600) {
+              if (stableFaceFrames >= 2 && performance.now() - goodSince >= 300) {
                 showStatus('Continuing to check-in…', '#e9f9ef', '#166534');
                 successPrompt.style.display = 'block';
                 if (!autoAdvanceScheduled) {
@@ -509,7 +509,7 @@
                     if (settled) return;
                     if (savePicture) lastPicture = await takePicture(video, detectionCanvas);
                     finish(true);
-                  }, 600);
+                  }, 250);
                 }
               } else {
                 showStatus('Hold still…', '#e9f9ef', '#166534');

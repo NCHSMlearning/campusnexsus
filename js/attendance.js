@@ -348,6 +348,7 @@
                     if(previous && this.calculateDistance(previous.lat,previous.lon,r.lat,r.lon)>ACCURACY_CONFIG.MAX_DRIFT*3) return;
                     readings.push(r); if(readings.length>minReadings) readings.shift();
                     this.updateGPSProgress(Math.min(readings.length,minReadings),minReadings);
+                    if(readings.length>=3){const quick=average();if(quick&&quick.accuracy<=maxAccuracy&&quick.stdDev<=ACCURACY_CONFIG.MAX_DRIFT&&quick.confidence>=50){quick.verification={passed:true,reason:''};finish(quick);return;}}
                     if(readings.length>=minReadings){const result=average();if(result&&result.accuracy<=Math.max(maxAccuracy,ACCURACY_CONFIG.CLINICAL_MAX_ACCURACY)&&result.stdDev<=ACCURACY_CONFIG.MAX_DRIFT&&result.confidence>=50){result.verification={passed:true,reason:''};finish(result);}}
                 };
                 const onError = (error) => { console.warn('[Attendance GPS] watchPosition error:',error&&error.code,error&&error.message); if(!readings.length) finish(null); };
@@ -911,6 +912,8 @@
         const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
             '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
         }[ch]));
+        const checkedIn = await loadCheckedInSessions(activeSessions.map(session => session.id));
+
         container.innerHTML = activeSessions.map(session => {
             const sessionType = String(session.session_type || 'class').toLowerCase();
             const icon = sessionType === 'clinical' ? '🏥' : sessionType === 'lab' ? '🔬' : sessionType === 'tutorial' ? '📖' : '📚';
@@ -929,20 +932,66 @@
                         <div class="att-session-title">${icon} ${escapeHtml(session.unit_name || session.session_title || session.title || 'Session')}</div>
                         <div class="att-session-meta">${details.map(text => `<span>${escapeHtml(text)}</span>`).join('')}</div>
                     </div>
-                    <button type="button" data-session-id="${escapeHtml(session.id)}">Check in</button>
+                    ${checkedIn.has(String(session.id))
+                        ? `<button type="button" disabled style="background:#dcfce7;color:#166534;border-color:#86efac;opacity:1;cursor:default">✓ Already checked in${checkedIn.get(String(session.id)) ? ' · ' + checkedIn.get(String(session.id)) : ''}</button>`
+                        : `<button type="button" data-session-id="${escapeHtml(session.id)}">Check in</button>`}
                 </div>
             `;
         }).join('');
         container.querySelectorAll('[data-session-id]').forEach(button => {
             const session = activeSessions.find(item => String(item.id) === button.dataset.sessionId);
             if (!session) return;
-            button.addEventListener('click', () => quickCheckIn(
-                session.id,
-                String(session.session_type || 'class').toLowerCase(),
-                session.unit_name || session.session_title || session.title || 'Session',
-                session.location_name || ''
-            ));
+            button.addEventListener('click', async () => {
+                button.disabled = true;
+                button.textContent = 'Checking in…';
+                try {
+                    await quickCheckIn(
+                        session.id,
+                        String(session.session_type || 'class').toLowerCase(),
+                        session.unit_name || session.session_title || session.title || 'Session',
+                        session.location_name || ''
+                    );
+                } finally {
+                    currentSession = null;
+                    if (button.isConnected) {
+                        button.disabled = false;
+                        button.textContent = 'Check in';
+                    }
+                }
+            });
         });
+    }
+
+    // An absence written automatically when a session closed can still be replaced.
+    function isAutomaticAbsentRow(row) {
+        return String(row.verification_source || '').toLowerCase().includes('automatic session finalization') &&
+            String(row.attendance_status || '').toLowerCase() === 'absent' &&
+            row.is_verified !== true;
+    }
+
+    // Sessions this student already has a check-in for, with the time.
+    async function loadCheckedInSessions(sessionIds) {
+        const done = new Map();
+        const supabase = getSupabase();
+        if (!supabase || !sessionIds.length) return done;
+        try {
+            const info = await getCurrentStudentInfo();
+            if (!info?.user_id) return done;
+            const { data, error } = await supabase
+                .from('geo_attendance_logs')
+                .select('session_id, check_in_time, attendance_status, verification_source, is_verified')
+                .eq('user_id', info.user_id)
+                .in('session_id', sessionIds);
+            if (error) throw error;
+            (data || []).filter(row => !isAutomaticAbsentRow(row)).forEach(row => {
+                done.set(String(row.session_id), row.check_in_time
+                    ? new Date(row.check_in_time).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' })
+                    : '');
+            });
+        } catch (error) {
+            console.warn('[Attendance] Could not mark checked-in sessions:', error.message);
+        }
+        return done;
     }
 
     // ============================================
@@ -960,68 +1009,6 @@
         }
 
         currentSession = session;
-
-        const sessionInfo = await getCurrentStudentInfo();
-        if (!sessionInfo?.user_id) {
-            showToast('Please log in first', 'error');
-            return;
-        }
-
-        // ============================================================
-        // 🔒 DUPLICATE PREVENTION — ONE STUDENT, ONE RECORD PER SESSION
-        // ============================================================
-        const supabase = getSupabase();
-        if (supabase) {
-            try {
-                const { data: sessionRow, error: sessionError } = await supabase
-                    .from('scheduled_sessions')
-                    .select('status, is_active')
-                    .eq('id', sessionId)
-                    .single();
-
-                if (sessionError) throw sessionError;
-
-                const isActiveNow = sessionRow?.is_active === true || sessionRow?.status === 'active';
-
-                if (!isActiveNow) {
-                    showToast('This session is not currently open for check-in.', 'warning', 4000);
-                    return;
-                }
-
-                const { data: existing, error: existingError } = await supabase
-                    .from('geo_attendance_logs')
-                    .select('id, check_in_time, attendance_status, verification_source, is_verified')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                    .eq('user_id', sessionInfo.user_id)
-                    .eq('session_id', sessionId)
-                    .order('check_in_time', { ascending: false })
-                    .limit(1);
-
-                if (existingError) throw existingError;
-
-                if (existing && existing.length > 0) {
-                    const row = existing[0];
-                    const isAutomaticAbsent =
-                        String(row.verification_source || '').toLowerCase().includes('automatic session finalization') &&
-                        String(row.attendance_status || '').toLowerCase() === 'absent' &&
-                        row.is_verified !== true;
-
-                    if (!isAutomaticAbsent) {
-                        const time = row.check_in_time
-                            ? new Date(row.check_in_time).toLocaleTimeString('en-KE', {
-                                hour: '2-digit', minute: '2-digit'
-                            })
-                            : 'earlier';
-                        showToast(`✅ You already checked in for this class at ${time}.`, 'success', 4000);
-                        return;
-                    }
-                }
-            } catch (e) {
-                console.error('❌ Could not verify session/duplicate status:', e);
-                showToast('Could not verify this attendance session. Please try again.', 'error', 5000);
-                return;
-            }
-        }
 
         const targetType = (session.session_type || 'class').toLowerCase();
         const targetType_normalized =
@@ -1074,11 +1061,7 @@
         };
 
         console.log('✅ Built target from session:', selectedTarget);
-        showToast(`📍 Preparing check-in for ${selectedTarget.name}...`, 'info', 2000);
-
-        setTimeout(() => {
-            doCheckIn(session);
-        }, 500);
+        await doCheckIn(session);
     }
 
     // ============================================
@@ -1930,6 +1913,13 @@
         btn.innerHTML = '📷 Opening camera...';
         btn.style.opacity = '0.6';
 
+        // Finding the location is usually the slowest step, so it starts now and
+        // runs while the student does the face check.
+        const locationPromise = getAccurateLocation().catch(() => null);
+        const studentPromise = getCurrentStudentInfo().catch(() => null);
+        const fingerprintPromise = getDeviceFingerprint();
+        fingerprintPromise.catch(() => {});
+
         try {
             // IMPORTANT: request camera immediately from the Check In click gesture.
             // Awaiting profile/database calls first can consume browser user activation,
@@ -1959,7 +1949,7 @@
                 gpsStatus.style.background = '#fef3c7';
                 gpsStatus.style.color = '#92400e';
             }
-            const studentInfo = await getCurrentStudentInfo();
+            const studentInfo = await studentPromise;
 
             if (!studentInfo || !studentInfo.user_id) {
                 showToast('Please log in first', 'error');
@@ -2017,7 +2007,7 @@
             // ============================================================
             // 🖥️ DEVICE FINGERPRINT
             // ============================================================
-            const deviceFingerprint = await getDeviceFingerprint();
+            const deviceFingerprint = await fingerprintPromise;
             console.log('🖥️ Device fingerprint:', deviceFingerprint);
 
             // ============================================================
@@ -2027,60 +2017,10 @@
             // ============================================================
             const MAX_STUDENTS_PER_DEVICE = ACCURACY_CONFIG.MAX_STUDENTS_PER_DEVICE || 2;
 
-            if (isPathA) {
-                const { data: deviceCheckins } = await supabase
-                    .from('geo_attendance_logs')
-                    .select('user_id, student_name')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                    .eq('session_id', attendanceSessionId)
-                    .eq('device_fingerprint', deviceFingerprint)
-                    .neq('user_id', userId);
-
-                const distinctUsers = new Set((deviceCheckins || []).map(r => r.user_id));
-
-                if (distinctUsers.size >= MAX_STUDENTS_PER_DEVICE) {
-                    const names = [...new Set((deviceCheckins || []).map(r => r.student_name))].filter(Boolean);
-                    showToast(
-                        `⚠️ This device has already been used by ${names.join(', ')} for this session. ` +
-                        `Maximum ${MAX_STUDENTS_PER_DEVICE} students per device.`,
-                        'error', 8000
-                    );
-                    btn.disabled = false;
-                    btn.innerHTML = '📍 Check In Now';
-                    btn.style.opacity = '1';
-                    return;
-                }
-            } else {
-                const today = new Date().toISOString().split('T')[0];
-                const { data: deviceCheckins } = await supabase
-                    .from('geo_attendance_logs')
-                    .select('user_id, student_name')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                    .eq('device_fingerprint', deviceFingerprint)
-                    .eq('target_name', selectedTarget.name)
-                    .gte('check_in_time', `${today}T00:00:00.000Z`)
-                    .lte('check_in_time', `${today}T23:59:59.999Z`)
-                    .neq('user_id', userId);
-
-                const distinctUsers = new Set((deviceCheckins || []).map(r => r.user_id));
-
-                if (distinctUsers.size >= MAX_STUDENTS_PER_DEVICE) {
-                    const names = [...new Set((deviceCheckins || []).map(r => r.student_name))].filter(Boolean);
-                    showToast(
-                        `⚠️ This device has already been used by ${names.join(', ')} for ${selectedTarget.name} today.`,
-                        'error', 8000
-                    );
-                    btn.disabled = false;
-                    btn.innerHTML = '📍 Check In Now';
-                    btn.style.opacity = '1';
-                    return;
-                }
-            }
-
             // ============================================================
             // 📡 ACQUIRE GPS
             // ============================================================
-            const location = await getAccurateLocation();
+            const location = await locationPromise;
 
             if (!location) {
                 await updateLocationDisplay(null);
@@ -2154,7 +2094,9 @@
                 'Time': new Date().toLocaleTimeString('en-KE', { timeZone: 'Africa/Nairobi' })
             };
 
-            const confirmed = await showConfirmModal({
+            // A session card already says what is being checked in to, so only the
+            // clinical drop-down asks for confirmation.
+            const confirmed = isPathA || await showConfirmModal({
                 icon: '📍',
                 title: '📍 Check-in Confirmation',
                 subtitle: `You are checking in to: ${selectedTarget.name}`,
@@ -2175,90 +2117,71 @@
             // 🔒 FINAL DUPLICATE CHECK
             // ============================================================
             let replaceAttendanceId = null;
+            const institutionId = window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id;
+            const resetButton = () => {
+                btn.disabled = false;
+                btn.innerHTML = '📍 Check In Now';
+                btn.style.opacity = '1';
+            };
+            const timeOf = row => row.check_in_time
+                ? new Date(row.check_in_time).toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' })
+                : 'earlier';
 
-            if (isPathA) {
-                const { data: finalExisting, error: finalExistingError } = await supabase
-                    .from('geo_attendance_logs')
-                    .select('id, check_in_time, attendance_status, verification_source, is_verified')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                    .eq('user_id', userId)
-                    .eq('session_id', attendanceSessionId)
-                    .order('check_in_time', { ascending: false })
-                    .limit(1);
+            const today = new Date().toISOString().split('T')[0];
+            const logs = columns => supabase.from('geo_attendance_logs').select(columns).eq('institution_id', institutionId);
+            const forToday = query => query
+                .gte('check_in_time', `${today}T00:00:00.000Z`)
+                .lte('check_in_time', `${today}T23:59:59.999Z`);
 
-                if (finalExistingError) throw finalExistingError;
+            const [sessionCheck, existingCheck, deviceCheck] = await Promise.all([
+                isPathA
+                    ? supabase.from('scheduled_sessions').select('status, is_active').eq('id', attendanceSessionId).single()
+                    : Promise.resolve({ data: null }),
+                isPathA
+                    ? logs('id, check_in_time, attendance_status, verification_source, is_verified')
+                        .eq('user_id', userId).eq('session_id', attendanceSessionId)
+                        .order('check_in_time', { ascending: false }).limit(1)
+                    : forToday(logs('id, check_in_time').eq('user_id', userId).eq('target_name', selectedTarget.name)).limit(1),
+                isPathA
+                    ? logs('user_id, student_name').eq('session_id', attendanceSessionId)
+                        .eq('device_fingerprint', deviceFingerprint).neq('user_id', userId)
+                    : forToday(logs('user_id, student_name').eq('device_fingerprint', deviceFingerprint)
+                        .eq('target_name', selectedTarget.name).neq('user_id', userId))
+            ]);
+            if (sessionCheck.error) throw sessionCheck.error;
+            if (existingCheck.error) throw existingCheck.error;
 
-                if (finalExisting && finalExisting.length > 0) {
-                    const row = finalExisting[0];
-                    const isAutomaticAbsent =
-                        String(row.verification_source || '').toLowerCase().includes('automatic session finalization') &&
-                        String(row.attendance_status || '').toLowerCase() === 'absent' &&
-                        row.is_verified !== true;
+            if (isPathA && !(sessionCheck.data?.is_active === true || sessionCheck.data?.status === 'active')) {
+                showToast('This session is not currently open for check-in.', 'warning', 4000);
+                resetButton();
+                await renderActiveSessions();
+                return;
+            }
 
-                    if (isAutomaticAbsent) {
-                        replaceAttendanceId = row.id;
-                    } else {
-                        const time = row.check_in_time
-                            ? new Date(row.check_in_time).toLocaleTimeString('en-KE', {
-                                hour: '2-digit', minute: '2-digit'
-                            })
-                            : 'earlier';
-                        showToast(`✅ Attendance already recorded for this session at ${time}.`, 'success', 5000);
-                        await loadHistory();
-                        await updateStats();
-                        btn.disabled = false;
-                        btn.innerHTML = '📍 Check In Now';
-                        btn.style.opacity = '1';
-                        return;
-                    }
-                }
-            } else {
-                const today = new Date().toISOString().split('T')[0];
-                const { data: existing } = await supabase
-                    .from('geo_attendance_logs')
-                    .select('id, check_in_time')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                    .eq('user_id', userId)
-                    .eq('target_name', selectedTarget.name)
-                    .gte('check_in_time', `${today}T00:00:00.000Z`)
-                    .lte('check_in_time', `${today}T23:59:59.999Z`)
-                    .limit(1);
-
-                if (existing && existing.length > 0) {
-                    const time = existing[0].check_in_time
-                        ? new Date(existing[0].check_in_time).toLocaleTimeString('en-KE', {
-                            hour: '2-digit', minute: '2-digit'
-                        })
-                        : 'earlier';
-                    showToast(`✅ Already checked in to ${selectedTarget.name} today at ${time}.`, 'success', 5000);
-                    btn.disabled = false;
-                    btn.innerHTML = '📍 Check In Now';
-                    btn.style.opacity = '1';
+            const existingRow = existingCheck.data?.[0];
+            if (existingRow) {
+                if (isPathA && isAutomaticAbsentRow(existingRow)) {
+                    replaceAttendanceId = existingRow.id;
+                } else {
+                    showToast(`✅ You already checked in at ${timeOf(existingRow)}.`, 'success', 5000);
+                    resetButton();
+                    await loadHistory();
+                    await updateStats();
+                    await renderActiveSessions();
                     return;
                 }
             }
 
-            // ============================================================
-            // 🔒 FINAL DEVICE CHECK — only for session-based check-ins
-            // ============================================================
-            if (isPathA) {
-                const { data: deviceClash2 } = await supabase
-                    .from('geo_attendance_logs')
-                    .select('id, user_id, student_name')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                    .eq('session_id', attendanceSessionId)
-                    .eq('device_fingerprint', deviceFingerprint)
-                    .neq('user_id', userId);
-
-                const distinctUsers = new Set((deviceClash2 || []).map(r => r.user_id));
-                if (distinctUsers.size >= MAX_STUDENTS_PER_DEVICE) {
-                    const names = [...new Set((deviceClash2 || []).map(r => r.student_name))].filter(Boolean);
-                    showToast(`⚠️ This device has been used by ${names.join(', ')} for this session.`, 'error', 8000);
-                    btn.disabled = false;
-                    btn.innerHTML = '📍 Check In Now';
-                    btn.style.opacity = '1';
-                    return;
-                }
+            const distinctUsers = new Set((deviceCheck.data || []).map(r => r.user_id));
+            if (distinctUsers.size >= MAX_STUDENTS_PER_DEVICE) {
+                const names = [...new Set((deviceCheck.data || []).map(r => r.student_name))].filter(Boolean);
+                showToast(
+                    `⚠️ This device has already been used by ${names.join(', ')}. ` +
+                    `Maximum ${MAX_STUDENTS_PER_DEVICE} students per device.`,
+                    'error', 8000
+                );
+                resetButton();
+                return;
             }
 
             const sessionType = sessionTypeSelect?.value || currentSession?.session_type || selectedTarget.type || 'class';
@@ -2344,6 +2267,7 @@
                     try {
                         await loadHistory();
                         await updateStats();
+                        await renderActiveSessions();
                     } catch (refreshError) {
                         console.warn('[Attendance] Existing attendance found; history refresh failed:', refreshError);
                         showToast('Your attendance is already recorded. The history view could not refresh; please reload the page.', 'warning', 8000);
