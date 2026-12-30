@@ -103,7 +103,7 @@
 <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3" defer></script>
 
 <!-- Campus Nexus performance optimization layer: keeps hero geometry stable and defers non-critical effects. -->
-<link rel="preload" as="image" href="/images/showcase/slide-education.svg" fetchpriority="high">
+<link rel="preload" as="image" href="/images/showcase/portal-student.jpg" fetchpriority="high">
 
 <!-- Google AdSense site verification / publisher loader -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9019033253872768" crossorigin="anonymous"></script>
@@ -707,20 +707,32 @@ html body .cn-wordmark,html body .cns-footer a.cns-brand.cn-wordmark{display:inl
     <div class="hero-showcase" id="heroShowcase" role="region" aria-label="CampusNexus product showcase" aria-roledescription="carousel" tabindex="0">
       <div class="hero-slides">
         <figure class="hero-slide is-active" aria-hidden="false">
-          <img src="/images/showcase/slide-education.svg" width="1600" height="1000" alt="CampusNexus education technology platform" loading="eager" fetchpriority="high" decoding="async">
-          <figcaption><span>01 · EDUCATION TECHNOLOGY</span><strong>Connected learning and institution management</strong></figcaption>
+          <img src="/images/showcase/portal-student.jpg" width="2200" height="1240" alt="Student portal preview with the design blurred. Sample data." loading="eager" fetchpriority="high" decoding="async">
+          <figcaption><span>01 · OUR REAL STUDENT PORTAL</span><strong>Fees, attendance and exams on any device</strong></figcaption>
+        </figure>
+        <figure class="hero-slide" aria-hidden="true">
+          <img src="/images/showcase/portal-lecturer.jpg" width="2200" height="1240" alt="Lecturer portal preview with the design blurred. Sample data." loading="lazy" decoding="async">
+          <figcaption><span>02 · OUR REAL LECTURER PORTAL</span><strong>Classes, attendance and marking together</strong></figcaption>
+        </figure>
+        <figure class="hero-slide" aria-hidden="true">
+          <img src="/images/showcase/portal-admin.jpg" width="2200" height="1240" alt="Administrator preview with the design blurred. Sample data." loading="lazy" decoding="async">
+          <figcaption><span>03 · OUR REAL ADMIN PORTAL</span><strong>The whole institution at a glance</strong></figcaption>
+        </figure>
+        <figure class="hero-slide" aria-hidden="true">
+          <img src="/images/showcase/slide-education.svg" width="1600" height="1000" alt="CampusNexus education technology platform" loading="lazy" decoding="async">
+          <figcaption><span>04 · EDUCATION TECHNOLOGY</span><strong>Connected learning and institution management</strong></figcaption>
         </figure>
         <figure class="hero-slide" aria-hidden="true">
           <img src="/images/showcase/slide-business.svg" width="1600" height="1000" alt="CampusNexus business management systems" loading="lazy" decoding="async">
-          <figcaption><span>02 · BUSINESS SYSTEMS</span><strong>Smarter operations, all in one place</strong></figcaption>
+          <figcaption><span>05 · BUSINESS SYSTEMS</span><strong>Smarter operations, all in one place</strong></figcaption>
         </figure>
         <figure class="hero-slide" aria-hidden="true">
           <img src="/images/showcase/slide-websites.svg" width="1600" height="1000" alt="CampusNexus website and e-commerce projects" loading="lazy" decoding="async">
-          <figcaption><span>03 · WEBSITES &amp; E-COMMERCE</span><strong>Digital experiences built to move brands forward</strong></figcaption>
+          <figcaption><span>06 · WEBSITES &amp; E-COMMERCE</span><strong>Digital experiences built to move brands forward</strong></figcaption>
         </figure>
         <figure class="hero-slide" aria-hidden="true">
           <img src="/images/showcase/slide-custom.svg" width="1600" height="1000" alt="CampusNexus custom application development" loading="lazy" decoding="async">
-          <figcaption><span>04 · CUSTOM APPLICATIONS</span><strong>Purpose-built software for the way you work</strong></figcaption>
+          <figcaption><span>07 · CUSTOM APPLICATIONS</span><strong>Purpose-built software for the way you work</strong></figcaption>
         </figure>
       </div>
       <button class="hero-showcase-arrow prev" type="button" aria-label="Previous showcase image"><i class="fa-solid fa-chevron-left"></i></button>
@@ -731,8 +743,11 @@ html body .cn-wordmark,html body .cns-footer a.cns-brand.cn-wordmark{display:inl
           <button type="button" aria-label="Show image 2" aria-pressed="false"></button>
           <button type="button" aria-label="Show image 3" aria-pressed="false"></button>
           <button type="button" aria-label="Show image 4" aria-pressed="false"></button>
+          <button type="button" aria-label="Show image 5" aria-pressed="false"></button>
+          <button type="button" aria-label="Show image 6" aria-pressed="false"></button>
+          <button type="button" aria-label="Show image 7" aria-pressed="false"></button>
         </div>
-        <span class="hero-showcase-count" aria-hidden="true">01 / 04</span>
+        <span class="hero-showcase-count" aria-hidden="true">01 / 07</span>
       </div>
       <span class="hero-showcase-status" aria-live="polite"></span>
     </div>
@@ -1126,7 +1141,7 @@ function closeBooking(){document.getElementById('bookingModal').classList.remove
   if(slides.length<2)return;
   root.dataset.carouselReady='true';
   let current=0,timer=null,touchStartX=0,touchStartY=0;
-  const labels=['CampusNexus product ecosystem','Education technology','Business systems','Websites and e-commerce','Custom applications'];
+  const labels=['Student portal','Lecturer portal','Administrator portal','Education technology','Business systems','Websites and e-commerce','Custom applications'];
   const count=root.querySelector('.hero-showcase-count');
   const status=root.querySelector('.hero-showcase-status');
   function show(index,announce){
@@ -1139,15 +1154,12 @@ function closeBooking(){document.getElementById('bookingModal').classList.remove
   function stop(){if(timer){window.clearInterval(timer);timer=null;}}
   function start(){
    stop();
-   const desktopHover=window.matchMedia('(hover: hover) and (pointer: fine)').matches&&root.matches(':hover');
-   if(!document.hidden&&!desktopHover)timer=window.setInterval(()=>show(current+1,false),4200);
+   if(!document.hidden)timer=window.setInterval(()=>show(current+1,false),4200);
   }
   root.querySelector('.prev')?.addEventListener('click',()=>{show(current-1,true);start();});
   root.querySelector('.next')?.addEventListener('click',()=>{show(current+1,true);start();});
   dots.forEach((dot,i)=>dot.addEventListener('click',()=>{show(i,true);start();}));
-  root.addEventListener('mouseenter',()=>{if(window.matchMedia('(hover: hover) and (pointer: fine)').matches)stop();});
-  root.addEventListener('mouseleave',start);
-  root.addEventListener('focusin',stop);
+  root.addEventListener('focusin',event=>{if(event.target.matches(':focus-visible'))stop();});
   root.addEventListener('focusout',()=>window.setTimeout(start,150));
   root.addEventListener('keydown',event=>{if(event.key==='ArrowLeft'){event.preventDefault();show(current-1,true);start();}if(event.key==='ArrowRight'){event.preventDefault();show(current+1,true);start();}});
   root.addEventListener('touchstart',event=>{const t=event.changedTouches[0];touchStartX=t.clientX;touchStartY=t.clientY;},{passive:true});
