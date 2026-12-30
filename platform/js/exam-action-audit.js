@@ -44,15 +44,41 @@
       return !error && data === true;
     } catch (_) { return false; }
   }
+  // Sit beside Audit Logs in the sidebar so nothing floats over the dashboard.
+  function mountInSidebar(button) {
+    const sibling = document.querySelector('#sidebar a[data-tab="audit"]');
+    const item = sibling?.closest('li');
+    if (!item) return false;
+    for (const name of ['style', 'onmouseover', 'onmouseout']) {
+      if (sibling.hasAttribute(name)) button.setAttribute(name, sibling.getAttribute(name));
+    }
+    button.href = '#';
+    button.innerHTML = '<i class="fas fa-clipboard-list" style="width: 18px; text-align: center; font-size: 12px;"></i><span>Exam Action Audit</span>';
+    button.addEventListener('click', event => {
+      event.preventDefault();
+      // Close the phone drawer so it does not cover the audit panel.
+      document.getElementById('sidebar')?.classList.remove('active');
+      document.getElementById('overlay')?.classList.remove('active');
+      document.body.classList.remove('sidebar-open');
+      open();
+    });
+    const row = document.createElement('li');
+    row.appendChild(button);
+    item.after(row);
+    return true;
+  }
   function mount() {
-    if (document.getElementById('cnExamActionAuditButton')) return;
+    if (document.getElementById('cnExamActionAuditButton') || document.getElementById('cnExamActionAuditLink')) return;
+    const link = document.createElement('a');
+    link.id = 'cnExamActionAuditLink';
+    const inSidebar = mountInSidebar(link);
     const button = document.createElement('button');
     button.id = 'cnExamActionAuditButton';
     button.type = 'button';
     button.innerHTML = '<i class="fas fa-clipboard-list"></i> Exam Action Audit';
     button.style.cssText = 'all:initial;box-sizing:border-box!important;position:fixed!important;right:20px!important;top:82px!important;bottom:auto!important;left:auto!important;z-index:10020!important;display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;gap:9px!important;width:auto!important;min-width:0!important;max-width:calc(100vw - 32px)!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:12px 16px!important;overflow:visible!important;white-space:nowrap!important;border:0!important;border-radius:10px!important;background:#082f49!important;color:#fff!important;font:700 13px/1.25 Inter,system-ui,sans-serif!important;box-shadow:0 8px 24px #082f4933!important;cursor:pointer!important;transform:none!important;';
     button.addEventListener('click', open);
-    document.body.appendChild(button);
+    if (!inSidebar) document.body.appendChild(button);
     const style = document.createElement('style');
     style.textContent = '.cn-audit-overlay{position:fixed;inset:0;z-index:10030;background:rgba(2,18,32,.68);display:none;align-items:center;justify-content:center;padding:16px}.cn-audit-panel{width:min(1500px,100%);max-height:92vh;overflow:auto;background:#f8fafc;border-radius:16px;box-shadow:0 24px 80px #0005;color:#102a43;font-family:Inter,system-ui,sans-serif}.cn-audit-head{position:sticky;top:0;background:#082f49;color:#fff;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:2}.cn-audit-controls{display:flex;gap:9px;flex-wrap:wrap;padding:16px 20px;background:#fff;border-bottom:1px solid #e2e8f0}.cn-audit-controls input,.cn-audit-controls select{padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;min-width:180px}.cn-audit-panel button{cursor:pointer;border:1px solid #cbd5e1;border-radius:8px;padding:9px 12px;background:#fff;color:#102a43;font-weight:700}.cn-audit-panel .cn-primary{background:#0f766e;color:#fff;border-color:#0f766e}.cn-audit-table-wrap{overflow:auto;padding:0 20px 14px}.cn-audit-panel table{width:100%;border-collapse:collapse;background:#fff;font-size:12px;min-width:1100px}.cn-audit-panel th{position:sticky;top:0;background:#eaf1f6;text-align:left;padding:11px;white-space:nowrap}.cn-audit-panel td{border-top:1px solid #e2e8f0;padding:11px;vertical-align:top}.cn-audit-meta{max-width:280px;white-space:pre-wrap;overflow-wrap:anywhere;color:#64748b}.cn-audit-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px 18px}.cn-audit-muted{color:#64748b;font-size:12px}@media(max-width:700px){#cnExamActionAuditButton{top:auto;bottom:18px;right:12px;padding:11px 13px}.cn-audit-overlay{padding:6px}.cn-audit-panel{max-height:96vh;border-radius:12px}.cn-audit-head{padding:14px}.cn-audit-controls{padding:12px}.cn-audit-controls input,.cn-audit-controls select{width:100%;min-width:0}}';
     document.head.appendChild(style);
