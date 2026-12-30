@@ -49,11 +49,17 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: profile, error: profileError } = await admin.from("consolidated_user_profiles_table")
-      .select("user_id,email,full_name,role,student_id,admission_number,institution_id,profile_photo_url,passport_url,student_uuid")
+      .select("user_id,email,full_name,role,status,student_id,admission_number,institution_id,profile_photo_url,passport_url,student_uuid")
       .eq("user_id", targetId).eq("institution_id", institutionId).maybeSingle();
     if (profileError) throw new Error("Could not verify the student record: " + profileError.message);
     if (!profile || String(profile.role || "").toLowerCase() !== "student") {
       return json({ success: false, error: "The selected account is not a student in this institution. No records were changed." }, 404);
+    }
+
+    // The database refuses to delete a pending profile without a Super Admin. Stop here,
+    // before any file or record is removed, instead of failing half way through.
+    if (profile.status === "pending" && isSuperAdmin !== true) {
+      return json({ success: false, error: "This student is still pending approval, and only a Super Admin can delete a pending account. Nothing was removed" }, 409);
     }
 
     const { data: studentRow, error: studentError } = await admin.from("students")
