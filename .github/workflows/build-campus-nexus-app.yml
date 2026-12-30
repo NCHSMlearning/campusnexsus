@@ -31,7 +31,7 @@ on:
       - ".github/workflows/build-campus-nexus-app.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 # Deliberately no concurrency group here. GitHub must retain every
 # push-triggered build in its normal Actions queue. Concurrency groups keep
@@ -556,84 +556,5 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Check whether this commit is still the latest main revision
-        id: release_guard
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          set -euo pipefail
-          latest="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
-          if [ "$latest" = "$GITHUB_SHA" ]; then
-            echo "is_latest=true" >> "$GITHUB_OUTPUT"
-            echo "This is the latest main commit; release publication is enabled."
-          else
-            echo "is_latest=false" >> "$GITHUB_OUTPUT"
-            echo "A newer main commit exists; this run will keep its build artifact but skip release publication."
-          fi
-
-      - name: Publish signed Android release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.release_guard.outputs.is_latest == 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: campus-nexus-app-v${{ steps.app_version.outputs.version }}
-          name: Campus Nexus App ${{ steps.app_version.outputs.version }} (Android Release)
-          prerelease: false
-          make_latest: true
-          files: campus-nexus-app/android/app/build/outputs/apk/release/Campus-Nexus-App-${{ steps.app_version.outputs.version }}.apk
-          body: "versionCode: ${{ steps.app_version.outputs.version_code }}\nAndroid in-app updates with SHA-256 verification."
-
-      
-      - name: Publish website update package and manifest
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.release_guard.outputs.is_latest == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          APP_VERSION: ${{ steps.app_version.outputs.version }}
-          APP_VERSION_CODE: ${{ steps.app_version.outputs.version_code }}
-        run: |
-          set -euo pipefail
-          cd "$GITHUB_WORKSPACE"
-          TAG="campus-nexus-app-v${APP_VERSION}"
-          APK_NAME="Campus-Nexus-App-${APP_VERSION}.apk"
-          # Publish the exact APK built and verified in this workflow run.
-          # Do not download the release asset again: concurrent release uploads can
-          # briefly return 404 even after the upload action reports success.
-          APK_SOURCE="$GITHUB_WORKSPACE/campus-nexus-app/android/app/build/outputs/apk/release/$APK_NAME"
-          test -s "$APK_SOURCE"
-          APK_SHA256="$(sha256sum "$APK_SOURCE" | awk '{print $1}')"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          # Rebuild the publication commit on top of the newest main each time.
-          # Never rebase a stale generated manifest: concurrent releases or normal
-          # website commits can legitimately update downloads/app-update.json.
-          for attempt in 1 2 3 4 5; do
-            git fetch origin main
-            git reset --hard origin/main
-            mkdir -p downloads
-            cp "$APK_SOURCE" "downloads/$APK_NAME"
-            export APK_SHA256
-            python3 - <<'PY'
-          import datetime, json, os
-          from pathlib import Path
-          version=os.environ["APP_VERSION"]
-          manifest={
-            "version": version,
-            "versionCode": int(os.environ["APP_VERSION_CODE"]),
-            "apkUrl": f"/downloads/Campus-Nexus-App-{version}.apk",
-            "sha256": os.environ["APK_SHA256"],
-            "releaseTag": f"campus-nexus-app-v{version}",
-            "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00","Z")
-          }
-          Path("downloads/app-update.json").write_text(json.dumps(manifest, indent=2)+"\n")
-          PY
-            git add "downloads/$APK_NAME" downloads/app-update.json
-            git commit -m "Publish Campus Nexus Android $APP_VERSION update manifest"
-            if git push origin HEAD:main; then
-              echo "Published website APK and update manifest to the latest main."
-              exit 0
-            fi
-            echo "Push attempt $attempt failed; refreshing main and rebuilding publication commit."
-            sleep $((attempt * 3))
-          done
-          echo "Unable to publish after five safe push attempts."
-          exit 1
-
+# This older app no longer publishes: the official download is built from campus-nexus-native
+# by campus-nexus-android-apk.yml.

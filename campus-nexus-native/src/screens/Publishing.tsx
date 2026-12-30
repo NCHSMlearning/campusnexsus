@@ -7,7 +7,7 @@ import { createAssignment, fetchAssignments, fetchMyStudents, fetchReadyMarks, f
   Unit, uploadResource } from '../data/teachingApi';
 import { dateKey, shortDate } from '../data/rules';
 import { useResource } from '../lib/useResource';
-import { Button, Card, Chips, Empty, Field, Loaded, Page, Pill, s, Text } from '../ui/kit';
+import { Button, Card, Select, Empty, Field, Loaded, Page, Pill, s, Text } from '../ui/kit';
 import { useTheme } from '../ui/theme';
 import { useAction } from './NurseIqManager';
 
@@ -28,8 +28,8 @@ function useTarget(key: string) {
   const picker = (
     <Loaded from={data}>{d => d.units.length ? (
       <>
-        <Chips label="Unit" options={d.units.map(label)} value={unitName} onChange={setUnit} />
-        {!!unit && (intakes.length ? <Chips label="Intake" options={intakes} value={chosen} onChange={setIntake} /> : <Text variant="small">No students are in this unit's programme and block yet.</Text>)}
+        <Select label="Unit" options={d.units.map(label)} value={unitName} onChange={setUnit} />
+        {!!unit && (intakes.length ? <Select label="Intake" options={intakes} value={chosen} onChange={setIntake} /> : <Text variant="small">No students are in this unit's programme and block yet.</Text>)}
       </>
     ) : <Text variant="small">You have no assigned units yet.</Text>}</Loaded>
   );
@@ -66,7 +66,7 @@ export function AssignmentsScreen() {
         <Card style={{ gap: 12 }}>
           {target.picker}
           {!!target.unit && !target.unit.code && <Text variant="small" color={c.bad}>This unit has no unit code. Ask your administrator to add one.</Text>}
-          <Chips label="Type" options={TYPES.map(t => t.name)} value={type} onChange={setType} />
+          <Select label="Type" options={TYPES.map(t => t.name)} value={type} onChange={setType} />
           <Field label="Title" value={title} onChangeText={setTitle} />
           <Field label="Instructions" value={instructions} onChangeText={setInstructions} multiline />
           <Field label="Questions, one per line. Add marks like [5]." value={questions} onChangeText={setQuestions} multiline />
@@ -144,7 +144,7 @@ export function PublishMarksScreen() {
         const list = all.filter(m => unit === 'All' || m.unit === unit);
         return all.length ? (
           <>
-            {units.length > 1 && <Chips label="Unit" options={['All', ...units]} value={unit} onChange={setUnit} />}
+            {units.length > 1 && <Select label="Unit" options={['All', ...units]} value={unit} onChange={setUnit} />}
             {list.length > 1 && <Button icon="megaphone" label={`Publish all ${list.length} shown`} busy={action.busy} onPress={() => publish(list)} />}
             {list.slice(0, 60).map(m => (
               <Card key={m.id} style={{ gap: 6 }}>

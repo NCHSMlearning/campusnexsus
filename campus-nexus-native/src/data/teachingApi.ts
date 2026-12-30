@@ -81,11 +81,11 @@ export async function markCheckIns(profile: Profile, ids: string[], present: boo
   if (changed.length !== ids.length) throw new UserError(`Only ${changed.length} of ${ids.length} records were changed.`);
 }
 
-export type Work = { id: string; assignmentId: string; keyId: string | null; title: string; max: number; student: string; at: string; answers: string[]; file: string; status: string };
+export type Work = { id: string; assignmentId: string; keyId: string | null; title: string; max: number; student: string; at: string; answers: string[]; file: string; path: string; status: string };
 export async function fetchWork(profile: Profile): Promise<Work[]> {
   const assignments = await rows(supabase.from('online_assignments').select('id,title,max_marks,marking_key_id').eq('created_by', profile.user_id).limit(200));
   if (!assignments.length) return [];
-  const list = await rows(supabase.from('online_submissions').select('id,assignment_id,student_id,status,submitted_at,answers,file_name')
+  const list = await rows(supabase.from('online_submissions').select('id,assignment_id,student_id,status,submitted_at,answers,file_name,file_path')
     .in('assignment_id', assignments.map(a => a.id)).in('status', ['submitted', 'graded']).eq('result_released', false).order('submitted_at', { ascending: false }).limit(100));
   const names = list.length ? await rows(supabase.from('consolidated_user_profiles_table').select('user_id,full_name,admission_number').in('user_id', [...new Set(list.map(l => l.student_id))])) : [];
   return list.map(l => {
@@ -93,7 +93,7 @@ export async function fetchWork(profile: Profile): Promise<Work[]> {
     const who = names.find(n => n.user_id === l.student_id);
     const answers = l.answers && typeof l.answers === 'object' ? Object.values(l.answers).map(v => typeof v === 'string' ? v : JSON.stringify(v)) : [];
     return { id: String(l.id), assignmentId: String(a.id), keyId: a.marking_key_id ?? null, title: a.title, max: Number(a.max_marks) || 0,
-      student: who ? [who.full_name, who.admission_number].filter(Boolean).join(' · ') : 'Student', at: l.submitted_at ?? '', answers, file: l.file_name ?? '', status: l.status };
+      student: who ? [who.full_name, who.admission_number].filter(Boolean).join(' · ') : 'Student', at: l.submitted_at ?? '', answers, file: l.file_name ?? '', path: l.file_path ?? '', status: l.status };
   });
 }
 export async function grade(w: Work, marks: number, comment: string, release: boolean) {
@@ -103,6 +103,14 @@ export async function grade(w: Work, marks: number, comment: string, release: bo
     p_report: { final: marks, max: w.max, rubric_grades: comment.trim() ? [{ comment: comment.trim() }] : [] },
     p_model: null, p_grader_version: 'MANUAL_MOBILE', p_release: release,
   })).error);
+  // The student reads the comment from the submission itself, not from the grading report.
+  if (comment.trim()) check((await supabase.from('online_submissions').update({ feedback: comment.trim() }).eq('id', w.id)).error);
+}
+
+/** A short-lived link to the document a student attached; null when this account may not read it. */
+export async function workFileUrl(path: string): Promise<string | null> {
+  const { data, error } = await supabase.storage.from('assignment-submissions').createSignedUrl(path, 600);
+  return error ? null : data.signedUrl;
 }
 
 // ---------------------------------------------------------------- superadmin

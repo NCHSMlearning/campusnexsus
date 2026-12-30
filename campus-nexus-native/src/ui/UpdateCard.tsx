@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import type { Update } from '../data/actions';
-import { installUpdate } from '../notify/update';
+import { DOWNLOAD_PAGE, installUpdate, isPreview } from '../notify/update';
 import { useUpdate } from '../notify/updateStore';
 import { Bar, Button, Card, IconBadge, Notice, s, Text } from './kit';
 import { openLink } from './links';
@@ -31,9 +31,22 @@ function Install({ update, onLater }: { update: Update; onLater?: () => void }) 
       {share !== null && <><Bar value={share} /><Text variant="small" color={c.soft}>{`Downloading ${Math.round(share * 100)}%`}</Text></>}
       {failed && <Notice tone="bad" icon="alert-circle">The update could not be installed from here. Use the download page instead.</Notice>}
       <Button label="Update now" busy={share !== null} onPress={() => void install()} />
-      {failed && <Button kind="quiet" icon="open-outline" label="Open the download page" onPress={() => void openLink('https://campusnexus.co.ke/app-preview')} />}
+      {failed && <Button kind="quiet" icon="open-outline" label="Open the download page" onPress={() => void openLink(DOWNLOAD_PAGE)} />}
       {onLater && share === null && <Button kind="quiet" label="Later" onPress={onLater} />}
     </>
+  );
+}
+
+/** Testers on the preview build are pointed to the official app, which installs beside it. */
+export function PreviewNotice() {
+  const { c } = useTheme();
+  if (!isPreview()) return null;
+  return (
+    <Card style={{ gap: 10, borderColor: c.brand, borderWidth: 1.5 }}>
+      <Text variant="heading">The official app is ready</Text>
+      <Text variant="small" color={c.soft}>Download it, sign in, then remove this preview. Your NurseIQ points are on your account.</Text>
+      <Button icon="download" label="Get the official app" onPress={() => void openLink(DOWNLOAD_PAGE)} />
+    </Card>
   );
 }
 

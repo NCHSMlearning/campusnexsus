@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleProp, StyleSheet, Text as RNText,
+  ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleProp, StyleSheet, Text as RNText,
   TextInput, TextInputProps, TextProps, View, ViewStyle,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -9,6 +9,7 @@ import Svg, { Circle } from 'react-native-svg';
 import type { Resource } from '../lib/useResource';
 import { clock, dateKey, relativeDay } from '../data/rules';
 import { Colors, useTheme } from './theme';
+import { Spinner } from './motion';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 export type Tone = 'brand' | 'good' | 'warn' | 'bad' | 'neutral';
@@ -155,23 +156,45 @@ export function Segments<T extends string>({ options, value, onChange }: {
   );
 }
 
-/** A choice between a few short values that wraps over several lines. */
-export function Chips({ label, options, value, onChange, disabled }: {
-  label: string; options: string[]; value: string; onChange: (v: string) => void; disabled?: boolean;
+/** A drop-down list. Every form in the app chooses from a list with this, so they all behave alike. */
+export function Select({ label, options, value, onChange, disabled, placeholder = 'Select' }: {
+  label: string; options: string[]; value: string; onChange: (v: string) => void; disabled?: boolean; placeholder?: string;
 }) {
   const { c } = useTheme();
+  const [open, setOpen] = React.useState(false);
+  const [query, setQuery] = React.useState('');
+  const shown = options.filter(o => o.toLowerCase().includes(query.trim().toLowerCase()));
+  const close = () => { setOpen(false); setQuery(''); };
   return (
     <View style={{ gap: 7 }}>
       <Text variant="small" color={c.soft} style={s.bold}>{label}</Text>
-      <View accessibilityRole="radiogroup" style={s.chips}>{options.map(o => {
-        const on = o === value;
-        return (
-          <Pressable key={o} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !!disabled }} disabled={disabled} onPress={() => onChange(o)}
-            style={[s.chip, { backgroundColor: on ? c.brand : c.card, borderColor: on ? c.brand : c.line }]}>
-            <Text variant="small" color={on ? c.onBrand : c.text} style={s.bold}>{o}</Text>
-          </Pressable>
-        );
-      })}</View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value || placeholder}`} accessibilityState={{ disabled: !!disabled, expanded: open }}
+        disabled={disabled} onPress={() => setOpen(true)} style={[s.field, s.select, { backgroundColor: c.card, borderColor: open ? c.brand : c.line, opacity: disabled ? 0.5 : 1 }]}>
+        <Text style={s.grow} numberOfLines={1} color={value ? c.text : c.faint}>{value || placeholder}</Text>
+        <Icon name="chevron-down" size={19} color={c.soft} />
+      </Pressable>
+      <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.shade}>
+          <Pressable accessibilityLabel="Close the list" style={{ flex: 1 }} onPress={close} />
+          <View style={[s.sheet, { backgroundColor: c.card }]}>
+            <View style={s.between}>
+              <Text variant="heading" style={s.grow}>{label}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} onPress={close}><Icon name="close" size={24} color={c.soft} /></Pressable>
+            </View>
+            {options.length > 8 && <Field label="Search" value={query} onChangeText={setQuery} autoCorrect={false} />}
+            <ScrollView keyboardShouldPersistTaps="handled">
+              {shown.map(o => (
+                <Pressable key={o} accessibilityRole="radio" accessibilityState={{ checked: o === value }} onPress={() => { close(); onChange(o); }}
+                  style={[s.option, o === value && { backgroundColor: c.brandSoft }]}>
+                  <Text style={s.grow} color={o === value ? c.brand : c.text}>{o}</Text>
+                  {o === value && <Icon name="checkmark" size={20} color={c.brand} />}
+                </Pressable>
+              ))}
+              {!shown.length && <Text color={c.soft} style={[s.center, { paddingVertical: 24 }]}>Nothing matches.</Text>}
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
@@ -252,19 +275,20 @@ export function Notice({ tone, icon, children }: { tone: Tone; icon: IconName; c
   );
 }
 
-export function Skeleton({ rows = 4 }: { rows?: number }) {
+export function Loading({ label = 'Loading…' }: { label?: string }) {
   const { c } = useTheme();
   return (
-    <View accessibilityLabel="Loading" style={{ gap: 12 }}>
-      {Array.from({ length: rows }, (_, i) => <View key={i} style={{ height: 76, borderRadius: 18, backgroundColor: c.sunken }} />)}
+    <View accessibilityLabel={label} style={s.loading}>
+      <Spinner />
+      <Text variant="strong" color={c.soft}>{label}</Text>
     </View>
   );
 }
 
 /** Renders loading, failed and offline states the same way on every screen. */
-export function Loaded<T>({ from, children, rows }: { from: Resource<T>; children: (data: T) => React.ReactNode; rows?: number }) {
+export function Loaded<T>({ from, children }: { from: Resource<T>; children: (data: T) => React.ReactNode; rows?: number }) {
   if (from.data === null) {
-    if (from.loading) return <Skeleton rows={rows} />;
+    if (from.loading) return <Loading />;
     return (
       <View style={{ gap: 12 }}>
         <Notice tone="bad" icon="alert-circle">{from.error ?? 'This could not be loaded.'}</Notice>
@@ -297,8 +321,11 @@ export function Page({ children, refresh, style }: {
 }
 
 export const s = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22, borderWidth: 1 },
+  select: { minHeight: 54, gap: 8 },
+  shade: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000080' },
+  sheet: { padding: 18, paddingBottom: 30, gap: 12, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '75%' },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 12, borderRadius: 14 },
+  loading: { alignItems: 'center', gap: 6, paddingVertical: 44 },
   page: { padding: 18, paddingBottom: 36, gap: 16, width: '100%', maxWidth: 720, alignSelf: 'center' },
   card: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 16, shadowColor: '#000000', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   list: { paddingVertical: 2 },

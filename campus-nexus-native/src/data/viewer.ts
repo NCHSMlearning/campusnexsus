@@ -17,7 +17,6 @@ export function viewerPage(url: string, type: 'pdf' | 'image' | 'video', backgro
   if (type === 'image') return `${head}<img id="f"><script>document.getElementById('f').src=${quoted(url)}</script>`;
   if (type === 'video') return `${head}<video id="f" controls controlslist="nodownload" playsinline></video><script>document.getElementById('f').src=${quoted(url)}</script>`;
   return `${head}<div id="s">Opening document…</div><div id="p"></div><script src="${PDFJS}/pdf.min.js"></script><script>
-const say=m=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify(m));
 (async()=>{try{
 pdfjsLib.GlobalWorkerOptions.workerSrc='${PDFJS}/pdf.worker.min.js';
 const doc=await pdfjsLib.getDocument({url:${quoted(url)},isEvalSupported:false}).promise;
@@ -35,22 +34,6 @@ let later;const sharpen=()=>{clearTimeout(later);later=setTimeout(()=>near.forEa
 window.visualViewport&&window.visualViewport.addEventListener('resize',sharpen);
 addEventListener('resize',()=>{near.forEach(b=>{b.drawnAt=0});sharpen()});
 for(let n=1;n<=doc.numPages;n++){const d=document.createElement('div');d.dataset.n=n;d.style.height=innerWidth*1.414+'px';document.getElementById('p').appendChild(d);seen.observe(d)}
-let text='';for(let n=1;n<=Math.min(doc.numPages,40)&&text.length<60000;n++){const t=await (await doc.getPage(n)).getTextContent();text+=t.items.map(i=>i.str).join(' ')+' '}
-say({text});
 }catch(e){const s=document.getElementById('s');if(s)s.textContent='This document could not be opened. Check your connection and try again.'}})();
 </script>`;
-}
-
-/** Speech engines refuse long input, so the text is read in sentence-sized pieces. */
-export function speechParts(text: string, size = 2500): string[] {
-  const sentences = text.replace(/\s+/g, ' ').trim().match(/[^.!?]+[.!?]*\s*/g) ?? [];
-  const parts: string[] = [];
-  let part = '';
-  for (let sentence of sentences) {
-    if (part && part.length + sentence.length > size) { parts.push(part.trim()); part = ''; }
-    while (sentence.length > size) { parts.push(sentence.slice(0, size)); sentence = sentence.slice(size); }
-    part += sentence;
-  }
-  if (part.trim()) parts.push(part.trim());
-  return parts;
 }

@@ -11,7 +11,8 @@ import { dateKey, shortDate } from '../data/rules';
 import { describeError, UserError } from '../lib/errors';
 import { useResource } from '../lib/useResource';
 import { shareText } from '../ui/share';
-import { Button, Card, Chips, Empty, Field, Hero, Icon, Loaded, Notice, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
+import { Button, Card, Select, Empty, Field, Hero, Icon, Loaded, Notice, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
+import { SaveProgress } from '../ui/progress';
 import { useTheme } from '../ui/theme';
 
 const explain = (e: unknown) => e instanceof UserError ? e.message : describeError(e, 'That did not work. Please try again.');
@@ -25,7 +26,12 @@ export function useAction(after: () => unknown) {
     catch (e) { setMessage({ tone: 'bad', text: explain(e) }); }
     finally { setBusy(false); }
   };
-  const note = message && <Notice tone={message.tone} icon={message.tone === 'good' ? 'checkmark-circle' : 'alert-circle'}>{message.text}</Notice>;
+  const note = (
+    <>
+      <SaveProgress busy={busy} done={message?.tone === 'good' ? message.text : undefined} />
+      {message && <Notice tone={message.tone} icon={message.tone === 'good' ? 'checkmark-circle' : 'alert-circle'}>{message.text}</Notice>}
+    </>
+  );
   return { busy, run, note };
 }
 
@@ -153,7 +159,7 @@ function Questions({ course }: { course: Course }) {
         <>
           <Field label="Search questions" value={search} onChangeText={setSearch} autoCorrect={false} />
           <Segments<Show> value={show} onChange={setShow} options={[{ value: 'all', label: 'All' }, { value: 'live', label: 'Published' }, { value: 'drafts', label: 'Drafts' }]} />
-          {topics.length > 1 && <Chips label="Topic" options={['All', ...topics]} value={topic} onChange={setTopic} />}
+          {topics.length > 1 && <Select label="Topic" options={['All', ...topics]} value={topic} onChange={setTopic} />}
         </>
       )}
       <Loaded from={data}>{() => !list.length
@@ -198,7 +204,7 @@ function Settings({ course, onSaved }: { course: Course; onSaved: () => Promise<
   const valid = trial !== '' && Number(trial) <= 60 && Number(days) >= 1 && Number(days) <= 730 && (price === '' || Number(price) > 0);
   return (
     <Card style={{ gap: 12 }}>
-      <Chips label="Course status" options={['Open', 'Closed']} value={open ? 'Open' : 'Closed'} onChange={v => setOpen(v === 'Open')} />
+      <Select label="Course status" options={['Open', 'Closed']} value={open ? 'Open' : 'Closed'} onChange={v => setOpen(v === 'Open')} />
       <Field label="Free trial (days, 0 for none)" value={trial} onChangeText={v => setTrial(digits(v))} keyboardType="number-pad" />
       <Field label="Price (KSh)" value={price} onChangeText={v => setPrice(digits(v))} keyboardType="number-pad" />
       <Field label="Days of access per payment" value={days} onChangeText={v => setDays(digits(v))} keyboardType="number-pad" />

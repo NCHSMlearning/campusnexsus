@@ -1,13 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { track } from '../src/data/goal.ts';
+import { DAILY_GOAL, progressToday } from '../src/data/goal.ts';
 
-test('counts new questions today and days in a row', () => {
-  const first = track(null, '2026-03-01', 40);
-  assert.equal(first.today, 0);
-  const later = track(first.goal, '2026-03-01', 60);
-  assert.deepEqual([later.today, later.streak], [20, 1]);
-  const next = track(later.goal, '2026-03-02', 85);
-  assert.deepEqual([next.today, next.streak], [25, 2]);
-  assert.equal(track(next.goal, '2026-03-05', 86).streak, 0);
+const many = (day: string, n = DAILY_GOAL) => Array.from({ length: n }, () => day);
+
+test('counts today and the days in a row the goal was met', () => {
+  assert.deepEqual(progressToday([], '2026-12-30'), { today: 0, streak: 0 });
+  assert.deepEqual(progressToday([...many('2026-12-28'), ...many('2026-12-29'), ...many('2026-12-30', 3)], '2026-12-30'), { today: 3, streak: 2 });
+  assert.deepEqual(progressToday([...many('2026-12-29'), ...many('2026-12-30')], '2026-12-30'), { today: DAILY_GOAL, streak: 2 });
+});
+
+test('a missed day ends the streak', () => {
+  assert.equal(progressToday(many('2026-12-27'), '2026-12-30').streak, 0);
 });

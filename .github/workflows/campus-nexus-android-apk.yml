@@ -2,7 +2,8 @@ name: Campus Nexus Android App
 on:
   workflow_dispatch:
   push:
-    # Every branch gets a test APK as a build artifact; only main updates the preview download.
+    # Every branch gets a test APK as a build artifact. Main updates the preview download, and publishes the
+    # official app when the version in package.json is new.
     branches: ['**']
     paths:
       - 'campus-nexus-native/**'
@@ -82,3 +83,104 @@ jobs:
             '{versionCode: $code, version: $version, notes: $notes[0]}' > app-package/update.json
           gh release upload campus-nexus-preview app-package/Campus-Nexus-Preview.apk --clobber
           gh release upload campus-nexus-preview app-package/update.json --clobber
+
+  # The official app on https://campusnexus.co.ke/app/, signed with the release key so it installs over the
+  # previous Campus Nexus app. Released only when the version changes.
+  official:
+    if: github.ref == 'refs/heads/main'
+    needs: build-apk
+    runs-on: ubuntu-latest
+    env:
+      BUILD_OFFSET: 300
+      APP_VARIANT: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Check whether this version is already published
+        id: check
+        run: |
+          set -euo pipefail
+          version="$(jq -r .version campus-nexus-native/package.json)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$version" = "$(jq -r .version downloads/app-update.json)" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.publish == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: campus-nexus-native/package-lock.json
+      - uses: actions/setup-java@v4
+        if: steps.check.outputs.publish == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build the official APK
+        if: steps.check.outputs.publish == 'true'
+        working-directory: campus-nexus-native
+        run: |
+          set -euo pipefail
+          export APP_VERSION_CODE=$((BUILD_OFFSET + GITHUB_RUN_NUMBER))
+          echo "APP_VERSION_CODE=$APP_VERSION_CODE" >> "$GITHUB_ENV"
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform android --no-install
+          (cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a)
+      - name: Sign with the release key and check it matches the published app
+        if: steps.check.outputs.publish == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          apk="$RUNNER_TEMP/Campus-Nexus-App-$VERSION.apk"
+          key="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$key"
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$apk" campus-nexus-native/android/app/build/outputs/apk/release/app-release.apk
+          signer() { "$tools/apksigner" verify --print-certs "$1" | grep -m1 'SHA-256' | awk '{print $NF}'; }
+          published="$(jq -r .apkUrl downloads/app-update.json)"
+          test "$(signer "$apk")" = "$(signer ".$published")" || { echo "Signed with a different key than the published app"; exit 1; }
+          "$tools/aapt" dump badging "$apk" | grep -q "^package: name='co.ke.campusnexus.app' versionCode='$APP_VERSION_CODE'"
+          test "$APP_VERSION_CODE" -gt "$(jq -r .versionCode downloads/app-update.json)"
+          unzip -l "$apk" | grep -q 'assets/index.android.bundle'
+      - name: Publish to the website
+        if: steps.check.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          name="Campus-Nexus-App-$VERSION.apk"
+          tag="campus-nexus-app-v$VERSION"
+          apk="$RUNNER_TEMP/$name"
+          sha="$(sha256sum "$apk" | awk '{print $1}')"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --latest=false \
+            --title "Campus Nexus App $VERSION (Android Release)" --notes "versionCode: $APP_VERSION_CODE"
+          gh release upload "$tag" "$apk" --clobber
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            # Only the current app stays on the website; earlier ones remain under GitHub releases.
+            git rm -q --ignore-unmatch 'downloads/Campus-Nexus-App-*.apk'
+            cp "$apk" "downloads/$name"
+            jq -n --arg version "$VERSION" --argjson code "$APP_VERSION_CODE" --arg url "/downloads/$name" --arg sha "$sha" \
+              --arg tag "$tag" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --slurpfile notes campus-nexus-native/release-notes.json \
+              '{version:$version, versionCode:$code, apkUrl:$url, sha256:$sha, releaseTag:$tag, publishedAt:$at, notes:$notes[0]}' > downloads/app-update.json
+            git add "downloads/$name" downloads/app-update.json
+            git commit -m "Publish Campus Nexus Android $VERSION"
+            git push origin HEAD:main && exit 0
+            sleep $((attempt * 3))
+          done
+          exit 1

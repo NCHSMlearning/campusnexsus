@@ -5,7 +5,7 @@ import { useAccount } from '../auth/AuthContext';
 import { fetchAssignments, fetchResources, fetchUnits, LearningResource } from '../data/api';
 import { Assignment, clock, dateKey, duration, relativeDay } from '../data/rules';
 import { useResource } from '../lib/useResource';
-import { Button, Card, Chips, Empty, Field, Icon, IconBadge, IconName, Loaded, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
+import { Button, Card, Select, Empty, Field, Icon, IconBadge, IconName, Loaded, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
 import { useTheme } from '../ui/theme';
 
 type Tab = 'units' | 'assignments' | 'resources';
@@ -101,7 +101,7 @@ function Resources({ switcher }: Props) {
         return (
           <>
             <Field label="Search resources" value={query} onChangeText={setQuery} placeholder="Title or unit" autoCorrect={false} />
-            <Chips label="Show" options={KINDS} value={kind} onChange={setKind} />
+            <Select label="Show" options={KINDS} value={kind} onChange={setKind} />
             {found.map(r => (
               <Card key={r.id} label={`Open ${r.title}`} onPress={() => nav.navigate('Resource', { resource: r })} style={l.file}>
                 <IconBadge {...{ name: look(r).icon, tone: look(r).tone }} size={48} />

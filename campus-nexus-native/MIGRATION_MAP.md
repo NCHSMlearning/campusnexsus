@@ -19,8 +19,9 @@ npx expo run:android
 
 Builds default to a separate identity, "Campus Nexus Preview" (`co.ke.campusnexus.app.preview`), so they
 install beside the published app. `APP_VARIANT=production` selects the published identity and needs the release key.
+Since 3.15.0 this native app is the official download: `main` releases it when the version in `package.json` changes.
 Every push touching this directory builds a self-contained APK; only `main` updates the
-preview download at `/app-preview`. The published app is never affected.
+preview download (GitHub release `campus-nexus-preview`).
 
 ## Native implementation inventory
 
@@ -55,5 +56,5 @@ preview download at `/app-preview`. The published app is never affected.
 | Colour themes, light and dark, college colours, app lock kept per account, in-app notifications | app only | Built |
 | Resources opened in the app (PDF, image, video, audio, read aloud), assignments, exam and class details | student portal | Built. Office files use Microsoft's viewer, as the portal does |
 | NurseIQ college practice: points and progress shared with the website | student portal | Built |
-| NurseIQ learner progress | new | Kept on the phone; needs a database table to follow the account |
+| NurseIQ learner progress | new | Kept in `user_progress` on the account |
 | Earlier exam and lecture cards, edit profile, fingerprint sign-in | student portal and app | Built |

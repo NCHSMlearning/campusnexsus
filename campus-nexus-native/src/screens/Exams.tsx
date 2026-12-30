@@ -7,7 +7,7 @@ import { BASES, EMPTY_EXAM, EXAM_TYPES, ExamForm, examProblem, KINDS, parsePaper
 import { fetchMyStudents, fetchUnits } from '../data/teachingApi';
 import { useBack } from '../lib/useBack';
 import { useResource } from '../lib/useResource';
-import { Button, Card, Chips, Empty, Field, Loaded, Page, Pill, s, Segments, Text } from '../ui/kit';
+import { Button, Card, Select, Empty, Field, Loaded, Page, Pill, s, Segments, Text } from '../ui/kit';
 import { useTheme } from '../ui/theme';
 import { useAction } from './NurseIqManager';
 
@@ -57,14 +57,14 @@ function ExamEditor({ exam, onClose }: { exam: Exam | null; onClose: (saved: boo
         return (
           <Card style={{ gap: 12 }}>
             <Field label="Title" value={f.title} onChangeText={set('title')} />
-            <Chips label="Type" options={EXAM_TYPES.map(t => t[1])} value={EXAM_TYPES.find(t => t[0] === f.type)?.[1] ?? ''} onChange={v => set('type')(EXAM_TYPES.find(t => t[1] === v)![0])} />
-            <Chips label="Programme" options={programs} value={f.program} onChange={set('program')} />
-            <Chips label="Intake year" options={intakes} value={f.intake} onChange={set('intake')} />
-            <Chips label="Intake month (optional)" options={['Any', ...MONTHS]} value={f.month || 'Any'} onChange={v => set('month')(v === 'Any' ? '' : v)} />
-            <Chips label="Block or term" options={blocks} value={f.block} onChange={set('block')} />
-            {inProgram.length > 0 && <Chips label={exam?.raw.course_name ? `Course or unit (now: ${exam.raw.course_name})` : 'Course or unit'} options={inProgram.map(label)} value={courseName} onChange={setCourse} />}
-            <Chips label="Status" options={STATUSES} value={f.status} onChange={set('status')} />
-            <Chips label="Basis" options={BASES} value={f.basis} onChange={set('basis')} />
+            <Select label="Type" options={EXAM_TYPES.map(t => t[1])} value={EXAM_TYPES.find(t => t[0] === f.type)?.[1] ?? ''} onChange={v => set('type')(EXAM_TYPES.find(t => t[1] === v)![0])} />
+            <Select label="Programme" options={programs} value={f.program} onChange={set('program')} />
+            <Select label="Intake year" options={intakes} value={f.intake} onChange={set('intake')} />
+            <Select label="Intake month (optional)" options={['Any', ...MONTHS]} value={f.month || 'Any'} onChange={v => set('month')(v === 'Any' ? '' : v)} />
+            <Select label="Block or term" options={blocks} value={f.block} onChange={set('block')} />
+            {inProgram.length > 0 && <Select label={exam?.raw.course_name ? `Course or unit (now: ${exam.raw.course_name})` : 'Course or unit'} options={inProgram.map(label)} value={courseName} onChange={setCourse} />}
+            <Select label="Status" options={STATUSES} value={f.status} onChange={set('status')} />
+            <Select label="Basis" options={BASES} value={f.basis} onChange={set('basis')} />
             <Field label="Date (YYYY-MM-DD)" value={f.date} onChangeText={set('date')} />
             <Field label="Start time, Kenya (HH:MM)" value={f.time} onChangeText={set('time')} />
             <Field label="Duration (minutes)" value={f.duration} onChangeText={set('duration')} keyboardType="number-pad" />
@@ -96,13 +96,13 @@ function QuestionForm({ start, label, busy, onSave }: { start: Question; label: 
   const mcq = q.question_type === 'mcq';
   return (
     <Card style={{ gap: 12 }}>
-      <Chips label="Question type" options={KINDS.map(k => k[1])} value={KINDS.find(k => k[0] === q.question_type)?.[1] ?? ''} onChange={v => set('question_type')(KINDS.find(k => k[1] === v)![0])} />
+      <Select label="Question type" options={KINDS.map(k => k[1])} value={KINDS.find(k => k[0] === q.question_type)?.[1] ?? ''} onChange={v => set('question_type')(KINDS.find(k => k[1] === v)![0])} />
       <Field label="Question" value={q.question_text} onChangeText={set('question_text')} multiline />
       <Field label="Marks" value={marks} onChangeText={setMarks} keyboardType="number-pad" />
       {mcq ? (
         <>
           {(['option_a', 'option_b', 'option_c', 'option_d'] as const).map((key, i) => <Field key={key} label={`Option ${'ABCD'[i]}`} value={q[key]} onChangeText={set(key)} />)}
-          <Chips label="Correct answer" options={['A', 'B', 'C', 'D']} value={q.correct_answer.toUpperCase()} onChange={set('correct_answer')} />
+          <Select label="Correct answer" options={['A', 'B', 'C', 'D']} value={q.correct_answer.toUpperCase()} onChange={set('correct_answer')} />
         </>
       ) : <Field label="Marking key" value={q.marking_key} onChangeText={set('marking_key')} multiline />}
       {!!problem && !!q.question_text && <Text variant="small">{problem}</Text>}

@@ -7,7 +7,7 @@ import { fetchInstitutions } from '../data/api';
 import { fetchPeople } from '../data/nurseiqApi';
 import { dateKey, isSuperadmin, roleLabel, shortDate } from '../data/rules';
 import { useResource } from '../lib/useResource';
-import { Button, Card, Chips, Empty, Field, Icon, Loaded, Notice, Page, Pill, Row, s, Section, Text } from '../ui/kit';
+import { Button, Card, Select, Empty, Field, Icon, Loaded, Notice, Page, Pill, Row, s, Section, Text } from '../ui/kit';
 import { useTheme } from '../ui/theme';
 import { useAction } from './NurseIqManager';
 
@@ -60,11 +60,11 @@ function InstitutionForm({ start, onDone }: { start: Form; onDone: (note: string
       </Section>
       <Section title="Status and subscription">
         <Card style={{ gap: 12 }}>
-          <Chips label="Status" options={INSTITUTION_STATUS.map(words)} value={words(f.status)} onChange={v => set({ status: v.toLowerCase() })} />
+          <Select label="Status" options={INSTITUTION_STATUS.map(words)} value={words(f.status)} onChange={v => set({ status: v.toLowerCase() })} />
           {field('Plan', 'plan')}
           {field('Amount (KSh)', 'amount', { keyboardType: 'decimal-pad' })}
-          <Chips label="Billed" options={BILLING.map(words)} value={words(f.cycle)} onChange={v => set({ cycle: v.toLowerCase() })} />
-          <Chips label="Subscription" options={SUBSCRIPTION.map(words)} value={words(f.subscription)} onChange={v => set({ subscription: v.toLowerCase().replace(/ /g, '_') })} />
+          <Select label="Billed" options={BILLING.map(words)} value={words(f.cycle)} onChange={v => set({ cycle: v.toLowerCase() })} />
+          <Select label="Subscription" options={SUBSCRIPTION.map(words)} value={words(f.subscription)} onChange={v => set({ subscription: v.toLowerCase().replace(/ /g, '_') })} />
         </Card>
       </Section>
       <Section title={`Services switched on (${f.modules.length})`}>
@@ -166,7 +166,7 @@ export function AnnounceScreen() {
         <Text variant="heading">New announcement</Text>
         <Field label="Title" value={title} onChangeText={setTitle} />
         <Field label="Message" value={message} onChangeText={setMessage} multiline style={{ minHeight: 110, textAlignVertical: 'top' }} />
-        <Chips label="Importance" options={['Normal', 'Urgent']} value={urgent ? 'Urgent' : 'Normal'} onChange={v => setUrgent(v === 'Urgent')} />
+        <Select label="Importance" options={['Normal', 'Urgent']} value={urgent ? 'Urgent' : 'Normal'} onChange={v => setUrgent(v === 'Urgent')} />
         {action.note}
         <Button icon="send" label="Send to all students" busy={action.busy} disabled={!title.trim() || !message.trim()}
           onPress={() => confirm('Send this announcement?', `Every student of your institution will see “${title.trim()}”.`, 'Send',
@@ -209,7 +209,7 @@ function Account({ person, onClose, onChanged }: { person: Person; onClose: () =
             <>
               {waiting && <Button icon="checkmark" label="Approve account" busy={action.busy}
                 onPress={() => change('Approve this account?', 'Approve', async () => { await reviewApplicant(person.id, 'approve'); return 'Approved.'; })} />}
-              <Chips label="Role" options={ROLES.map(roleLabel)} value={roleLabel(person.role)} disabled={action.busy}
+              <Select label="Role" options={ROLES.map(roleLabel)} value={roleLabel(person.role)} disabled={action.busy}
                 onChange={v => { const role = ROLES.find(r => roleLabel(r) === v); if (role && role !== person.role) change(`Change role to ${v}?`, 'Change', async () => { await manageUser(person.id, person.institutionId, 'set_role', role); return 'Role changed.'; }); }} />
               <Button kind={suspended ? 'primary' : 'danger'} label={suspended ? 'Reactivate account' : 'Suspend account'} busy={action.busy}
                 onPress={() => change(suspended ? 'Reactivate this account?' : 'Suspend this account?', suspended ? 'Reactivate' : 'Suspend',

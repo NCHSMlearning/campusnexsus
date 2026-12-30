@@ -11,7 +11,7 @@ import { openLink, portalUrl, WEBSITE } from '../ui/links';
 import { useTheme } from '../ui/theme';
 import { ShareButton } from './FeeScreens';
 import { Practice } from './Quiz';
-import { studentPracticeStore } from '../data/practiceStore';
+import { serverPracticeStore } from '../data/practiceStore';
 
 // ---------------------------------------------------------------- every service in one place
 type Service = { title: string; detail: string; icon: IconName; route?: string; params?: object };
@@ -234,7 +234,7 @@ export function HostelScreen() {
 export function PracticeScreen() {
   const { profile } = useAccount();
   const data = useResource(`${profile.user_id}.practice`, () => fetchPractice(profile), 'Questions could not be loaded.');
-  const store = useMemo(() => studentPracticeStore(profile.user_id), [profile.user_id]);
+  const store = useMemo(() => serverPracticeStore(profile.user_id), [profile.user_id]);
   if (data.data?.length) {
     return <Practice questions={data.data} store={store} onFinished={(unit, correct, total) => savePractice(profile, unit.id, unit.name, correct, total)} />;
   }

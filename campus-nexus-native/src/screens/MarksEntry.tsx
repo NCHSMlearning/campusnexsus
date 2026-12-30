@@ -4,7 +4,7 @@ import { useAccount } from '../auth/AuthContext';
 import { fieldsOf, gradeOf, Kind, KINDS, maxOf, readScore, Scores, total } from '../data/marks';
 import { fetchSheet, fetchUnits, saveSheet, SheetRow, submitSheet, Unit } from '../data/teachingApi';
 import { useResource } from '../lib/useResource';
-import { Button, Card, Chips, Empty, Field, Loaded, Page, Pill, s, Text, Tone } from '../ui/kit';
+import { Button, Card, Select, Empty, Field, Loaded, Page, Pill, s, Text, Tone } from '../ui/kit';
 import { useTheme } from '../ui/theme';
 import { useAction } from './NurseIqManager';
 
@@ -55,7 +55,7 @@ function Sheet({ unit, year }: { unit: Unit; year: string }) {
       const shown = all.filter(x => `${x.row.name} ${x.row.admission}`.toLowerCase().includes(query.trim().toLowerCase()));
       return d.rows.length ? (
         <>
-          <Chips label="Assessment" options={KINDS.map(k => k.name)} value={KINDS.find(k => k.id === kind)!.name} onChange={v => setKind(KINDS.find(k => k.name === v)!.id)} />
+          <Select label="Assessment" options={KINDS.map(k => k.name)} value={KINDS.find(k => k.id === kind)!.name} onChange={v => setKind(KINDS.find(k => k.name === v)!.id)} />
           <Field label={`Find among ${d.rows.length} students`} value={query} onChangeText={setQuery} autoCorrect={false} />
           {shown.map(({ row, scores, bad }) => {
             const final = total(scores, kind);
@@ -115,8 +115,8 @@ export function MarksEntryScreen() {
         const unit = list.find(u => label(u) === picked);
         return list.length ? (
           <>
-            <Chips label="Unit" options={list.map(label)} value={picked} onChange={setUnit} />
-            <Chips label="Year" options={YEARS} value={year} onChange={setYear} />
+            <Select label="Unit" options={list.map(label)} value={picked} onChange={setUnit} />
+            <Select label="Year" options={YEARS} value={year} onChange={setYear} />
             {unit && <Sheet key={`${picked}.${year}`} unit={unit} year={year} />}
           </>
         ) : <Empty icon="book" title="No assigned units" detail="Your administrator assigns the units you can enter marks for." />;

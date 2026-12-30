@@ -5,7 +5,7 @@ import { BLOG_TOPICS, Enrollment, fetchBlog, fetchEnrollment, fetchGraduation, f
 import { dateKey, shortDate } from '../data/rules';
 import { words } from '../data/admin';
 import { useResource } from '../lib/useResource';
-import { Button, Card, Chips, Empty, Field, Loaded, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
+import { Button, Card, Select, Empty, Field, Loaded, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
 import { useTheme } from '../ui/theme';
 import { useAction } from './NurseIqManager';
 
@@ -31,8 +31,8 @@ function ReportBack({ e, done }: { e: Enrollment; done: () => Promise<unknown> }
       <Text variant="heading">Report back to your session</Text>
       <Text variant="small" color={c.soft}>{`${e.program}${e.year ? ` · Year ${e.year}` : ''}${e.position ? ` · ${e.position}` : ''}`}</Text>
       <Field label="Academic year" value={year} onChangeText={setYear} />
-      <Chips label="Year of study" options={['1', '2', '3', '4']} value={target} onChange={setTarget} />
-      <Chips label="Session" options={e.sessions} value={session} onChange={setSession} />
+      <Select label="Year of study" options={['1', '2', '3', '4']} value={target} onChange={setTarget} />
+      <Select label="Session" options={e.sessions} value={session} onChange={setSession} />
       <Field label="Remarks (optional)" value={remarks} onChangeText={setRemarks} multiline />
       {action.note}
       <Button label="Send report" busy={action.busy} disabled={!session || !/^\d{4}\/\d{4}$/.test(year.trim())}
@@ -132,7 +132,7 @@ export function NewsScreen() {
       {tab === 'reviews' && (
         <Card style={{ gap: 12 }}>
           <Text variant="heading">Rate your experience</Text>
-          <Chips label="Stars" options={['1', '2', '3', '4', '5']} value={rating ? String(rating) : ''} onChange={v => setRating(Number(v))} />
+          <Select label="Stars" options={['1', '2', '3', '4', '5']} value={rating ? String(rating) : ''} onChange={v => setRating(Number(v))} />
           <Field label="Title (optional)" value={title} onChangeText={setTitle} />
           <Field label="Your review" value={text} onChangeText={setText} multiline style={big} />
           {action.note}
@@ -178,7 +178,7 @@ export function BlogScreen() {
       {writing ? (
         <Card style={{ gap: 12 }}>
           <Field label="Title" value={title} onChangeText={setTitle} />
-          <Chips label="Topic" options={BLOG_TOPICS} value={topic} onChange={setTopic} />
+          <Select label="Topic" options={BLOG_TOPICS} value={topic} onChange={setTopic} />
           <Field label="Your post" value={body} onChangeText={setBody} multiline style={{ minHeight: 180, textAlignVertical: 'top' }} />
           <Button label="Send for approval" busy={action.busy} disabled={!title.trim() || body.trim().length < 30}
             onPress={() => ask('Send this post?', title.trim(), () => void action.run(async () => {

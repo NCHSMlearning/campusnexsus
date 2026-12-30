@@ -11,9 +11,10 @@ import { describeError, UserError } from '../lib/errors';
 import { useResource } from '../lib/useResource';
 import { Button, Card, Empty, Field, Hero, Loaded, Notice, Page, Pill, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
 import { openLink, portalUrl } from '../ui/links';
-import { UpdateCard } from '../ui/UpdateCard';
+import { PreviewNotice, UpdateCard } from '../ui/UpdateCard';
 import { notificationsOn, startNotifications, stopNotifications } from '../notify/notify';
 import { useTheme } from '../ui/theme';
+import { GuideRow } from '../ui/Guide';
 import { AppearanceControls } from '../ui/Appearance';
 import { supabase } from '../lib/supabase';
 import { profileProblem } from '../data/profile';
@@ -236,6 +237,7 @@ export function ProfileScreen() {
             : <Text variant="title" color={c.onHero}>{initials}</Text>}
         </View>
       </Hero>
+      <PreviewNotice />
       <UpdateCard />
       <Section title="My details">
         <Card style={s.list}>{facts.map(([label, value], i) => (
@@ -273,6 +275,7 @@ export function ProfileScreen() {
       <Card style={s.list}>
         {!student && <Row icon="mail" title="Messages" onPress={() => nav.navigate('Messages')} />}
         {!student && <Row icon="globe" title="Open your web workspace" detail="Marks entry, reports and administration" onPress={() => void openLink(portalUrl(profile.role))} />}
+        <GuideRow />
         <Row last icon="chatbubbles" title="Help and support" onPress={() => nav.navigate('Support')} />
       </Card>
       <Button kind="danger" icon="log-out" label="Sign out" onPress={confirmSignOut} />

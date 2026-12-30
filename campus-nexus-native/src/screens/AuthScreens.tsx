@@ -5,6 +5,8 @@ import { useAuth } from '../auth/AuthContext';
 import { useBack } from '../lib/useBack';
 import { StatusBar } from 'expo-status-bar';
 import { AppearanceButton } from '../ui/Appearance';
+import { FirstRunGuide } from '../ui/Guide';
+import { PreviewNotice } from '../ui/UpdateCard';
 import { Enter, LoadingOverlay } from '../ui/motion';
 import { LinearGradient } from 'expo-linear-gradient';
 import { findInstitution } from '../auth/account';
@@ -127,6 +129,7 @@ export function WelcomeScreen() {
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={a.welcome}>
       <StatusBar style="light" />
+      <FirstRunGuide />
       <LinearGradient colors={c.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={a.banner}>
         <View style={[a.orb, a.orbTop]} />
         <View style={[a.orb, a.orbLow]} />
@@ -142,6 +145,7 @@ export function WelcomeScreen() {
         </SafeAreaView>
       </LinearGradient>
       <View style={a.choices}>
+        <PreviewNotice />
         {!!notice && <Notice tone="warn" icon="information-circle">{notice}</Notice>}
         <Enter order={1}>
           <Feature look={LOOKS.iq} label="NurseIQ" onPress={() => setArea('nurseiq')} style={a.featured}>
@@ -192,38 +196,73 @@ export function InstitutionScreen({ back }: { back?: React.ReactNode }) {
   );
 }
 
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+
 export function SignInScreen() {
   const { c } = useTheme();
-  const { institution, chooseInstitution, signIn } = useAuth();
+  const { institution, chooseInstitution, signIn, notice } = useAuth();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
+  const [noLogo, setNoLogo] = useState(false);
   const passwordRef = useRef<TextInput>(null);
   const ready = !!identifier.trim() && !!password;
   const { busy, error, submit, clear } = useSubmit(() => signIn(identifier.trim(), password));
+  const logo = institution?.logo_url;
+  const own = !!logo && /^https:/.test(logo) && !noLogo;
   return (
-    <Frame title="Welcome back" detail="Use the same details as the Campus Nexus website." logo={institution?.logo_url} extra={<Offers />}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <StatusBar style="light" />
       <LoadingOverlay visible={busy} title="Signing you in" detail={institution?.institution_name} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`${institution?.institution_name}. Change institution`}
-        disabled={busy} onPress={() => chooseInstitution(null)} style={[a.campus, { backgroundColor: c.brandSoft }]}>
-        <Icon name="school" size={20} color={c.brand} />
-        <Text variant="strong" color={c.brand} style={s.grow}>{institution?.institution_name}</Text>
-        <Text variant="small" color={c.brand} style={s.bold}>Change</Text>
-      </Pressable>
-      <Field label="Email or username" value={identifier} onChangeText={v => { setIdentifier(v); clear(); }} autoCapitalize="none"
-        autoCorrect={false} autoComplete="username" keyboardType="email-address" returnKeyType="next"
-        onSubmitEditing={() => passwordRef.current?.focus()} submitBehavior="submit" />
-      <Field ref={passwordRef} label="Password" value={password} onChangeText={v => { setPassword(v); clear(); }} secureTextEntry={!visible}
-        autoCapitalize="none" autoComplete="current-password" returnKeyType="go" onSubmitEditing={() => ready && void submit()}
-        trailing={<Pressable accessibilityRole="button" accessibilityLabel={visible ? 'Hide password' : 'Show password'} hitSlop={12}
-          onPress={() => setVisible(v => !v)}><Icon name={visible ? 'eye-off' : 'eye'} size={21} color={c.soft} /></Pressable>} />
-      {!!error && <Notice tone="bad" icon="alert-circle">{error}</Notice>}
-      <Button label="Sign in" icon="log-in" disabled={!ready || busy} onPress={() => void submit()} />
-      <Pressable accessibilityRole="link" hitSlop={8} style={a.link} onPress={() => void openLink('https://campusnexus.co.ke/forgot-password.html')}>
-        <Text variant="strong" color={c.brand}>Forgot your password?</Text>
-      </Pressable>
-      <Button kind="quiet" icon="globe-outline" label="Use the web portal instead" onPress={() => void openLink('https://campusnexus.co.ke/platform/login.html')} />
-    </Frame>
+      <ScrollView contentContainerStyle={a.welcome} keyboardShouldPersistTaps="handled">
+        <LinearGradient colors={c.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={a.banner}>
+          <View style={[a.orb, a.orbTop]} />
+          <View style={[a.orb, a.orbLow]} />
+          <SafeAreaView edges={['top']} style={a.bannerInner}>
+            <View style={a.top}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Change institution" hitSlop={8} disabled={busy} onPress={() => chooseInstitution(null)} style={a.back}>
+                <Icon name="arrow-back" size={20} color={c.onHero} /><Text variant="small" color={c.onHero} style={s.bold}>Change school</Text>
+              </Pressable>
+              <AppearanceButton color={c.onHero} />
+            </View>
+            <Enter>
+              <View style={a.brandBlock}>
+                <View style={a.seal}>
+                  <View style={a.sealPlate}><Image source={own ? { uri: logo! } : emblem} onError={() => setNoLogo(true)} style={a.emblem} resizeMode="contain" accessibilityLabel="Logo" /></View>
+                </View>
+                <Text color={c.onHeroSoft} style={s.center}>{`${greeting()}. Welcome to`}</Text>
+                <Text variant="title" color={c.onHero} style={s.center} accessibilityRole="header">{institution?.institution_name}</Text>
+                <Offers />
+              </View>
+            </Enter>
+          </SafeAreaView>
+        </LinearGradient>
+        <View style={a.choices}>
+          <Enter order={1}>
+            <Card style={a.form}>
+              <View>
+                <Text variant="title">Sign in</Text>
+                <Text variant="small" color={c.soft}>Use the same details as the Campus Nexus website.</Text>
+              </View>
+              {!!notice && <Notice tone="warn" icon="information-circle">{notice}</Notice>}
+              <Field label="Email or username" value={identifier} onChangeText={v => { setIdentifier(v); clear(); }} autoCapitalize="none"
+                autoCorrect={false} autoComplete="username" keyboardType="email-address" returnKeyType="next" placeholder="you@college.ac.ke"
+                onSubmitEditing={() => passwordRef.current?.focus()} submitBehavior="submit" />
+              <Field ref={passwordRef} label="Password" value={password} onChangeText={v => { setPassword(v); clear(); }} secureTextEntry={!visible}
+                autoCapitalize="none" autoComplete="current-password" returnKeyType="go" onSubmitEditing={() => ready && void submit()} placeholder="Your password"
+                trailing={<Pressable accessibilityRole="button" accessibilityLabel={visible ? 'Hide password' : 'Show password'} hitSlop={12}
+                  onPress={() => setVisible(v => !v)}><Icon name={visible ? 'eye-off' : 'eye'} size={21} color={c.soft} /></Pressable>} />
+              {!!error && <Notice tone="bad" icon="alert-circle">{error}</Notice>}
+              <Button label="Sign in" icon="log-in" disabled={!ready || busy} onPress={() => void submit()} />
+              <Pressable accessibilityRole="link" hitSlop={8} style={a.link} onPress={() => void openLink('https://campusnexus.co.ke/forgot-password.html')}>
+                <Text variant="strong" color={c.brand}>Forgot your password?</Text>
+              </Pressable>
+            </Card>
+          </Enter>
+          <Button kind="quiet" icon="globe-outline" label="Use the web portal instead" onPress={() => void openLink('https://campusnexus.co.ke/platform/login.html')} />
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -271,6 +310,10 @@ const a = StyleSheet.create({
   orbTop: { width: 220, height: 220, borderRadius: 110, right: -70, top: -60 },
   orbLow: { width: 160, height: 160, borderRadius: 80, left: -60, bottom: -30 },
   themeButton: { alignSelf: 'flex-end' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 },
+  seal: { padding: 8, borderRadius: 72, backgroundColor: '#FFFFFF2E' },
+  sealPlate: { width: 108, height: 108, borderRadius: 54, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   brandBlock: { alignItems: 'center', gap: 10 },
   form: { gap: 16, padding: 20, borderRadius: 28 },
   // The emblem has navy artwork, so it always sits on white.

@@ -90,10 +90,11 @@ export async function updateQuestion(id: string, d: Draft) {
 
 // ---------------------------------------------------------------- M-Pesa
 /** Sends the M-Pesa prompt to the phone, then waits for the payment service to confirm it. */
-export async function payCourse(courseId: string, phone: string, wait = 3000): Promise<'paid' | 'waiting'> {
+export async function payCourse(courseId: string, phone: string, onSent?: () => void, wait = 3000): Promise<'paid' | 'waiting'> {
   const { data, error } = await supabase.functions.invoke('nurseiq-pay', { body: { course_id: courseId, phone } });
   if (error) throw new UserError(describeError(error, 'M-Pesa could not be reached. Please try again.'));
   if (!data?.success) throw new UserError(data?.message ?? 'The payment could not be started.');
+  onSent?.();
   for (let i = 0; i < 30; i += 1) {
     await new Promise(r => setTimeout(r, wait));
     const [p] = await rows(supabase.from('nurseiq_payments').select('status').eq('id', data.payment_id));
@@ -138,4 +139,13 @@ export async function fetchPeople(search: string): Promise<Person[]> {
     id: String(r.user_id ?? r.profile_id), name: r.full_name || r.email || 'Unnamed', email: r.email ?? '', role: r.role ?? '',
     state: String(r.account_state ?? '').toLowerCase(), institution: r.institution_name ?? '', institutionId: String(r.institution_id ?? ''), total: Number(r.total_count) || 0,
   }));
+}
+
+// ---------------------------------------------------------------- learner profile
+export async function updateLearnerName(name: string) {
+  const { error } = await supabase.rpc('nurseiq_update_name', { p_name: name });
+  // Without the database function the name is still kept on the sign-in account.
+  if (error && !missing(error)) check(error);
+  const { error: failed } = await supabase.auth.updateUser({ data: { full_name: name } });
+  if (failed) throw new UserError(failed.message);
 }

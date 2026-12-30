@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useAccount } from '../auth/AuthContext';
 import { createSession, decideMarks, deleteSession, fetchAudit, fetchCheckIns, fetchMyStudents, fetchPendingMarks, fetchSessions, fetchUnits, fetchWork,
-  grade, Mark, markCheckIns, Session, today, Work } from '../data/teachingApi';
+  grade, workFileUrl, Mark, markCheckIns, Session, today, Work } from '../data/teachingApi';
 import { dateKey, shortDate } from '../data/rules';
 import { useResource } from '../lib/useResource';
-import { Button, Card, Chips, Empty, Field, Loaded, Page, Pill, Row, s, Section, Text } from '../ui/kit';
+import { Button, Card, Select, Empty, Field, Loaded, Page, Pill, Row, s, Section, Text } from '../ui/kit';
 import { openLink } from '../ui/links';
 import { useTheme } from '../ui/theme';
 import { useAction } from './NurseIqManager';
@@ -99,12 +99,12 @@ export function ClassesScreen() {
           <>
             {!adding ? <Button icon="add" label="Schedule a class" onPress={() => setAdding(true)} /> : (
               <Card style={{ gap: 12 }}>
-                {d.units.length ? <Chips label="Unit" options={d.units.map(label)} value={unit} onChange={setUnit} /> : <Text variant="small" color={c.bad}>You have no assigned units yet.</Text>}
+                {d.units.length ? <Select label="Unit" options={d.units.map(label)} value={unit} onChange={setUnit} /> : <Text variant="small" color={c.bad}>You have no assigned units yet.</Text>}
                 <Field label="Title or topic" value={title} onChangeText={setTitle} />
                 <Field label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} />
                 <Field label="Start time (24 hour)" value={time} onChangeText={setTime} />
-                <Chips label="Type" options={TYPES} value={type} onChange={setType} />
-                {d.venues.length > 0 && <Chips label="Saved venue (needed for location check-in)" options={d.venues.map(v => v.name)} value={venue} onChange={setVenue} />}
+                <Select label="Type" options={TYPES} value={type} onChange={setType} />
+                {d.venues.length > 0 && <Select label="Saved venue (needed for location check-in)" options={d.venues.map(v => v.name)} value={venue} onChange={setVenue} />}
                 <Field label="Venue name" value={venue} onChangeText={setVenue} />
                 <Button label="Schedule" busy={action.busy} disabled={!chosen || !title.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)}
                   onPress={() => confirm('Schedule this class?', `${title.trim()} · ${date} ${time}`, 'Schedule', () => void action.run(async () => {
@@ -147,9 +147,10 @@ function Grade({ work, done }: { work: Work; done: () => Promise<unknown> }) {
       {!open ? <Text variant="strong" color={c.brand} onPress={() => setOpen(true)}>Open and mark</Text> : (
         <>
           {work.answers.map((a, i) => <Text key={i} variant="small">{`${i + 1}. ${a}`}</Text>)}
-          {!!work.file && <Text variant="small" color={c.warn}>{`Attached file: ${work.file}. Open it on the web portal.`}</Text>}
+          {!!work.path && <Button kind="quiet" icon="document-attach" label={`Open ${work.file || 'the attached file'}`} onPress={() => void workFileUrl(work.path).then(url => url
+            ? openLink(url) : Alert.alert('Cannot open the file', 'Your account is not yet allowed to read this document.'))} />}
           <Field label={`Marks out of ${work.max}`} value={marks} onChangeText={v => setMarks(v.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" />
-          <Field label="Comment" value={comment} onChangeText={setComment} multiline />
+          <Field label="Corrections and comments for the student" value={comment} onChangeText={setComment} multiline />
           {action.note}
           <Button label="Save mark" busy={action.busy} disabled={!valid} onPress={() => save(false)} />
           <Button kind="quiet" label="Save and release to student" disabled={!valid || action.busy} onPress={() => save(true)} />
@@ -191,7 +192,7 @@ export function MarksApprovalScreen() {
         return all.length ? (
           <>
             <Field label="Reason (only needed to reject)" value={reason} onChangeText={setReason} />
-            {units.length > 1 && <Chips label="Unit" options={['All', ...units]} value={unit} onChange={setUnit} />}
+            {units.length > 1 && <Select label="Unit" options={['All', ...units]} value={unit} onChange={setUnit} />}
             {list.length > 1 && <Button icon="checkmark-done" label={`Approve all ${list.length} shown`} busy={action.busy} onPress={() => decide(list, true)} />}
             {list.slice(0, 60).map(m => (
               <Card key={m.id} style={{ gap: 6 }}>

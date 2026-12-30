@@ -12,9 +12,10 @@ import {
 import { Assignment, clock, dateKey, money, relativeDay } from '../data/rules';
 import { describeError, UserError } from '../lib/errors';
 import { useResource } from '../lib/useResource';
-import { Button, Card, Chips, Empty, Field, Icon, Loaded, Notice, Page, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
+import { Button, Card, Select, Empty, Field, Icon, Loaded, Notice, Page, Row, s, Section, Segments, Text, Tone } from '../ui/kit';
 import { openLink, portalUrl } from '../ui/links';
 import { useTheme } from '../ui/theme';
+import { MpesaProgress, MpesaStage, SaveProgress } from '../ui/progress';
 
 const explain = (cause: unknown, fallback: string) => cause instanceof UserError ? cause.message : describeError(cause, fallback);
 type Message = { tone: Tone; text: string } | null;
@@ -115,7 +116,7 @@ function AssignmentForm({ item, onSent }: { item: Assignment; onSent: () => Prom
         <Card style={{ gap: 6 }}>
           <Text variant="small" color={c.soft}>Your mark</Text>
           <Text variant="display" color={c.good}>{`${item.score}${item.maxMarks ? ` / ${item.maxMarks}` : ''}`}</Text>
-          {!!item.feedback && <Text>{item.feedback}</Text>}
+          {!!item.feedback && <><Text variant="strong">Lecturer’s corrections and comments</Text><Text selectable>{item.feedback}</Text></>}
         </Card>
       )}
       {!open && !sent && <Notice tone="warn" icon="lock-closed">{closed}</Notice>}
@@ -136,6 +137,7 @@ function AssignmentForm({ item, onSent }: { item: Assignment; onSent: () => Prom
           <Button kind="quiet" icon="document-attach" label={file ? 'Choose another file' : 'Choose a file'} disabled={busy} onPress={() => void pick()} />
         </Card>
       )}
+      <SaveProgress busy={busy} title="Sending your work" done={sent ? 'Work sent' : undefined} />
       <Result message={message} />
       {open && <Button icon="send" label={replacing ? 'Replace what I sent' : 'Send to lecturer'} busy={busy} disabled={!ready} onPress={confirm} />}
     </>
@@ -165,6 +167,7 @@ export function RegisterScreen() {
   }
   return (
     <Page refresh={form}>
+      <SaveProgress busy={busy} title="Registering your units" done={message?.tone === 'good' ? message.text : undefined} />
       <Result message={message} />
       <Loaded from={form}>{r => {
         if (!r.open) return <Empty icon="lock-closed" title="Registration is closed" detail={r.message || 'Your institution will announce when it opens.'} />;
@@ -213,6 +216,8 @@ export function PayScreen() {
   const [waiting, setWaiting] = useState<string | null>(null);
   const [message, setMessage] = useState<Message>(null);
   const [paid, setPaid] = useState(false);
+  const [stage, setStage] = useState<MpesaStage | null>(null);
+  const [reported, setReported] = useState(false);
   const refresh = useRef(both.refresh);
   refresh.current = both.refresh;
 
@@ -230,9 +235,10 @@ export function PayScreen() {
       // A failed check says nothing about the payment, so keep waiting.
       const status = await paymentStatus(waiting).catch(() => 'pending' as const);
       checking = false;
-      if (status === 'paid') { setPaid(true); setMessage({ tone: 'good', text: 'Payment received. Thank you.' }); }
-      else if (status === 'failed') setMessage({ tone: 'bad', text: 'The payment was not completed. You can try again.' });
+      if (status === 'paid') { setStage('paid'); setPaid(true); setMessage({ tone: 'good', text: 'Payment received. Thank you.' }); }
+      else if (status === 'failed') { setStage('failed'); setMessage({ tone: 'bad', text: 'The payment was not completed. You can try again.' }); }
       else if (Date.now() - started > WAIT_MS) {
+        setStage('unconfirmed');
         setMessage({ tone: 'warn', text: 'M-Pesa has not confirmed this payment yet. If you received an M-Pesa message, do not pay again: it will show under Fees once confirmed.' });
       } else return;
       setWaiting(null);
@@ -250,6 +256,7 @@ export function PayScreen() {
     try {
       await reportTransfer(profile, Number(amount), period, reference.trim());
       setPaid(true);
+      setReported(true);
       setMessage({ tone: 'good', text: 'Transfer reported. It will count once the finance office confirms it.' });
       void both.refresh();
     } catch (cause) {
@@ -259,16 +266,21 @@ export function PayScreen() {
   async function pay(period: string) {
     setBusy(true);
     setMessage(null);
+    setStage('sending');
     try {
       const { id, sent } = await startPayment(profile, Number(amount), phone, period);
       setMessage({ tone: 'warn', text: sent ? 'Check your phone and enter your M-Pesa PIN.' : 'We are not sure the M-Pesa prompt was sent. If it arrives, enter your PIN. Please wait before trying again.' });
       setWaiting(id);
+      setStage('sent');
     } catch (cause) {
+      setStage(null);
       setMessage({ tone: 'bad', text: explain(cause, 'The payment could not be started. No money was taken.') });
     } finally { setBusy(false); }
   }
   return (
     <Page refresh={both}>
+      <MpesaProgress stage={stage} onClose={() => setStage(null)} />
+      <SaveProgress busy={busy && method === 'bank'} done={reported ? 'Transfer reported' : undefined} title="Reporting your transfer" />
       <Loaded from={fees}>{f => {
         if (paid) return <><Result message={message} /><Button label="Back to fees" onPress={() => nav.goBack()} /></>;
         if (!f.hasAccount || f.outstanding <= 0) return <Empty icon="checkmark-circle" title="Nothing to pay" detail="You have no fee balance at the moment." />;
@@ -288,7 +300,7 @@ export function PayScreen() {
                   ?? (period ? null : 'Choose what you are paying for.');
                 return (
                   <>
-                    <Chips label="Paying for" options={d.periods.options} value={period} onChange={setChosen} disabled={lock} />
+                    <Select label="Paying for" options={d.periods.options} value={period} onChange={setChosen} disabled={lock} />
                     <Field label="Amount (KSh)" value={amount} onChangeText={setAmount} keyboardType="number-pad" editable={!lock} placeholder="5000" />
                     {mpesa ? <Field label="M-Pesa number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" editable={!lock} placeholder="0712345678" />
                       : <Field label="Bank reference" value={reference} onChangeText={setReference} autoCapitalize="characters" autoCorrect={false} editable={!lock} maxLength={60} />}

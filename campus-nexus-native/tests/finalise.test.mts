@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { baseColors, contrast, makeColors, PALETTES } from '../src/ui/palette.ts';
 import { arrivals, newestFirst, unreadCount, type InboxItem } from '../src/data/inboxRules.ts';
-import { fileType, speechParts, viewerPage } from '../src/data/viewer.ts';
+import { fileType, viewerPage } from '../src/data/viewer.ts';
 
 const colleges = [['#021A49', '#F6A702'], ['#7A113E', '#9D0D4B'], ['#082F49', '#0F766E'], ['#FFEE00', '#FFFFFF'], ['#000000', '#000000']];
 
@@ -47,10 +47,4 @@ test('files open in the right viewer and addresses cannot break out of the page'
   assert.equal(fileType('https://x/a'), 'other');
   const page = viewerPage('https://x/a.pdf?"</script><script>alert(1)', 'pdf', '#000000');
   assert.ok(!page.includes('<script>alert(1)'));
-});
-
-test('long documents are read in short parts', () => {
-  const parts = speechParts('This is a sentence about wound care. '.repeat(400));
-  assert.ok(parts.length > 1);
-  assert.ok(parts.every(p => p.length <= 4000));
 });

@@ -1,9 +1,8 @@
 import type { ExpoConfig } from 'expo/config';
 
 /**
- * The published Capacitor app owns `co.ke.campusnexus.app` and is signed with the release key.
- * Until this client replaces it, builds default to a separate "preview" identity so they install
- * next to the published app. Set APP_VARIANT=production only for a release-key signed build.
+ * The official app is `co.ke.campusnexus.app`, signed with the release key (APP_VARIANT=production).
+ * Other builds use a separate "preview" identity so they install beside it.
  */
 const production = process.env.APP_VARIANT === 'production';
 const id = production ? 'co.ke.campusnexus.app' : 'co.ke.campusnexus.app.preview';
@@ -12,7 +11,7 @@ const config: ExpoConfig = {
   name: production ? 'Campus Nexus' : 'Campus Nexus Preview',
   slug: 'campus-nexus-native',
   scheme: 'campusnexus',
-  version: '3.14.0',
+  version: '3.15.0',
   // Screens are held upright by the navigator; full-screen documents may rotate.
   orientation: 'default',
   userInterfaceStyle: 'automatic',
@@ -26,14 +25,14 @@ const config: ExpoConfig = {
   },
   android: {
     package: id,
-    // The published app is at versionCode 136; a production build must always be higher.
+    // A production build must always be higher than the last published versionCode.
     versionCode: Number(process.env.APP_VERSION_CODE || 300),
     softwareKeyboardLayoutMode: 'resize',
     adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#FFFFFF' },
     // Saved academic data and tokens must not leave the phone through cloud backup.
     allowBackup: false,
-    // The preview installs its own updates; the published app gets them from its own channel.
-    permissions: production ? [] : ['android.permission.REQUEST_INSTALL_PACKAGES'],
+    // The app downloads and installs its own updates.
+    permissions: ['android.permission.REQUEST_INSTALL_PACKAGES'],
     // Added by the project template; nothing in the app uses them.
     blockedPermissions: ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'SYSTEM_ALERT_WINDOW', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'].map((p) => `android.permission.${p}`),
   },

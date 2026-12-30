@@ -4,15 +4,33 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { newerUpdate, Update } from '../data/actions';
 
-const RELEASE = 'https://github.com/NCHSMlearning/campusnexsus/releases/download/campus-nexus-preview';
+const PREVIEW = 'https://github.com/NCHSMlearning/campusnexsus/releases/download/campus-nexus-preview';
+const SITE = 'https://campusnexus.co.ke';
 const PREVIEW_ID = 'co.ke.campusnexus.app.preview';
+const OFFICIAL_ID = 'co.ke.campusnexus.app';
 
-/** Looks for a newer preview build. Null when up to date, offline, or on a build this channel does not serve. */
+export const isPreview = () => Platform.OS === 'android' && Application.applicationId === PREVIEW_ID;
+export const DOWNLOAD_PAGE = `${SITE}/app/`;
+
+/** Where this build finds newer versions of itself. */
+let apk = '';
+async function latest(): Promise<Record<string, any> | null> {
+  const official = Application.applicationId === OFFICIAL_ID;
+  const reply = await fetch(`${official ? `${SITE}/downloads/app-update.json` : `${PREVIEW}/update.json`}?t=${Date.now()}`, { headers: { 'Cache-Control': 'no-cache' } });
+  if (!reply.ok) return null;
+  const manifest = await reply.json();
+  if (!official) apk = `${PREVIEW}/Campus-Nexus-Preview.apk`;
+  else if (/^\/downloads\/Campus-Nexus-App-\d+\.\d+\.\d+\.apk(\?[\w=&.]*)?$/.test(String(manifest?.apkUrl))) apk = `${SITE}${manifest.apkUrl}`;
+  else return null;
+  return manifest;
+}
+
+/** Looks for a newer build. Null when up to date or offline. */
 export async function findUpdate(): Promise<Update | null> {
-  if (Platform.OS !== 'android' || Application.applicationId !== PREVIEW_ID) return null;
+  if (Platform.OS !== 'android' || ![PREVIEW_ID, OFFICIAL_ID].includes(Application.applicationId ?? '')) return null;
   try {
-    const reply = await fetch(`${RELEASE}/update.json?t=${Date.now()}`, { headers: { 'Cache-Control': 'no-cache' } });
-    return reply.ok ? newerUpdate(await reply.json(), Number(Application.nativeBuildVersion)) : null;
+    const manifest = await latest();
+    return manifest ? newerUpdate(manifest, Number(Application.nativeBuildVersion)) : null;
   } catch { return null; }
 }
 
@@ -22,7 +40,7 @@ export async function installUpdate(update: Update, onProgress: (share: number) 
   await FileSystem.deleteAsync(folder, { idempotent: true });
   await FileSystem.makeDirectoryAsync(folder, { intermediates: true });
   const download = FileSystem.createDownloadResumable(
-    `${RELEASE}/Campus-Nexus-Preview.apk?v=${update.versionCode}`, `${folder}Campus-Nexus-${update.versionCode}.apk`, {},
+    `${apk}${apk.includes('?') ? '&' : '?'}b=${update.versionCode}`, `${folder}Campus-Nexus-${update.versionCode}.apk`, {},
     p => { if (p.totalBytesExpectedToWrite > 0) onProgress(p.totalBytesWritten / p.totalBytesExpectedToWrite); },
   );
   const file = await download.downloadAsync();
