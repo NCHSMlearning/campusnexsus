@@ -1045,7 +1045,7 @@ window.loadTranscriptIssuanceAnalytics = async function() {
     }
 };
 document.addEventListener('DOMContentLoaded', () => {
-    if (document.getElementById('transcriptIssuanceAnalytics')) window.loadTranscriptIssuanceAnalytics();
+    if (document.getElementById('transcriptIssuanceAnalytics')) (window.cnWhenTabOpen || ((id, run) => run()))('transcript-generator', () => window.loadTranscriptIssuanceAnalytics());
 });
 
 window.showTranscriptPreview = function(student, marks, year) {

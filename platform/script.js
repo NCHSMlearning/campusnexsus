@@ -10489,7 +10489,9 @@ if (!window.UNIT_INITIALIZED) {
     document.addEventListener('DOMContentLoaded', function() {
         // Check if we have the required elements
         if (document.getElementById('units-table-body') || document.getElementById('courses-table')) {
-            if (typeof loadUnits === 'function') {
+            // Render the unit table only when its tab is open; opening the
+            // tab later loads it through loadSectionData('units').
+            if (typeof loadUnits === 'function' && document.getElementById('units')?.classList.contains('active')) {
                 loadUnits();
             }
             if (typeof setupUnitEventListeners === 'function') {

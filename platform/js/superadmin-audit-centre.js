@@ -173,6 +173,6 @@
   window.changeAuditPage=()=>{};
   window.sortAuditTable=()=>{};
   window.manualCleanAuditLogs=()=>{ if(window.showNotification) window.showNotification('Audit records are retained as evidence. Automatic deletion is disabled.','info'); else alert('Audit records are retained as evidence. Automatic deletion is disabled.'); };
-  function init(){ shell(); load(); window.addEventListener("campusnexus:institution-change",()=>{if(document.getElementById("audit")?.classList.contains("active"))load();}); }
+  function init(){ shell(); (window.cnWhenTabOpen || ((id, run) => run()))('audit', load); window.addEventListener("campusnexus:institution-change",()=>{if(document.getElementById("audit")?.classList.contains("active"))load();}); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();

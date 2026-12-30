@@ -7,9 +7,6 @@
     overflow-x: clip;
     -webkit-text-size-adjust: 100%;
   }
-  body {
-    overscroll-behavior-y: contain;
-  }
   #main-content, .main-content, main, .content-wrapper, .dashboard-content {
     min-width: 0;
     max-width: 100%;

@@ -6,6 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Campus Nexus | Platform Admin</title>
     <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v4"></script>
+<script>
+/* Run a module's first data load when its tab is first opened, not at sign-in. */
+window.cnWhenTabOpen=function(id,run){var s=document.getElementById(id);if(!s||s.classList.contains('active')){run();return;}var o=new MutationObserver(function(){if(s.classList.contains('active')){o.disconnect();run();}});o.observe(s,{attributes:true,attributeFilter:['class']});};
+</script>
     <script src="code-protection.js?v=20261209-loadfix1" defer></script> 
     <link rel="icon" type="image/png" href="../images/logo-icon.png?v=20261121" sizes="any">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" defer></script>
@@ -666,7 +670,7 @@ main.main>header{width:100%;max-width:100%;min-width:0}
 </style>
   <link rel="stylesheet" href="../css/superadmin-mobile-fixes.css?v=20261219-mobile-v3">
     <link rel="stylesheet" href="../css/nchsm-superadmin-responsive.css?v=20261219-mobile-v3">
-    <link rel="stylesheet" href="css/superadmin-performance-mobile.css?v=20261220-perf-v1">
+    <link rel="stylesheet" href="css/superadmin-performance-mobile.css?v=20261230-lazy-v1">
 
 <style id="teaching-portfolio-inactive-guard">#mainNav a[aria-disabled="true"][data-tab="lecturer-reports-review"]{pointer-events:none!important;user-select:none!important}#lecturer-reports-review{display:none!important}</style>
 
@@ -15442,13 +15446,13 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 <script src="./js/superadmin-scheduledTasks.js"></script>
 
 <!-- 1. SUPER ADMIN ANALYTICS MODULE -->
-<script src="./js/superadmin-analytics.js?v=20261212-analytics-controls-v2"></script>
+<script src="./js/superadmin-analytics.js?v=20261230-lazy-v1"></script>
 <script src="./js/platform-usage-analytics.js?v=20261212-platform-analytics-v1" defer></script>
 <script src="./js/superadmin-marks-approval.js?v=20261123-approval-v2"></script>
 <script src="./js/superadmin-attendance.js?v=20261219-geo-rows-fix-v2"></script>
 
 <!-- 2. SUPER ADMIN TRANSCRIPT GENERATOR MODULE -->
-<script src="./js/superadmin-transcript.js"></script>
+<script src="./js/superadmin-transcript.js?v=20261230-lazy-v1"></script>
 
 <!-- 3. SUPER ADMIN MARKS ENTRY MODULE -->
 <!-- 3. SUPER ADMIN EXAMS / CATS MODULE - EXTERNAL -->
@@ -15462,7 +15466,7 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 <script src="./js/superadmin-published-marks.js?v=20261223-retake-total-score-v2"></script>
 
 <!-- 5. NCK XY Forms & Assessment System -->
-<script src="./js/superadmin-nck-system.js?v=20261230-render-speed-v1"></script>
+<script src="./js/superadmin-nck-system.js?v=20261230-lazy-v1"></script>
 
 <!-- 6. ✅ STUDENT MANAGEMENT MODULE - NEW -->
 <script src="./js/superadmin-student-management.js"></script>
@@ -15477,7 +15481,7 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 <!-- MAIN APPLICATION - ES MODULE                  -->
 <!-- ============================================ -->
 <script src="./js/superadmin-birthdays.js?v=20261204-birthday-email-v1"></script>
-<script type="module" src="script.js?v=20261230-render-speed-v1" defer></script>
+<script type="module" src="script.js?v=20261230-lazy-v1" defer></script>
 <script type="module" src="js/campus-nexus-institutions.js?v=20261224-admissions-product-v1"></script>
 <script type="module" src="js/campus-nexus-dashboard-filter.js?v=20261209-platform-authfix2"></script>
 <script type="module" src="js/campus-nexus-registration-approvals.js?v=20261204-approvals-v2"></script>
@@ -15487,7 +15491,7 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 <!-- ============================================ -->
 <script src="js/superadmin-staff-directory.js?v=20261119-staff-directory-v1" defer></script>
 <script src="js/superadmin-profile.js?v=20261204-native-mfa-v2" defer></script>
-<script src="js/superadmin-audit-centre.js?v=20261118-tenant-audit-v1" defer></script>
+<script src="js/superadmin-audit-centre.js?v=20261230-lazy-v1" defer></script>
 <script src="js/superadmin-lecturer-reports-review.js?v=20261109-portfolio1" defer></script>
 <script src="js/research-topic-vault.js?v=20261109-restore1" defer></script>
 <!-- BUTTON WITH VERIFY FUNCTION                  -->

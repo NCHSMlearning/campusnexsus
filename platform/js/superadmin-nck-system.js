@@ -2189,9 +2189,7 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('🏥 NCK System initializing...');
     const nckSection = document.getElementById('nursing-system');
     if (nckSection) {
-        setTimeout(() => {
-            loadNCKSystemData();
-        }, 500);
+        (window.cnWhenTabOpen || ((id, run) => run()))('nursing-system', () => setTimeout(loadNCKSystemData, 500));
     }
 });
 

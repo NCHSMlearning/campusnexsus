@@ -25,7 +25,7 @@
             clearInterval(waitForSb);
             console.log('✅ sb became available after', attempts, 'attempts in analytics');
             if (typeof window.loadAnalyticsData === 'function') {
-                setTimeout(window.loadAnalyticsData, 200);
+                (window.cnWhenTabOpen || ((id, run) => run()))('analytics-module', () => setTimeout(window.loadAnalyticsData, 200));
             }
             return;
         }
