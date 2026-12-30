@@ -97,3 +97,5 @@ html body.tour .t-btn.alt{background:var(--cns-card);border-color:var(--cns-line
 @media(max-width:900px){.t-hero-grid,.t-panel,.t-split{grid-template-columns:minmax(0,1fr)}.t-steps{grid-template-columns:repeat(4,minmax(0,1fr))}.t-sec{padding:46px 0}}
 @media(max-width:560px){.t-wrap{width:calc(100% - 28px)}.t-hero{padding:38px 0}.t-tabs{display:grid;grid-template-columns:1fr 1fr}.t-app{grid-template-columns:86px minmax(0,1fr)}.t-side{font-size:10px;padding:8px 4px}.t-mods{grid-template-columns:1fr 1fr}.t-mods li{flex-direction:column;text-align:center;gap:8px;font-size:12.5px}.t-shots{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tour *{animation:none!important;transition:none!important}}
+.tour .t-shot{max-width:1040px;margin:0 auto}
+.tour .t-shot img{width:100%;border-radius:18px;box-shadow:0 24px 60px rgba(20,25,60,.22)}
