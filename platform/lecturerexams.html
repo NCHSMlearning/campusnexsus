@@ -196,6 +196,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/platform/portal-theme.css?v=20261223-1">
 <script src="/platform/portal-theme.js?v=20261223-5" defer></script>
+<style id="cn-lecturer-banner-text-v1">
+#myExams>div:first-child h2,#myExams>div:first-child p,#results>div:first-child h2,#results>div:first-child p,#attendance>div:first-child h2,#attendance>div:first-child p,#liveStudents>div:first-child h2,#liveStudents>div:first-child p,#liveCameraFeed>div:first-child h2,#liveCameraFeed>div:first-child p,#security>div:first-child h2,#security>div:first-child p{color:#fff!important}
+</style>
 </head>
 <body>
 
@@ -938,7 +941,7 @@
  </section>
  <section id="notifications" class="tab-content">
   <div class="lx-module-heading"><div><span class="lx-kicker">WORKSPACE UPDATES</span><h2>Notifications</h2><p>Recent exam activity and institutional updates available to your lecturer account.</p></div><button type="button" onclick="document.getElementById('notificationBell')?.click()">Open notification centre</button></div>
-  <div class="lx-module-card"><div id="lecturerNotificationsPanel"><p>Use the notification bell in the top bar to view live alerts, result-release updates and proctoring notifications delivered to this account.</p></div><button type="button" onclick="document.getElementById('notificationBell')?.click()">View live notifications</button></div>
+  <div class="lx-module-card"><div id="lecturerNotificationsPanel"><p>Loading alerts...</p></div><button type="button" onclick="document.getElementById('notificationBell')?.click()">View live notifications</button></div>
  </section>
 <section id="results" class="tab-content">
             <div style="background: linear-gradient(135deg, #0A3D62, #1a5a7a); border-radius: 16px; padding: 20px 25px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(10,61,98,0.3);">
@@ -1148,14 +1151,19 @@
                 </div>
             </div>
 
-            <div style="background: white; border-radius: 16px; padding: 30px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-                <div style="margin-bottom: 16px;"><label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">Current Password</label><input type="password" placeholder="Enter current password" style="width:100%; padding: 10px 14px; border: 2px solid #E2E8F0; border-radius: 8px; font-size: 0.9rem;"></div>
-                <div style="margin-bottom: 16px;"><label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">New Password</label><input type="password" placeholder="Enter new password" style="width:100%; padding: 10px 14px; border: 2px solid #E2E8F0; border-radius: 8px; font-size: 0.9rem;"></div>
-                <div style="margin-bottom: 16px;"><label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">Confirm Password</label><input type="password" placeholder="Confirm new password" style="width:100%; padding: 10px 14px; border: 2px solid #E2E8F0; border-radius: 8px; font-size: 0.9rem;"></div>
-                <div style="border-top: 1px solid #e5e7eb; padding-top: 20px;">
-                    <button class="btn btn-primary" onclick="showToast('🔒 Password updated', 'success')"><i class="fas fa-sync-alt"></i> Update Password</button>
-                </div>
-            </div>
+            <div style="background:white;border-radius:16px;padding:30px;border:1px solid #e5e7eb;box-shadow:0 1px 3px rgba(0,0,0,.04);max-width:640px;">
+    <form id="accountPasswordForm">
+        <div style="margin-bottom:16px;"><label for="accountCurrentPassword" style="font-weight:600;font-size:15px;color:#475569;display:block;margin-bottom:4px;">Current password</label><input id="accountCurrentPassword" type="password" autocomplete="current-password" required  style="width:100%;box-sizing:border-box;padding:11px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;"></div>
+        <div style="margin-bottom:16px;"><label for="accountNewPassword" style="font-weight:600;font-size:15px;color:#475569;display:block;margin-bottom:4px;">New password (at least 8 characters)</label><input id="accountNewPassword" type="password" autocomplete="new-password" required minlength="8" style="width:100%;box-sizing:border-box;padding:11px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;"></div>
+        <div style="margin-bottom:16px;"><label for="accountConfirmPassword" style="font-weight:600;font-size:15px;color:#475569;display:block;margin-bottom:4px;">Confirm new password</label><input id="accountConfirmPassword" type="password" autocomplete="new-password" required minlength="8" style="width:100%;box-sizing:border-box;padding:11px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;"></div>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-sync-alt"></i> Update password</button>
+        <p id="accountPasswordStatus" role="status" style="margin:12px 0 0;font-weight:600;"></p>
+    </form>
+    <div style="border-top:1px solid #e5e7eb;margin-top:20px;padding-top:18px;">
+        <button type="button" id="accountSignOutOthers" class="btn btn-secondary"><i class="fas fa-sign-out-alt"></i> Sign out other devices</button>
+        <p id="accountDevicesStatus" role="status" style="margin:12px 0 0;font-weight:600;"></p>
+    </div>
+</div>
         </section>
 
     </div>
@@ -1328,6 +1336,7 @@
         document.getElementById('pageTitle').innerHTML = `<i class="fas ${icon}"></i> ${title}`;
         document.getElementById('pageSubtitle').textContent = subtitle;
 
+        if (tab === 'notifications') loadNotifications();
         if (tab === 'dashboard') loadDashboard();
         if (tab === 'reports' && window.LecturerConsolidatedMarksheets) window.LecturerConsolidatedMarksheets.refresh();
         if (tab === 'myExams') loadExams();
@@ -4106,8 +4115,9 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
     }
 
     async function loadNotifications() {
-        const container = document.getElementById('notificationList');
-        if (!container || !lecturerInstitutionId) return;
+        const containers = ['notificationList','lecturerNotificationsPanel'].map(id => document.getElementById(id)).filter(Boolean);
+        if (!containers.length || !lecturerInstitutionId) return;
+        const show = html => containers.forEach(el => { el.innerHTML = html; });
         try {
             const { data: logs, error } = await sb.from('exam_proctoring_logs')
                 .select('id,student_id,student_name,student_reg_number,event_type,timestamp,severity')
@@ -4115,15 +4125,15 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
                 .or('severity.in.(critical,warning),event_type.in.(tab_hidden,tab_visible)').order('timestamp', { ascending: false }).limit(10);
             if (error) throw error;
             if (!logs?.length) {
-                container.innerHTML = '<div style="padding:20px;text-align:center;color:#94A3B8;">No unreviewed integrity alerts.</div>';
+                show('<div style="padding:20px;text-align:center;color:#94A3B8;">No unreviewed integrity alerts.</div>');
                 return;
             }
-            container.innerHTML = logs.map(log => {
+            show(logs.map(log => {
                 const student = log.student_name || log.student_reg_number || 'Student';
                 const [title] = lecturerIntegrityDescribe(log);
                 return '<div class="notification-item" style="padding:12px 16px;border-bottom:1px solid #E2E8F0;cursor:pointer;" onclick="switchTab(\'dashboard\');document.getElementById(\'lecturerIntegrityAlerts\')?.scrollIntoView({behavior:\'smooth\'})"><div class="notification-title">'+lecturerCameraEscape(title)+'</div><div class="notification-detail">'+lecturerCameraEscape(student)+'</div><div class="notification-time">'+lecturerCameraEscape(new Date(log.timestamp).toLocaleString('en-KE'))+'</div></div>';
-            }).join('');
-        } catch (e) { console.error('Error loading notifications:', e?.message || e); }
+            }).join(''));
+        } catch (e) { show('<p>Alerts could not be loaded. Press Refresh to try again.</p>'); console.error('Error loading notifications:', e?.message || e); }
     }
 
     async function markNotificationRead(id) {
@@ -4457,6 +4467,7 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 <script src="/platform/js/ai-marking-centre-dual-mode.js?v=20261227-dual-mode-manual-rubric-v3" defer></script>
 <script src="/platform/js/lecturer-questions.js?v=20261203-question-bank-v2"></script>
+<script src="/platform/examinations/source/js/admin-account.js?v=20261230-account-v2" defer></script>
 <script src="/platform/examinations/source/js/camera-view.js?v=20261230-camera-v1" defer></script>
 <script src="/js/grading-structure.js?v=20261229-grading-v3" defer></script>
 <script src="/platform/js/lecturer-reports.js?v=20261226-exam-export-v10" defer></script>

@@ -1,4 +1,4 @@
-// Profile and Security tabs of the examination admin portal, for the signed-in account.
+// Profile and Security tabs of the examination admin portal, for the signed-in account. The lecturer portal shares the Security part.
 (function () {
     'use strict';
     const $ = id => document.getElementById(id);
@@ -7,7 +7,7 @@
 
     let loading = false;
     async function loadProfile() {
-        if (loading || !db()) return;
+        if (loading || !db() || !$('accountName')) return;
         loading = true;
         try {
             const { data: auth, error: authError } = await db().auth.getUser();
