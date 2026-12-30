@@ -265,7 +265,7 @@ export function ProfileScreen() {
       </Section>
       <Section title="Notifications">
         <Card style={s.between}>
-          <View style={s.grow}><Text variant="strong">Phone notifications</Text><Text variant="small" color={c.soft}>{student ? 'Announcements, results, assignments, payments and class reminders' : 'Messages and class reminders'}</Text></View>
+          <View style={s.grow}><Text variant="strong">Phone notifications</Text><Text variant="small" color={c.soft}>{student ? 'Announcements, results, documents, assignments, payments and class reminders' : 'Messages and class reminders'}</Text></View>
           <Switch accessibilityLabel="Notifications" value={notify} onValueChange={v => void toggleNotify(v)} trackColor={{ true: c.brand, false: c.line }} />
         </Card>
       </Section>

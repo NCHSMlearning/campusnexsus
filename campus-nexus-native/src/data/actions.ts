@@ -47,6 +47,17 @@ export function academicYear(now: Date, startMonth: number): number {
 
 // ---------------------------------------------------------------- notifications
 export type Alert = { id: string; title: string; body: string };
+
+/** Alert text shows on the lock screen, so it names the unit or document and never a mark. */
+export const retakeAlerts = (rows: Row[]): Alert[] =>
+  rows.map(r => ({ id: String(r.id), title: 'Retake result recorded', body: String(r.subject_name || 'A unit result') }));
+
+export const documentAlerts = (documents: Row[]): Alert[] =>
+  documents.filter(d => String(d.status || 'issued').toLowerCase() !== 'revoked').map(d => ({
+    id: String(d.id || d.document_number),
+    title: 'Document issued',
+    body: String(d.document_type || 'academic document').replace(/[_-]+/g, ' ').replace(/^./, c => c.toUpperCase()),
+  }));
 /**
  * Alerts not seen before. `seen` is undefined the first time a source is checked: everything already
  * there is old news, so nothing is announced.

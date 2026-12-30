@@ -5,10 +5,11 @@ import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import type { Profile } from '../auth/account';
 import { readJson, Saved, SAVED_KEY } from '../auth/saved';
-import { Alert, condense, freshAlerts } from '../data/actions';
-import { fetchAnnouncements, fetchAssignments, fetchFinance, fetchMarks, fetchMessages, fetchTeachingTimetable, fetchTimetable } from '../data/api';
+import { Alert, condense, documentAlerts, freshAlerts, retakeAlerts } from '../data/actions';
+import { fetchAnnouncements, fetchAssignments, fetchFinance, fetchMarks, fetchMessages, fetchRetakes, fetchTeachingTimetable, fetchTimetable } from '../data/api';
 import { ClassSession, clock, isTeaching, money } from '../data/rules';
 import { readCache, writeCache } from '../lib/cache';
+import { fetchGraduation } from '../data/extrasApi';
 import { supabase } from '../lib/supabase';
 import { findUpdate } from './update';
 
@@ -49,6 +50,8 @@ function sources(profile: Profile): Source[] {
       load: async () => (await fetchAnnouncements(profile)).map(n => ({ id: n.id, title: n.title, body: n.body })) },
     { key: 'results', plural: 'results', screen: 'Results',
       load: async () => (await fetchMarks(profile)).map(m => ({ id: m.id, title: 'New result published', body: m.unit })) },
+    { key: 'retakes', plural: 'retake results', screen: 'Results', load: async () => retakeAlerts(await fetchRetakes(profile)) },
+    { key: 'documents', plural: 'documents', screen: 'Graduation', load: async () => documentAlerts((await fetchGraduation()).documents) },
     { key: 'assignments', plural: 'assignment updates', screen: 'Learn', load: async () => (await fetchAssignments()).map(a => a.state === 'released'
       ? { id: `${a.id}-marked`, title: 'Assignment marked', body: a.title }
       : { id: a.id, title: 'New assignment', body: a.title }) },

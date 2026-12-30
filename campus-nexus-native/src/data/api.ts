@@ -189,6 +189,14 @@ export async function fetchMarks(profile: Profile) {
   return marks.filter(isPublishedMark).map(toMark);
 }
 
+export async function fetchRetakes(profile: Profile) {
+  const student = await fetchStudent(profile);
+  const admission = String(student.admission_number || student.student_id || '').trim();
+  if (!admission) return [];
+  return rows(supabase.from('student_retakes').select('id,subject_name')
+    .eq('admission_number', admission).order('created_at', { ascending: false }).limit(50));
+}
+
 export async function fetchExams(profile: Profile) {
   const { data, error } = await supabase.rpc('get_student_exams', { p_user_id: profile.user_id });
   if (error) throw error;
