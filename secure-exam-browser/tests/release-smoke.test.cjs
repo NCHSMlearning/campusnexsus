@@ -167,7 +167,7 @@ test('desktop app automatically checks, downloads and presents a one-click updat
   const pkg = JSON.parse(read('secure-exam-browser/package.json'));
   const main = read('secure-exam-browser/src/main.js');
   const preload = read('secure-exam-browser/src/preload.js');
-  assert.match(pkg.version, /^1\.4\.7$/);
+  assert.match(pkg.version, /^1\.4\.8$/);
   assert.match(main, /autoUpdater\.autoDownload = true/);
   assert.match(main, /checkForUpdates\(\);/);
   assert.match(main, /autoUpdater\.on\('update-downloaded'/);
@@ -294,7 +294,8 @@ test('iPhone browser mode skips unsupported fullscreen while preserving strict f
   const start = exam.slice(exam.indexOf('window.startExam = async function'), exam.indexOf('// 🔄 RESUME POSITION FROM SERVER HEARTBEAT'));
   assert.match(exam, /function requiresBrowserFullscreen\(\)/);
   assert.match(start, /isAppleMobileBrowser\(\)/);
-  assert.match(start, /iPhone\/iPad compatible mode/);
+  assert.match(start, /needsGuidedAccessStep\(\)/);
+  assert.match(start, /iPhone\/iPad: keep this exam open with Guided Access on/);
   assert.match(start, /supportsExamFullscreen\(\)/);
   assert.match(exam, /if \(!requiresBrowserFullscreen\(\)\)/);
   assert.match(exam, /requiresBrowserFullscreen\(\) && !isExamFullscreen\(\)/);
@@ -458,4 +459,26 @@ test('desktop toolbar buttons render accessible inline SVG icons', () => {
   assert.match(preload, /cnseb-toolbar-icon/);
   assert.match(preload, /aria-label/);
   for (const icon of ['back','forward','home','refresh','updates','install','logout','exit']) assert.match(preload, new RegExp(icon + ':'));
+});
+
+test('exam opens only after remote control, chat and other browsers are closed', async () => {
+  const { findBlockedPrograms, parseRows, waitUntilProgramsClosed } = require('../src/blocked-programs');
+  const rows = (name, hasWindow) => ({ name, hasWindow });
+  assert.deepEqual(findBlockedPrograms([
+    rows('AnyDesk', false), rows('WhatsApp', false), rows('msedge', false), rows('chrome', true),
+    rows('explorer', true), rows('Campus Nexus Secure Exam Browser', true), rows('constructor', true)
+  ]), ['AnyDesk (remote control)', 'Google Chrome', 'WhatsApp']);
+  assert.deepEqual(parseRows('"chrome","1"\r\n"Zoom.exe","8044","Console"', true),
+    [rows('chrome', true), rows('Zoom.exe', false)]);
+
+  const states = [[rows('zoom', true)], [rows('zoom', true)], []];
+  let asked = 0;
+  assert.equal(await waitUntilProgramsClosed(async () => { asked += 1; return true; }, async () => states.shift()), true);
+  assert.equal(asked, 2);
+  assert.equal(await waitUntilProgramsClosed(async () => false, async () => [rows('zoom', false)]), false);
+  assert.equal(await waitUntilProgramsClosed(async () => false, async () => { throw new Error('no process list'); }), true);
+
+  const main = read('secure-exam-browser/src/main.js');
+  assert.match(main, /openExamAfterProgramCheck\(target\)/);
+  assert.match(main, /const resuming = examMode && isSameActiveExamUrl\(target\)/);
 });

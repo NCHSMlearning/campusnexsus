@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const crypto = require('node:crypto');
 const os = require('node:os');
 const { pathToFileURL } = require('node:url');
+const { waitUntilProgramsClosed } = require('./blocked-programs');
 
 const EXAM_ORIGIN = 'https://campusnexus.co.ke';
 const SUPABASE_URL = 'https://irahplkvocaakjxuisto.supabase.co';
@@ -237,11 +238,41 @@ function showWelcome(message = '') {
 function loadExam(url) {
   const target = isValidExamUrl(url) ? url : null;
   if (!target) { showWelcome('Open your exam from the student portal or enter an activation key.'); return; }
-  if (isValidExamUrl(target)) currentExamUrl = target;
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    applyWindowMode(target);
-    mainWindow.loadURL(target);
-  } else pendingExamUrl = target;
+  if (!mainWindow || mainWindow.isDestroyed()) { pendingExamUrl = target; return; }
+  // Recovering the exam already on screen (renderer restart) must not stop for the program check.
+  const resuming = examMode && isSameActiveExamUrl(target);
+  if (STRICT && !resuming && process.platform === 'win32') openExamAfterProgramCheck(target);
+  else openExam(target);
+}
+
+function openExam(target) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  currentExamUrl = target;
+  applyWindowMode(target);
+  mainWindow.loadURL(target);
+}
+
+let programCheckTarget = null;
+async function openExamAfterProgramCheck(target) {
+  const alreadyChecking = !!programCheckTarget;
+  programCheckTarget = target; // the latest launch wins
+  if (alreadyChecking) return;
+  try {
+    const clear = await waitUntilProgramsClosed(async found => {
+      if (!mainWindow || mainWindow.isDestroyed() || quitting) return false;
+      const { response } = await dialog.showMessageBox(mainWindow, {
+        type: 'warning', title: 'Close these programs first', noLink: true,
+        buttons: ['Check again', 'Cancel'], defaultId: 0, cancelId: 1,
+        message: 'Close these programs to start your exam',
+        detail: `${found.map(name => `\u2022 ${name}`).join('\n')}\n\nSave your work, then close them. Some keep running near the clock (bottom right): right-click the icon and choose Quit. Your exam has not started.`
+      });
+      return response === 0;
+    });
+    if (clear) openExam(programCheckTarget);
+    else showWelcome('Your exam has not started. Close the listed programs, then open the exam again.');
+  } finally {
+    programCheckTarget = null;
+  }
 }
 
 function createWindow() {
@@ -308,6 +339,12 @@ function createWindow() {
     if (!isTrusted(url)) { event.preventDefault(); return; }
     if (examMode && !isSameActiveExamUrl(url)) {
       event.preventDefault();
+      return;
+    }
+    // Opening an exam from inside the app goes through the same program check.
+    if (STRICT && !examMode && isValidExamUrl(url)) {
+      event.preventDefault();
+      loadExam(url);
       return;
     }
     applyWindowMode(url);

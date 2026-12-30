@@ -101,3 +101,7 @@ The portable executable is provided as a convenience build; automatic installati
 
 
 Release pipeline trigger: CN-SEB 1.4.6 updater regression verification.
+
+## Programs that must be closed
+
+From 1.4.8 the packaged Windows app asks the student to close remote-control tools, chat and call apps, screen recorders and other browser windows before an exam opens. Nothing is force-closed, and the check runs only when the exam opens. The list is in `src/blocked-programs.js`.
