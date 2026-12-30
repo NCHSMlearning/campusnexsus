@@ -3315,13 +3315,19 @@ window.viewStudentProgress = async function(studentId, studentName, examId) {
                 : (attemptId ? 'Latest saved attempt' : 'Legacy result records');
             const examName = safe(examResult.data?.exam_name || ('Exam ' + numericExamId));
 
+            // The saved attempt score is authoritative; add up the question marks only if there is none.
+            const outOf = Number(latestAttempt?.total_marks ?? examResult.data?.total_marks ?? reviewRows.reduce((sum, q) => sum + Number(q.totalMarks || 0), 0));
+            const inProgress = String(latestAttempt?.status || '').toUpperCase() === 'IN_PROGRESS';
+            const score = latestAttempt?.score != null ? Number(latestAttempt.score) : reviewRows.reduce((sum, q) => sum + Number(q.marks || 0), 0);
+            const scoreText = inProgress ? '—' : score + '/' + outOf;
+            const percentText = inProgress || !outOf ? '—' : Math.round((latestAttempt?.percentage != null ? Number(latestAttempt.percentage) : score / outOf * 100) * 10) / 10 + '%';
             const writtenCount = reviewRows.filter(q => q.isSubjective).length;
             const markedCount = reviewRows.filter(q => q.isSubjective && q.isSubjectiveGraded).length;
             let html = `
               <style>
                 .cn-mark-shell{color:#0f172a}
-                .cn-mark-top{background:linear-gradient(125deg,#092b49,#0b5570);color:#fff;border-radius:16px;padding:20px;margin-bottom:16px}
-                .cn-mark-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:16px}
+                .cn-mark-top{background:linear-gradient(125deg,var(--cn-institution-primary,#092b49),color-mix(in srgb,var(--cn-institution-primary,#092b49) 68%,#000));color:#fff;border-radius:16px;padding:20px;margin-bottom:16px}
+                .cn-mark-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:9px;margin-top:16px}
                 .cn-mark-stat{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.15);padding:11px;border-radius:11px}
                 .cn-question-card{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:16px;margin:12px 0;box-shadow:0 3px 12px rgba(15,23,42,.04)}
                 .cn-question-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -3329,7 +3335,7 @@ window.viewStudentProgress = async function(studentId, studentName, examId) {
                 .cn-answer-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
                 .cn-guide-box{background:#fffbeb;border:1px solid #fde68a;border-radius:11px;padding:13px;white-space:pre-wrap;line-height:1.55}
                 .cn-mark-field{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:#fff}
-                .cn-mark-field:focus{outline:0;border-color:#0b7190;box-shadow:0 0 0 3px rgba(11,113,144,.12)}
+                .cn-mark-field:focus{outline:0;border-color:var(--cn-institution-primary,#092b49);box-shadow:0 0 0 3px color-mix(in srgb,var(--cn-institution-primary,#092b49) 14%,transparent)}
                 .cn-mark-footer{position:sticky;bottom:0;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border:1px solid #dbeafe;border-radius:13px;padding:13px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;box-shadow:0 -5px 20px rgba(15,23,42,.06)}
                 @media(max-width:640px){.cn-mark-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cn-question-card{padding:12px}.cn-mark-top{padding:15px}}
               </style>
@@ -3342,10 +3348,11 @@ window.viewStudentProgress = async function(studentId, studentName, examId) {
                     <button type="button" onclick="viewStudentProgress(${JSON.stringify(String(studentId))},${JSON.stringify(String(studentName || 'Student'))},${numericExamId})" style="padding:9px 12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:9px;cursor:pointer"><i class="fas fa-sync-alt"></i> Refresh</button>
                   </div>
                   <div class="cn-mark-stats">
-                    <div class="cn-mark-stat"><div style="font-size:22px;font-weight:800">${answeredCount}/${reviewRows.length}</div><div style="font-size:11px;opacity:.8">Answered</div></div>
-                    <div class="cn-mark-stat"><div style="font-size:22px;font-weight:800">${writtenCount}</div><div style="font-size:11px;opacity:.8">Written questions</div></div>
-                    <div class="cn-mark-stat"><div style="font-size:22px;font-weight:800">${markedCount}/${writtenCount}</div><div style="font-size:11px;opacity:.8">Written marked</div></div>
-                    <div class="cn-mark-stat"><div style="font-size:22px;font-weight:800">${unansweredCount}</div><div style="font-size:11px;opacity:.8">Unanswered</div></div>
+                    ${[[scoreText, 'Score'], [percentText, 'Percentage'],
+                        [correctCount, 'Correct'], [wrongCount, writtenCount ? 'Wrong or unmarked' : 'Wrong'],
+                        [answeredCount + '/' + reviewRows.length, 'Answered'], [unansweredCount, 'Unanswered'],
+                        ...(writtenCount ? [[markedCount + '/' + writtenCount, 'Written marked']] : [])]
+                        .map(([value, label]) => `<div class="cn-mark-stat"><div style="font-size:22px;font-weight:800">${value}</div><div style="font-size:11px;opacity:.85">${label}</div></div>`).join('')}
                   </div>
                 </section>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 2px">
