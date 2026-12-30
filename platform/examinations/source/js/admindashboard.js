@@ -8734,13 +8734,16 @@ window.publishApprovedAssessment = async function(examId) {
         const courseSelect = document.getElementById('examCourse');
         if (courseSelect) courseSelect.innerHTML = '<option value="">Select programme first</option>';
         try {
-            const auth = await sb.auth.getUser();
-            const user = auth.data?.user;
+            const auth = await sb.auth.getSession();
+            const user = auth.data?.session?.user;
             if (!user) throw new Error('Your login has expired. Sign in again.');
-            const profileResult = await sb.from('consolidated_user_profiles_table')
-                .select('institution_id').eq('user_id', user.id).maybeSingle();
-            if (profileResult.error) throw profileResult.error;
-            let institutionId = profileResult.data?.institution_id || null;
+            let institutionId = window.cnAdminExamInstitutionId || null;
+            if (!institutionId) {
+                const profileResult = await sb.from('consolidated_user_profiles_table')
+                    .select('institution_id').eq('user_id', user.id).maybeSingle();
+                if (profileResult.error) throw profileResult.error;
+                institutionId = profileResult.data?.institution_id || null;
+            }
             if (!institutionId) {
                 const membership = await sb.from('institution_users')
                     .select('institution_id').eq('user_id', user.id).eq('status', 'active');
@@ -8925,7 +8928,46 @@ window.publishApprovedAssessment = async function(examId) {
     document.getElementById('adminAddExamVenue')?.addEventListener('click', window.addAdminExamVenue);
     document.getElementById('adminPickExamLocation')?.addEventListener('click', window.pickAdminExamLocation);
 
-    window.openCreateExamModal = async function(examId = null) {
+    // Show the form at once, then fill it. It stays locked until the saved values are in.
+    let examModalQueue = Promise.resolve();
+    let examModalRequest = 0;
+    window.openCreateExamModal = function(examId = null) {
+        const modal = document.getElementById('examModal');
+        const form = document.getElementById('examForm');
+        if (!modal || !form) return Promise.resolve();
+        const request = ++examModalRequest;
+        const title = document.getElementById('examModalTitle');
+        if (title) title.innerHTML = examId ? '<i class="fas fa-edit"></i> Edit Assessment' : '<i class="fas fa-plus-circle"></i> Create Assessment';
+        let banner = document.getElementById('examModalLoading');
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'examModalLoading';
+            banner.setAttribute('role', 'status');
+            banner.style.cssText = 'padding:12px 14px;margin-bottom:12px;border-radius:10px;background:#eff6ff;color:#1e3a5f;font-weight:700;';
+            form.parentNode.insertBefore(banner, form);
+        }
+        banner.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading assessment…';
+        banner.style.display = 'block';
+        form.inert = true;
+        form.style.opacity = '.5';
+        modal.style.display = 'flex';
+        examModalQueue = examModalQueue.then(async () => {
+            if (request !== examModalRequest) return;
+            try {
+                await fillExamModal(examId);
+                if (request !== examModalRequest) return;
+                banner.style.display = 'none';
+                form.inert = false;
+                form.style.opacity = '';
+            } catch (error) {
+                console.error('Could not open the assessment form:', error);
+                if (request === examModalRequest) banner.textContent = 'Could not load this assessment: ' + error.message + ' Close and try again.';
+            }
+        });
+        return examModalQueue;
+    };
+
+    async function fillExamModal(examId) {
         const form = document.getElementById('examForm');
         if (!form) return;
         form.reset();
@@ -9108,8 +9150,8 @@ window.publishApprovedAssessment = async function(examId) {
             examForm.addEventListener('input', updateExamReviewSummary);
             examForm.addEventListener('change', updateExamReviewSummary);
         }
+        refreshTargetPreview(); // the student count fills in on its own; do not hold the form for it
         await loadAdminExamCourseOptions(programmeSelect?.value || '', byId('examBlock')?.value || '', exam?.course_code || '');
-        await refreshTargetPreview();
         // Preserve existing values even when their legacy value is not in the current dropdown list.
         const ensureOption = (id, value) => {
             const select = byId(id);
@@ -9128,7 +9170,6 @@ window.publishApprovedAssessment = async function(examId) {
             ensureOption('examBlock',exam.block_term || exam.block || exam.term || '');
             ensureOption('examStatus',String(exam.status || 'draft').toLowerCase());
         }
-        byId('examModal').style.display = 'flex';
         updateTotalMarksHint();
     };
 
