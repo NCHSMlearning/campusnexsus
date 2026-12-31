@@ -1277,6 +1277,14 @@
                 item.innerHTML = '<a id="hodAdminLink" href="/adminexams"><i class="fas fa-clipboard-check"></i> Approve &amp; Manage Exams</a>';
                 profileItem.closest('li').before(item);
             }
+            // Only a head of department or the administrator releases results to students.
+            const releaseButton = document.querySelector('button[onclick="openLecturerReleaseModal()"]');
+            if (releaseButton && !['hod','nursing_hod','tvet_hod','head_of_department','admin','institution_admin','superadmin','super_admin'].includes(role)) {
+                const note = document.createElement('span');
+                note.style.cssText = 'align-self:center;color:#fff;font-size:13px';
+                note.textContent = 'Results are released by your HOD or administrator.';
+                releaseButton.replaceWith(note);
+            }
             const name = data.name || data.full_name || 'Lecturer';
             const email = data.email || 'lecturer@nchsm.ac.ke';
             const initial = name.charAt(0).toUpperCase();
