@@ -18,13 +18,22 @@
         overlay.id = 'examReviewOverlay';
         overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:12px';
         overlay.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Review assessment" style="background:#fff;color:#0f172a;border-radius:14px;width:min(900px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden">' +
-            '<header style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 18px;background:#0A3D62;color:#fff"><strong id="examReviewTitle" style="font-size:18px">Loading assessment…</strong>' +
+            '<header style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 18px;background:var(--cn-brand-readable,var(--cn-institution-primary,#0A3D62));border-bottom:4px solid var(--cn-institution-color-3,#FDB913);color:#fff"><strong id="examReviewTitle" style="font-size:18px;flex:1;min-width:0">Loading assessment…</strong>' +
             '<button type="button" data-review="close" aria-label="Close" style="background:transparent;border:0;color:#fff;font-size:26px;cursor:pointer;line-height:1">×</button></header>' +
             '<div id="examReviewBody" style="overflow:auto;padding:16px 18px;font-size:15px">Loading questions and answers…</div>' +
             '<footer id="examReviewFooter" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px 18px;border-top:1px solid #e2e8f0"></footer></div>';
         overlay.addEventListener('click', event => {
             if (event.target === overlay || event.target.closest('[data-review="close"]')) close();
         });
+        const inst = window.CURRENT_INSTITUTION;
+        if (/^https:\/\//i.test(inst?.logo_url || '')) {
+            const logo = document.createElement('img');
+            logo.alt = inst.name || '';
+            logo.src = inst.logo_url;
+            logo.style.cssText = 'width:44px;height:44px;flex:0 0 44px;padding:3px;box-sizing:border-box;border-radius:11px;background:#fff;object-fit:contain';
+            logo.onerror = () => logo.remove();
+            overlay.querySelector('header').prepend(logo);
+        }
         document.body.appendChild(overlay);
         document.addEventListener('keydown', onKey);
         return overlay;
