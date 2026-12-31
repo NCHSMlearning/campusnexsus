@@ -167,9 +167,53 @@ async function loadLecturerExamOptions(resetDependent){
   await loadLecturerUnits();await refreshNotificationPreview();
  }catch(e){console.warn('Institution programme/intake lookup failed',e);prog.innerHTML='<option value="">Unable to load programmes</option>';year.innerHTML='<option value="">Unable to load intake years</option>';if(block)block.innerHTML='<option value="">Unable to load academic periods</option>';say('Could not load programme and academic period options: '+e.message,'error')}
 }
+// A search box above the unit list: type part of a name or code, then tap the unit.
+function attachUnitSearch(select){
+ if($('lebUnitSearch'))return;
+ var field=document.createElement('div');field.className='field';
+ field.innerHTML='<span>Search unit</span><input id="lebUnitSearch" type="search" autocomplete="off" placeholder="Type a unit name or code" aria-controls="lebUnitResults"><div id="lebUnitResults" role="listbox" hidden style="max-height:220px;overflow:auto;margin-top:6px;border:1px solid #cbd5e1;border-radius:10px;background:#fff"></div>';
+ var host=select.closest('label')||select;host.parentNode.insertBefore(field,host);
+ var input=field.querySelector('input'),list=field.querySelector('#lebUnitResults');
+ var plain=function(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()};
+ var close=function(){list.hidden=true;list.textContent='';input.value=''};
+ var choose=function(value){select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));close()};
+ var matches=function(){
+  var words=plain(input.value).split(' ').filter(Boolean);
+  return Array.from(select.options).filter(function(o){
+   if(!o.value||o.value==='other')return false;
+   var text=plain(o.textContent),joined=text.replace(/ /g,'');
+   return words.every(function(w){return text.indexOf(w)>=0||joined.indexOf(w)>=0});
+  });
+ };
+ var render=function(){
+  list.textContent='';
+  if(!input.value.trim()){list.hidden=true;return}
+  var found=select.disabled?[]:matches();
+  if(!found.length){
+   var none=document.createElement('div');none.style.cssText='padding:10px 12px;color:#64748b';
+   none.textContent=select.disabled?'Select a programme first.':'No unit matches. Choose "Other" in the list below and type it.';
+   list.appendChild(none);
+  }
+  found.slice(0,50).forEach(function(o){
+   var b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.textContent=o.textContent;
+   b.style.cssText='display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid #eef2f7;background:#fff;color:#0f172a;cursor:pointer;font:inherit';
+   b.addEventListener('click',function(){choose(o.value)});
+   list.appendChild(b);
+  });
+  list.hidden=false;
+ };
+ input.addEventListener('input',render);
+ input.addEventListener('keydown',function(e){
+  // Enter picks the first match instead of saving the whole form.
+  if(e.key==='Enter'){e.preventDefault();var found=matches();if(input.value.trim()&&found.length)choose(found[0].value)}
+  if(e.key==='Escape'&&!list.hidden){e.preventDefault();e.stopPropagation();close()}
+ });
+ $('lebExamForm')&&$('lebExamForm').addEventListener('reset',close);
+}
 async function loadLecturerUnits(){
  var select=$('lebCourse'),program=$('lebProgram')?.value||'',period=$('lebBlock')?.value||'',unitCode=$('lebCode');
  if(!select||!S.db||!S.institution)return;
+ attachUnitSearch(select);
  if(!program){
   select.disabled=true;
   select.innerHTML='<option value="">Select a programme first</option>';
