@@ -1213,17 +1213,17 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
         <section id="assessmentApprovals" class="tab-content" style="display:none;">
             <div style="background:linear-gradient(135deg,#0A3D62,#174f75);border-radius:16px;padding:20px 24px;margin-bottom:18px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
                 <div><h2 style="margin:0;font-weight:800;"><i class="fas fa-clipboard-check" style="color:#FDB913;"></i> CATs &amp; Exams Approval</h2>
-                <p style="margin:5px 0 0;color:#dbeafe;font-size:15px;">Review lecturer-submitted assessments. Approval and publication are separate actions.</p></div>
+                <p style="margin:5px 0 0;color:#dbeafe;font-size:15px;">Review the full paper, then approve. Approving publishes it to students straight away.</p></div>
                 <button type="button" onclick="loadAssessmentApprovals()" style="background:#FDB913;color:#0A3D62;border:0;border-radius:8px;padding:10px 16px;font-weight:800;cursor:pointer;"><i class="fas fa-sync-alt"></i> Refresh</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px;">
                 <div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #f59e0b;border-radius:12px;padding:15px;"><div id="assessmentPendingCount" style="font-size:25px;font-weight:800;color:#0A3D62;">—</div><div style="font-size:14.5px;color:#64748b;">Awaiting review</div></div>
-                <div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #10b981;border-radius:12px;padding:15px;"><div id="assessmentApprovedCount" style="font-size:25px;font-weight:800;color:#0A3D62;">—</div><div style="font-size:14.5px;color:#64748b;">Approved, not published</div></div>
+                <div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #10b981;border-radius:12px;padding:15px;"><div id="assessmentApprovedCount" style="font-size:25px;font-weight:800;color:#0A3D62;">—</div><div style="font-size:14.5px;color:#64748b;">Approved</div></div>
                 <div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #ef4444;border-radius:12px;padding:15px;"><div id="assessmentRejectedCount" style="font-size:25px;font-weight:800;color:#0A3D62;">—</div><div style="font-size:14.5px;color:#64748b;">Rejected</div></div>
             </div>
             <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <button type="button" class="btn btn-primary" onclick="setAssessmentApprovalFilter('pending')" id="assessmentFilterPending">Pending</button>
-                <button type="button" class="btn" onclick="setAssessmentApprovalFilter('approved')" id="assessmentFilterApproved">Approved — Unpublished</button>
+                <button type="button" class="btn" onclick="setAssessmentApprovalFilter('approved')" id="assessmentFilterApproved">Approved</button>
                 <button type="button" class="btn" onclick="setAssessmentApprovalFilter('rejected')" id="assessmentFilterRejected">Rejected</button>
                 <span style="margin-left:auto;color:#64748b;font-size:14.5px;">Administrator access required for decisions.</span>
             </div>
@@ -2299,7 +2299,8 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
     <script src="/platform/examinations/source/js/admin-question-paste-builder.js?v=20261124-paste-v1"></script>
 
     <script src="/platform/js/cnseb-live-viewer.js?v=20261207-inline-multiview-v2"></script>
-    <script src="/platform/examinations/source/js/admindashboard.js?v=20261231-hod-v2"></script>
+    <script src="/platform/examinations/source/js/admindashboard.js?v=20261231-approve-publish-v1"></script>
+    <script src="/platform/examinations/source/js/admin-exam-review.js?v=20261231-review-v1"></script>
     <script src="/platform/examinations/source/js/camera-view.js?v=20261230-camera-v1" defer></script>
     <script src="/platform/examinations/source/js/admin-account.js?v=20261230-account-v2" defer></script>
 <script>

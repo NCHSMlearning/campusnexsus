@@ -8517,12 +8517,13 @@ window.loadAssessmentApprovals = async function() {
             if (!canReview) {
                 actions='<span style="font-size:11px;color:#64748b;">Administrator review only</span>';
             } else if (assessmentApprovalFilter==='pending') {
-                actions='<button type="button" onclick="approveAssessment('+Number(r.id)+')" style="border:0;border-radius:7px;background:#059669;color:#fff;padding:7px 10px;font-weight:700;cursor:pointer;margin:2px;"><i class="fas fa-check"></i> Approve</button><button type="button" onclick="rejectAssessment('+Number(r.id)+')" style="border:0;border-radius:7px;background:#dc2626;color:#fff;padding:7px 10px;font-weight:700;cursor:pointer;margin:2px;"><i class="fas fa-times"></i> Reject</button>';
+                actions='<button type="button" onclick="approveAssessment('+Number(r.id)+')" style="border:0;border-radius:7px;background:#059669;color:#fff;padding:7px 10px;font-weight:700;cursor:pointer;margin:2px;"><i class="fas fa-check"></i> Approve &amp; Publish</button><button type="button" onclick="rejectAssessment('+Number(r.id)+')" style="border:0;border-radius:7px;background:#dc2626;color:#fff;padding:7px 10px;font-weight:700;cursor:pointer;margin:2px;"><i class="fas fa-times"></i> Reject</button>';
             } else if (assessmentApprovalFilter==='approved') {
                 actions = r.is_published === true
                     ? '<button type="button" onclick="togglePublish('+Number(r.id)+', \'published\')" style="border:0;border-radius:7px;background:#64748b;color:#fff;padding:7px 10px;font-weight:700;cursor:pointer;margin:2px;"><i class="fas fa-eye-slash"></i> Unpublish</button>'
                     : '<button type="button" onclick="publishApprovedAssessment('+Number(r.id)+')" style="border:0;border-radius:7px;background:#0A3D62;color:#fff;padding:7px 10px;font-weight:700;cursor:pointer;margin:2px;"><i class="fas fa-bullhorn"></i> Publish</button>';
             } else actions='<span style="font-size:11px;color:#64748b;">Decision recorded</span>';
+            if (canReview) actions='<button type="button" onclick="reviewAssessment('+Number(r.id)+')" style="border:0;border-radius:7px;background:#2563eb;color:#fff;padding:7px 10px;font-weight:700;cursor:pointer;margin:2px;"><i class="fas fa-eye"></i> Review</button>'+actions;
             return '<tr style="border-top:1px solid #edf2f7;"><td style="padding:12px;vertical-align:top;"><strong>'+name+'</strong><div style="color:#64748b;font-size:11px;margin-top:4px;">'+meta+'</div></td><td style="padding:12px;vertical-align:top;">'+type+'</td><td style="padding:12px;vertical-align:top;">'+course+'</td><td style="padding:12px;vertical-align:top;">'+programme+'<div style="font-size:11px;color:#64748b;margin-top:3px;">'+block+'</div></td><td style="padding:12px;vertical-align:top;white-space:nowrap;">'+escapeAssessmentText(submitted)+'<div style="font-size:10px;color:#64748b;">By: '+escapeAssessmentText(r.created_by||'Unknown')+'</div></td><td style="padding:12px;vertical-align:top;">'+decision+'</td><td style="padding:12px;text-align:center;vertical-align:top;white-space:nowrap;">'+actions+'</td></tr>';
         }).join('');
     } catch(error) {
@@ -8537,7 +8538,10 @@ window.approveAssessment = async function(examId) {
         const {data:authData,error:authError}=await sb.auth.getUser();
         if(authError) throw authError;
         if(!authData?.user?.id) throw new Error('Secure login could not be verified. Please sign in again.');
-        if(!confirm('Approve this assessment? It will remain unpublished until you explicitly publish it.')) return;
+        const {count:questionCount,error:questionError}=await sb.from('exam_questions').select('id',{count:'exact',head:true}).eq('exam_id',examId);
+        if(questionError) throw questionError;
+        if(!questionCount) throw new Error('This assessment has no questions yet. Add the questions before approving it.');
+        if(!confirm('Approve and publish this assessment ('+questionCount+' questions)? Students will see it and be emailed.')) return;
         const decisionTime = new Date().toISOString();
         const {data,error}=await sb.from('exams').update({
             approval_status:'approved',
@@ -8547,16 +8551,28 @@ window.approveAssessment = async function(examId) {
             is_published:false,
             status:'draft',
             updated_at:decisionTime
-        }).eq('id',examId).eq('approval_status','pending').select('id,approval_status,is_published,status');
+        }).eq('id',examId).eq('approval_status','pending').select('id');
         if(error) throw error;
         if(!data?.length) throw new Error('No record updated. It may already have been reviewed, or your account lacks permission for this institution.');
-        if(data[0].approval_status !== 'approved' || data[0].is_published !== false || data[0].status !== 'draft') {
-            throw new Error('The database did not return the expected approved-but-unpublished state. Refresh and inspect the assessment.');
-        }
-        showAssessmentApprovalMessage('Assessment approved. It is still unpublished; use Publish when ready.');
+        // The reviewer has approved the whole paper, so its waiting questions are approved with it.
+        const {error:questionApproveError}=await sb.from('exam_questions').update({status:'approved',approved_by:authData.user.id,approved_at:decisionTime}).eq('exam_id',examId).eq('status','pending');
+        if(questionApproveError) console.warn('Could not mark the questions approved:',questionApproveError.message);
+        // Publishing is a second step because the database leaves a newly approved assessment unpublished.
+        await publishAssessment(examId);
+        showAssessmentApprovalMessage('Assessment approved and published. Sending student email notices…');
+        await sendPublishedExamEmailNotice(examId);
         await loadAssessmentApprovals(); await loadAllExams();
-    } catch(error) { console.error('Assessment approval failed:',error); showAssessmentApprovalMessage(error.message||'Approval failed.',true); alert(error.message||'Approval failed.'); }
+    } catch(error) {
+        console.error('Assessment approval failed:',error);
+        await loadAssessmentApprovals();
+        showAssessmentApprovalMessage(error.message||'Approval failed.',true); alert(error.message||'Approval failed.');
+    }
 };
+async function publishAssessment(examId) {
+    const {data,error}=await sb.from('exams').update({is_published:true,status:'published',updated_at:new Date().toISOString()}).eq('id',examId).eq('approval_status','approved').eq('is_published',false).select('id');
+    if(error) throw new Error('Approved, but not published: '+error.message+' Use Publish under Approved.');
+    if(!data?.length) throw new Error('Publication not completed. Check it under Approved and press Publish.');
+}
 window.rejectAssessment = async function(examId) {
     try {
         getAssessmentReviewer();
@@ -8606,9 +8622,7 @@ window.publishApprovedAssessment = async function(examId) {
         if(questionError) throw questionError;
         if(!questionCount) throw new Error('This assessment has no questions yet. Add the questions before publishing it to students.');
         if(!confirm('Publish this approved assessment ('+questionCount+' questions) to students now?')) return;
-        const {data,error}=await sb.from('exams').update({is_published:true,status:'published',updated_at:new Date().toISOString()}).eq('id',examId).eq('approval_status','approved').eq('is_published',false).select('id');
-        if(error) throw error;
-        if(!data?.length) throw new Error('Publication not completed. Confirm it is approved and unpublished.');
+        await publishAssessment(examId);
         showAssessmentApprovalMessage('Assessment published successfully. Sending student email notices…');
         await sendPublishedExamEmailNotice(examId);
         await loadAssessmentApprovals(); await loadAllExams();
