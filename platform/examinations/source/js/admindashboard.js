@@ -8479,11 +8479,11 @@ window.setAssessmentApprovalFilter = function(filter) {
     });
     loadAssessmentApprovals();
 };
-window.loadAssessmentApprovals = async function() {
+window.loadAssessmentApprovals = async function(quiet) {
     const body = document.getElementById('assessmentApprovalsBody');
     const badge = document.getElementById('assessmentApprovalBadge');
     if (!body) return;
-    body.innerHTML = '<tr><td colspan="7" style="padding:28px;text-align:center;color:#64748b;"><i class="fas fa-spinner fa-spin"></i> Loading assessments…</td></tr>';
+    if (quiet !== true) body.innerHTML = '<tr><td colspan="7" style="padding:28px;text-align:center;color:#64748b;"><i class="fas fa-spinner fa-spin"></i> Loading assessments…</td></tr>';
     try {
         const {data,error} = await sb.from('exams').select('id,title,exam_name,exam_type,course_code,course_name,program_type,target_program,block,block_term,intake_year,total_marks,marks_out_of,duration_minutes,exam_date,created_at,created_by,approval_status,approved_by,approved_at,rejection_reason,is_published,status').order('created_at',{ascending:false});
         if (error) throw error;
@@ -8491,9 +8491,18 @@ window.loadAssessmentApprovals = async function() {
         const pending = rows.filter(r => String(r.approval_status || '').toLowerCase() === 'pending');
         const approved = rows.filter(r => String(r.approval_status || '').toLowerCase() === 'approved');
         const rejected = rows.filter(r => String(r.approval_status || '').toLowerCase() === 'rejected');
+        // Which waiting papers actually have questions to review.
+        const questionCounts = new Map();
+        await Promise.all(pending.map(async r => {
+            const {count,error:countError} = await sb.from('exam_questions').select('id',{count:'exact',head:true}).eq('exam_id',r.id);
+            if (!countError) questionCounts.set(r.id, count || 0);
+        }));
+        const awaitingQuestions = r => questionCounts.get(r.id) === 0;
+        pending.sort((a,b) => Number(awaitingQuestions(a)) - Number(awaitingQuestions(b)));
+        const ready = pending.filter(r => !awaitingQuestions(r)).length;
         const setText = (id,v) => { const el=document.getElementById(id); if(el) el.textContent=String(v); };
-        setText('assessmentPendingCount',pending.length); setText('assessmentApprovedCount',approved.length); setText('assessmentRejectedCount',rejected.length);
-        if (badge) { badge.textContent=String(pending.length); badge.style.display=pending.length?'inline-flex':'none'; }
+        setText('assessmentPendingCount',ready); setText('assessmentApprovedCount',approved.length); setText('assessmentRejectedCount',rejected.length);
+        if (badge) { badge.textContent=String(ready); badge.style.display=ready?'inline-flex':'none'; }
         const canReview = (() => { try { getAssessmentReviewer(); return true; } catch (_) { return false; } })();
         const visible = assessmentApprovalFilter === 'pending' ? pending : assessmentApprovalFilter === 'approved' ? approved : rejected;
         if (!visible.length) { body.innerHTML='<tr><td colspan="7" style="padding:32px;text-align:center;color:#64748b;">No '+assessmentApprovalFilter+' assessments found.</td></tr>'; return; }
@@ -8512,10 +8521,14 @@ window.loadAssessmentApprovals = async function() {
                     : '<span style="color:#047857;font-weight:800;">Approved</span><div style="font-size:11px;color:#64748b;margin-top:4px;">Awaiting publication</div>')
                 : assessmentApprovalFilter==='rejected'
                     ? '<span style="color:#b91c1c;font-weight:800;">Rejected</span><div style="font-size:11px;color:#64748b;margin-top:4px;max-width:220px;">'+escapeAssessmentText(r.rejection_reason||'No reason recorded')+'</div>'
-                    : '<span style="color:#b45309;font-weight:800;">Pending review</span>';
+                    : awaitingQuestions(r)
+                        ? '<span style="color:#64748b;font-weight:800;">Waiting for questions</span>'
+                        : '<span style="color:#b45309;font-weight:800;">Ready for review</span>'+(questionCounts.has(r.id)?'<div style="font-size:11px;color:#64748b;margin-top:4px;">'+questionCounts.get(r.id)+' question(s)</div>':'');
             let actions='';
             if (!canReview) {
                 actions='<span style="font-size:11px;color:#64748b;">Administrator review only</span>';
+            } else if (assessmentApprovalFilter==='pending' && awaitingQuestions(r)) {
+                actions='<button type="button" onclick="rejectAssessment('+Number(r.id)+')" style="border:0;border-radius:7px;background:#dc2626;color:#fff;padding:7px 10px;font-weight:700;cursor:pointer;margin:2px;"><i class="fas fa-times"></i> Reject</button>';
             } else if (assessmentApprovalFilter==='pending') {
                 actions='<button type="button" onclick="approveAssessment('+Number(r.id)+')" style="border:0;border-radius:7px;background:#059669;color:#fff;padding:7px 10px;font-weight:700;cursor:pointer;margin:2px;"><i class="fas fa-check"></i> Approve &amp; Publish</button><button type="button" onclick="rejectAssessment('+Number(r.id)+')" style="border:0;border-radius:7px;background:#dc2626;color:#fff;padding:7px 10px;font-weight:700;cursor:pointer;margin:2px;"><i class="fas fa-times"></i> Reject</button>';
             } else if (assessmentApprovalFilter==='approved') {
@@ -8532,6 +8545,12 @@ window.loadAssessmentApprovals = async function() {
         showAssessmentApprovalMessage(error.message||'Unable to load assessment approvals.',true);
     }
 };
+// Newly submitted papers appear without reloading the dashboard.
+function refreshAssessmentApprovals() {
+    if (!document.hidden && window.sb) window.loadAssessmentApprovals(true);
+}
+setInterval(refreshAssessmentApprovals, 60000);
+document.addEventListener('visibilitychange', refreshAssessmentApprovals);
 window.approveAssessment = async function(examId) {
     try {
         getAssessmentReviewer();
