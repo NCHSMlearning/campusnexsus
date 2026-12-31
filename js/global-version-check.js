@@ -33,6 +33,34 @@
   var isExamPage = /\/(?:exam(?:\.html)?\/?)$/.test(window.location.pathname);
   var isStudentPortalPage = /^\/(?:student(?:\/|$)|platform\/student(?:\.html|\/|$))/.test(window.location.pathname);
 
+  var latestManifest = null;
+  // Which dashboard this page is. Update notices only mention changes made to it.
+  var pageArea = (function (path) {
+    var areas = [
+      ['lecturer', /^\/(platform\/)?lecturer(exams)?(\.html|\/|$)/],
+      ['student', /^\/(platform\/)?(student|student-exams|studentexam|exam)(\.html|\/|$)/],
+      ['exam-admin', /^\/(platform\/examinations\/|(adminexams|admin-exams)(\.html|\/|$))/],
+      ['institution-admin', /^\/(platform\/)?(institution-admin|admin-dashboard|admin)(\.html|\/|$)/],
+      ['superadmin', /^\/(platform\/)?superadmin(\.html|\/|$)/],
+      ['finance', /^\/platform\/finance(\.html|\/|$)/],
+      ['hod', /^\/(platform\/)?hod(\.html|\/|$)/]
+    ];
+    for (var i = 0; i < areas.length; i++) if (areas[i][1].test(path)) return areas[i][0];
+    return null;
+  })(window.location.pathname.toLowerCase());
+
+  // Changes to this dashboard since the build this page was loaded from.
+  // Returns null when the manifest does not say which dashboard each change belongs to.
+  function changesForThisPage() {
+    var entries = latestManifest && latestManifest.entries;
+    if (!Array.isArray(entries)) return null;
+    var mine = [];
+    for (var i = 0; i < entries.length && entries[i].sha !== pageBuild; i++) {
+      if ((entries[i].areas || []).indexOf(pageArea) !== -1) mine.push(entries[i].text);
+    }
+    return mine;
+  }
+
   function examIsActive() {
     try {
       return !!(
@@ -151,12 +179,15 @@
       var response = await fetch('/site-version.json?notes=' + Date.now(), {cache:'no-store',credentials:'same-origin'});
       if (!response.ok) throw new Error('Release notes unavailable');
       var data = await response.json();
+      latestManifest = data;
+      var mine = changesForThisPage();
+      var changes = mine || (Array.isArray(data.changes) ? data.changes : []);
       container.textContent = '';
       var meta = document.createElement('div');
       meta.textContent = 'Version ' + String(data.build || '').slice(0, 12) + (data.updated ? ' · ' + new Date(data.updated).toLocaleString() : '');
       container.appendChild(meta);
       var list = document.createElement('ul');
-      (Array.isArray(data.changes) ? data.changes : []).forEach(function (change) {
+      changes.forEach(function (change) {
         var item = document.createElement('li');
         item.textContent = change;
         list.appendChild(item);
@@ -218,6 +249,15 @@
       if (dismissedNoticeKey === dismissedKey) return;
     }
 
+    // Nothing changed on this dashboard: say nothing. The next page load picks the build up.
+    // Examination pages keep their mandatory version gate.
+    var mine = changesForThisPage();
+    if (!isExamPage && mine && !mine.length) {
+      var otherBanner = document.getElementById(bannerId);
+      if (otherBanner) otherBanner.remove();
+      return;
+    }
+
     var banner = ensureBanner();
     var message = banner.querySelector('#cn-global-update-message');
     var reload = banner.querySelector('#cn-global-update-reload');
@@ -244,6 +284,7 @@
     if (!manifest || typeof manifest.build !== 'string' || !manifest.build.trim()) {
       throw new Error('Version manifest has no valid build identifier.');
     }
+    latestManifest = manifest;
     return manifest.build.trim();
   }
 
