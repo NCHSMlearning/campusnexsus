@@ -199,6 +199,8 @@ function applyWindowMode(url) {
   examMode = nextExamMode;
   if (nextExamMode) {
     mainWindow.setMenuBarVisibility(false);
+    // Screen sharing, recording and remote viewers see a black window.
+    mainWindow.setContentProtection(true);
     mainWindow.setKiosk(true);
     mainWindow.setFullScreen(true);
     mainWindow.setAlwaysOnTop(true, 'screen-saver');

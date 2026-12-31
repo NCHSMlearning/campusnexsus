@@ -11993,6 +11993,46 @@ window.addEventListener('beforeunload', () => nchsmCloseAdminWebRTC(false));
         });
         channels.set(key, channel);
 
+        // If the direct video has not started (different networks often block it),
+        // ask the exam page for still frames over the signalling channel instead.
+        const playing = () => {
+            const v = (activeCards.get(key) || card).querySelector('.nchsm-card-live-video');
+            return !!(v && v.videoWidth && !v.paused && v.readyState >= 2);
+        };
+        function setStill(image) {
+            const target = activeCards.get(key) || card;
+            const v = target.querySelector('.nchsm-card-live-video');
+            if (!v) return;
+            let still = target.querySelector('.nchsm-card-still');
+            if (!image) { if (still) still.remove(); return; }
+            if (!still) {
+                still = document.createElement('img');
+                still.className = 'nchsm-card-still';
+                still.alt = 'Student camera';
+                still.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;background:#000';
+                if (getComputedStyle(v.parentElement).position === 'static') v.parentElement.style.position = 'relative';
+                v.parentElement.appendChild(still);
+            }
+            still.src = image;
+            const badge = target.querySelector('.overlay-badge');
+            if (badge) {
+                badge.className = 'overlay-badge camera-on';
+                badge.textContent = '🟢 Live (still frames)';
+                badge.style.zIndex = '3';
+            }
+        }
+        channel.on('broadcast', { event: 'frame' }, ({ payload }) => {
+            if (!payload || String(payload.studentId) !== String(studentId) || playing()) return;
+            if (!/^data:image\/jpeg;base64,/.test(payload.image || '')) return;
+            setStill(payload.image);
+        });
+        const askForFrames = setInterval(() => {
+            if (channels.get(key) !== channel) { clearInterval(askForFrames); return; }
+            if (playing()) { setStill(''); return; }
+            channel.send({ type: 'broadcast', event: 'frames-request',
+                payload: { studentId: String(studentId), examId: String(examId) } }).catch(() => {});
+        }, 6000);
+
         function request() {
             if (channels.get(key) !== channel) return;
             channel.send({ type: 'broadcast', event: 'viewer-request',

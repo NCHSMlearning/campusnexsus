@@ -1,6 +1,9 @@
 // ============================================================
 // CONFIGURATION
 // ============================================================
+// Last-chance countdown after the fifth missed face check.
+const FINAL_FACE_WINDOW_SECONDS = 60;
+
 const CONFIG = { 
     SUPABASE_URL: 'https://irahplkvocaakjxuisto.supabase.co',
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX',
@@ -5106,9 +5109,16 @@ class SecureFaceProctor {
         // Bind camera failure listeners once. Do not recreate the camera DOM.
         if (!this.video.dataset.proctorCameraBound) {
             this.video.dataset.proctorCameraBound = '1';
+            // These events also fire for harmless stream re-attachment, so only
+            // report a lost camera if it is still not working a moment later.
             const cameraLost = () => {
                 if (this.state.isSubmitting) return;
-                this.showCameraRecoveryState('Camera connection was interrupted.');
+                clearTimeout(this.cameraLostTimer);
+                this.cameraLostTimer = setTimeout(() => {
+                    if (!this.state.isSubmitting && !this.cameraHealthy()) {
+                        this.showCameraRecoveryState('Camera connection was interrupted.');
+                    }
+                }, 2500);
             };
             this.video.addEventListener('emptied', cameraLost);
             this.video.addEventListener('error', cameraLost);
@@ -5147,6 +5157,8 @@ class SecureFaceProctor {
                     return;
                 }
                 this.state.detectionErrors = 0;
+                // The camera is delivering frames again: leave recovery without a button press.
+                if (this.state.cameraRecoveryShown && !this.state.retryInProgress) this.clearCameraRecovery();
                 ensureExamRecording();
                 const filteredDetections = this.filterExamFaces(detections);
                 console.debug('[Campus Nexus Face]', {
@@ -5222,6 +5234,22 @@ class SecureFaceProctor {
         });
     }
 
+    cameraHealthy() {
+        const video = this.video;
+        const track = video?.srcObject?.getVideoTracks?.()[0];
+        if (!track || track.readyState !== 'live' || track.enabled === false) return false;
+        if (video.paused) video.play().catch(() => {});
+        return video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0;
+    }
+
+    clearCameraRecovery() {
+        this.state.cameraRecoveryShown = false;
+        this.state.faceConfirmations = 0;
+        this.state.consecutiveLost = 0;
+        clearInterval(this.cameraRetryTimer);
+        this.cameraRetryTimer = null;
+    }
+
     showCameraRecoveryState(reason = 'Camera connection interrupted.') {
         if (this.state.isSubmitting) return;
         if (this.state.cameraRecoveryShown) return;
@@ -5252,6 +5280,17 @@ class SecureFaceProctor {
             DOM.faceBlockOverlay.classList.add('active');
         }
         AppState.isExamPaused = true;
+
+        // Reconnect by itself; the student should not have to press anything.
+        clearInterval(this.cameraRetryTimer);
+        this.cameraRetryTimer = setInterval(() => {
+            if (this.state.isSubmitting || !this.state.cameraRecoveryShown) {
+                clearInterval(this.cameraRetryTimer);
+                this.cameraRetryTimer = null;
+            } else if (!this.state.retryInProgress && !this.cameraHealthy()) {
+                this.retryCamera();
+            }
+        }, 8000);
     }
 
     filterExamFaces(detections) {
@@ -5395,6 +5434,11 @@ class SecureFaceProctor {
         const warning = DOM.multipleFacesWarning;
         if (warning) warning.style.display = 'none';
 
+        if (this.state.isPaused && !this.state.recoveryTimerId && !this.state.cameraRecoveryShown &&
+            this.state.consecutiveLost >= this.config.CONSECUTIVE_LOST_LIMIT) {
+            this.handleViolation();
+            return;
+        }
         if (this.state.isPaused) {
             updateCameraStatus('warning', `⏳ Face still lost (${this.state.remainingTime || 0}s remaining)`, '0 faces');
             return;
@@ -5433,8 +5477,8 @@ class SecureFaceProctor {
 
         if (this.state.isSubmitting) return;
 
-        // The first five violations are recovery opportunities.
-        // The sixth violation triggers automatic submission.
+        // Attempts 1-4 lock the exam briefly. Attempt 5 gives one final, longer
+        // chance to show the face; failing that (or losing it again) submits.
         if (this.state.totalViolations >= this.config.TOTAL_VIOLATIONS_LIMIT) {
             this.autoSubmitExam();
             return;
@@ -5456,7 +5500,9 @@ class SecureFaceProctor {
 
         this.callbacks.onViolation?.(
             count,
-            `⚠️ WARNING ${count}/${limit}: Your face is not clearly visible or may be turned away. The exam is locked until you face the camera again.`
+            count >= limit - 1
+                ? `🔒 FINAL CHANCE: show your face clearly within ${FINAL_FACE_WINDOW_SECONDS} seconds or your exam will be submitted.`
+                : `⚠️ WARNING ${count}/${limit - 1}: Your face is not clearly visible or may be turned away. The exam is locked until you face the camera again.`
         );
         // Record a distinct, auditable warning for the proctor/admin dashboard.
         logProctoringEvent(
@@ -5466,7 +5512,7 @@ class SecureFaceProctor {
         );
 
         // Pause/lock immediately; recovery time is only for returning to camera.
-        this.pauseExam(this.config.RECOVERY_TIMER_SECONDS);
+        this.pauseExam(count >= limit - 1 ? FINAL_FACE_WINDOW_SECONDS : this.config.RECOVERY_TIMER_SECONDS);
     }
 
     pauseExam(seconds) {
@@ -5483,7 +5529,10 @@ class SecureFaceProctor {
         AppState.isExamPaused = true;
         this.state.remainingTime = seconds;
         
-        this.callbacks.onPause?.(`EXAM LOCKED: Face not visible or turned away. Warning ${this.state.totalViolations}/${this.config.TOTAL_VIOLATIONS_LIMIT}. Face the camera to resume.`, seconds);
+        const lastChance = this.state.totalViolations >= this.config.TOTAL_VIOLATIONS_LIMIT - 1;
+        this.callbacks.onPause?.(lastChance
+            ? 'EXAM LOCKED: final chance. Show your face clearly before the countdown ends, or the exam is submitted.'
+            : `EXAM LOCKED: Face not visible or turned away. Attempt ${this.state.totalViolations}/${this.config.TOTAL_VIOLATIONS_LIMIT - 1}. Face the camera to resume.`, seconds);
         
         if (DOM.faceRecoveryCountdown) {
             DOM.faceRecoveryCountdown.textContent = seconds;
@@ -5511,20 +5560,10 @@ class SecureFaceProctor {
             if (remaining <= 0) {
                 clearInterval(this.state.recoveryTimerId);
                 this.state.recoveryTimerId = null;
+                clearTimeout(this.state.recoveryTimer);
                 this.state.recoveryTimer = null;
 
-                // The recovery countdown is not permission to resume without a face.
-                // Keep the exam locked until handleDetectionResult confirms a stable face.
-                if (this.state.totalViolations >= this.config.TOTAL_VIOLATIONS_LIMIT) {
-                    this.autoSubmitExam();
-                } else if (this.state.faceStable && !this.state.cameraRecoveryShown) {
-                    this.resumeExam();
-                } else {
-                    console.warn(`⏰ Recovery window expired for warning ${this.state.totalViolations}/${this.config.TOTAL_VIOLATIONS_LIMIT}; exam remains locked until face reacquisition.`);
-                    this.state.remainingTime = 0;
-                    if (DOM.examStatusText) DOM.examStatusText.textContent = '🔒 Exam remains locked — return to the camera to resume.';
-                    if (DOM.faceRecoveryCountdown) DOM.faceRecoveryCountdown.textContent = 'WAIT';
-                }
+                this.onRecoveryExpired();
             }
         }, 1000);
         
@@ -5532,22 +5571,34 @@ class SecureFaceProctor {
             if (this.state.recoveryTimerId) {
                 clearInterval(this.state.recoveryTimerId);
                 this.state.recoveryTimerId = null;
-            }
-            this.state.recoveryTimer = null;
-            if (this.state.isPaused) {
-                if (this.state.totalViolations >= this.config.TOTAL_VIOLATIONS_LIMIT) {
-                    this.autoSubmitExam();
-                } else if (this.state.faceStable && !this.state.cameraRecoveryShown) {
-                    this.resumeExam();
-                } else {
-                    this.state.remainingTime = 0;
-                    if (DOM.examStatusText) DOM.examStatusText.textContent = '🔒 Exam remains locked — return to the camera to resume.';
-                    if (DOM.faceRecoveryCountdown) DOM.faceRecoveryCountdown.textContent = 'WAIT';
-                }
+                this.state.recoveryTimer = null;
+                this.onRecoveryExpired();
             }
         }, (seconds + 2) * 1000);
     }
     
+    // The countdown ended. Never resume without a face; with no face at all,
+    // count another attempt and submit once the final chance is used up.
+    onRecoveryExpired() {
+        clearTimeout(this.state.recoveryTimer);
+        this.state.recoveryTimer = null;
+        if (!this.state.isPaused || this.state.isSubmitting) return;
+        if (this.state.faceStable && !this.state.cameraRecoveryShown) { this.resumeExam(); return; }
+        // A broken camera is not counted against the student; it keeps reconnecting.
+        if (this.state.cameraRecoveryShown) {
+            this.pauseExam(this.config.RECOVERY_TIMER_SECONDS);
+            return;
+        }
+        if (this.state.totalViolations >= this.config.TOTAL_VIOLATIONS_LIMIT - 1) {
+            logProctoringEvent('face_not_recovered_submit',
+                'No clear face was seen during the final chance. Exam submitted automatically.', 'critical');
+            this.autoSubmitExam();
+            return;
+        }
+        this.state.lastViolationTime = 0;
+        this.handleViolation();
+    }
+
     // ============================================================
 // RESUME EXAM - FIXED
 // ============================================================
@@ -5738,6 +5789,8 @@ retryCamera() {
             }
 
             AppState.cameraStream = newStream;
+            // Give any invigilator already watching the new camera track.
+            nchsmReplaceLiveTrack(videoTrack);
             if (this.video) {
                 this.video.muted = true;
                 this.video.playsInline = true;
@@ -5843,6 +5896,8 @@ retryCamera() {
             return false;
         } finally {
             this.state.retryInProgress = false;
+            // A failed retry must not leave face checking switched off.
+            if (!this.state.detectionInterval && !this.state.isSubmitting) this.startDetection(this.video, this.canvas);
             if (retryButton) {
                 retryButton.disabled = false;
                 retryButton.removeAttribute('aria-busy');
@@ -6431,6 +6486,11 @@ nchsmWebRTCChannel = sb.channel(channelName, {
 });
 
     nchsmWebRTCChannel
+        .on('broadcast', { event: 'frames-request' }, ({ payload }) => {
+            if (!payload || payload.studentId !== String(AppState.studentId)) return;
+            if (!AppState.isExamActive && !AppState.examStarted) return;
+            nchsmSendLiveFrames();
+        })
         .on('broadcast', { event: 'viewer-request' }, async ({ payload }) => {
             if (!payload || payload.studentId !== String(AppState.studentId)) return;
             if (!AppState.isExamActive && !AppState.examStarted) return;
@@ -6558,6 +6618,38 @@ async function createNchsmWebRTCOffer(viewerId) {
     }
 }
 
+
+// Still frames for invigilators whose network cannot take the direct video.
+let nchsmFrameTimer = null;
+let nchsmFramesUntil = 0;
+function nchsmSendLiveFrames() {
+    nchsmFramesUntil = Date.now() + 12000;
+    if (nchsmFrameTimer) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 240;
+    nchsmFrameTimer = setInterval(() => {
+        if (Date.now() > nchsmFramesUntil || !nchsmWebRTCChannel) {
+            clearInterval(nchsmFrameTimer);
+            nchsmFrameTimer = null;
+            return;
+        }
+        const track = AppState.cameraStream?.getVideoTracks()[0];
+        const video = [...document.querySelectorAll('video')].find(v => v.srcObject === AppState.cameraStream && v.videoWidth);
+        if (!track || track.readyState !== 'live' || !video) return;
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        nchsmWebRTCChannel.send({ type: 'broadcast', event: 'frame', payload: {
+            studentId: String(AppState.studentId), examId: String(AppState.examId),
+            image: canvas.toDataURL('image/jpeg', 0.5)
+        } }).catch(() => {});
+    }, 1200);
+}
+
+function nchsmReplaceLiveTrack(track) {
+    nchsmWebRTCPeers.forEach(pc => pc.getSenders().forEach(sender => {
+        if (sender.track?.kind === 'video') sender.replaceTrack(track).catch(() => {});
+    }));
+}
 
 // ============================================================
 // DEBUG: LIVE SESSION STATUS
@@ -6804,3 +6896,41 @@ initExam = async function(...args) {
     }
     return result;
 };
+
+// ============================================================
+// SCREEN PRIVACY SHIELD
+// Hides the paper while the exam is not the window in front, or while a second
+// display is attached. A web page cannot detect screen sharing or remote-control
+// software; only the Secure Exam Browser can block those.
+// ============================================================
+(function () {
+    let shield = null;
+    function reason() {
+        if (!AppState.isExamActive || AppState.isSubmitting) return '';
+        if (window.screen && window.screen.isExtended === true) {
+            return 'A second screen is connected. Disconnect or switch it off to continue.';
+        }
+        if (document.hidden || !document.hasFocus()) {
+            return 'You left the examination window. Click here to return.';
+        }
+        return '';
+    }
+    function update() {
+        const text = reason();
+        if (!text) { if (shield) shield.style.display = 'none'; return; }
+        if (!shield) {
+            shield = document.createElement('div');
+            shield.id = 'examPrivacyShield';
+            shield.setAttribute('role', 'alert');
+            shield.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:none;place-items:center;padding:24px;text-align:center;background:#0b1220;color:#fff;font:700 20px/1.5 system-ui,sans-serif';
+            shield.innerHTML = '<div><div style="font-size:54px">🔒</div><p style="margin:12px 0 4px">Exam hidden</p><p style="font-size:15px;font-weight:500;opacity:.85"></p></div>';
+            shield.addEventListener('click', () => { window.focus(); update(); });
+            document.body.appendChild(shield);
+        }
+        shield.querySelector('p:last-child').textContent = text;
+        shield.style.display = 'grid';
+    }
+    ['blur', 'focus'].forEach(name => window.addEventListener(name, () => setTimeout(update, 60)));
+    document.addEventListener('visibilitychange', update);
+    setInterval(update, 700);
+})();
