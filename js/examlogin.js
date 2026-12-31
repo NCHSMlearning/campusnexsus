@@ -1,5 +1,8 @@
 (function(){
 'use strict';
+// Heads of department teach and mark as well, so they use the lecturer examination dashboard.
+const HOD_ROLES=['hod','nursing_hod','tvet_hod','head_of_department'];
+const LECTURER_ROLES=['lecturer','instructor','teacher',...HOD_ROLES];
 const $=id=>document.getElementById(id);
 const form=$('examLoginForm'),email=$('email'),password=$('password'),schoolCode=$('schoolCode'),button=$('submitBtn'),loadButton=$('loadSchoolBtn'),message=$('message'),schoolStatus=$('schoolStatus');
 let selectedInstitution=null;
@@ -10,12 +13,14 @@ let examTurnstileToken='';
 // If Cloudflare cannot load or fails, offer the same server-checked sum as the main login page.
 let examArithmetic=null;
 let examFallbackTimer=null;
-async function showExamArithmetic(){
+async function showExamArithmetic(replace){
  const panel=$('arithmeticFallback'),question=$('arithmeticQuestion'),answer=$('arithmeticAnswer'),note=$('arithmeticNote');
- if(!panel||!selectedInstitution||examTurnstileToken)return;
+ if(!panel||examTurnstileToken)return;
+ // Keep the question the visitor is already answering.
+ if(!replace&&!panel.hidden&&(examArithmetic||question.dataset.loading))return;
  panel.hidden=false;
- note.textContent='Cloudflare verification is unavailable. Solve this question to continue.';
- examArithmetic=null;question.textContent='Loading question…';answer.value='';
+ note.textContent='Cloudflare is taking too long. Solve this question to continue, or wait for its tick.';
+ examArithmetic=null;question.dataset.loading='1';question.textContent='Loading question…';answer.value='';
  try{
   const {data,error}=await clientReady().functions.invoke('login-arithmetic-challenge',{body:{action:'challenge'}});
   if(error||!data?.success||!data.challenge||!data.signature)throw new Error('unavailable');
@@ -25,6 +30,7 @@ async function showExamArithmetic(){
   question.textContent='Security check unavailable';
   note.textContent='Please check your connection and refresh the page.';
  }
+ delete question.dataset.loading;
 }
 function hideExamArithmetic(){
  const panel=$('arithmeticFallback');if(panel)panel.hidden=true;
@@ -32,16 +38,13 @@ function hideExamArithmetic(){
 }
 function watchExamTurnstile(){
  clearTimeout(examFallbackTimer);
- examFallbackTimer=setTimeout(()=>{if(!examTurnstileToken)showExamArithmetic()},12000);
+ examFallbackTimer=setTimeout(()=>{if(!examTurnstileToken)showExamArithmetic()},2000);
 }
 document.addEventListener('cn:turnstile-unavailable',()=>showExamArithmetic());
-window.onExamTurnstileLoad=function(){
- if(selectedInstitution)renderExamTurnstile();
-};
+window.onExamTurnstileLoad=function(){renderExamTurnstile();};
 function renderExamTurnstile(){
  const host=$('examTurnstileWidget');
- if(!host||!window.turnstile||!selectedInstitution)return;
- if(examTurnstileWidgetId!==null){try{window.turnstile.reset(examTurnstileWidgetId)}catch(_){};return;}
+ if(!host||!window.turnstile||examTurnstileWidgetId!==null)return;
  examTurnstileWidgetId=window.turnstile.render(host,{
   sitekey:'0x4AAAAAAGspBRW7fb7D3u9X',
   theme:'light',
@@ -85,7 +88,7 @@ const nextPath=(role)=>{
   if(examId)target.searchParams.set('exam_id',examId);
   return target.pathname+target.search;
  }
- if(['lecturer','instructor','teacher'].includes(role))return '/platform/lecturerexams.html';
+ if(LECTURER_ROLES.includes(role))return '/platform/lecturerexams.html';
  // Institution and platform administrators use the existing Admin Exams dashboard.
  return '/adminexams';
 };
@@ -166,7 +169,6 @@ function paintInstitution(institution){
  loadButton.disabled=true;loadButton.textContent='School loaded';
  credentialsPanel.hidden=false;
  renderExamTurnstile();
- watchExamTurnstile();
  $('examLoginTitle').textContent='Welcome back';
  $('examLoginIntro').textContent='Sign in with your registered Campus Nexus account. You will be directed to the correct examination dashboard for your role.';
  email.focus();
@@ -241,7 +243,6 @@ schoolCode.addEventListener('input',()=>{
   loadButton.disabled=false;loadButton.textContent='Continue';
   schoolCodeField.classList.remove('is-verified');
   credentialsPanel.hidden=true;
-  hideExamArithmetic();
   $('examLoginTitle').textContent='Welcome to your examination portal';
   $('examLoginIntro').textContent='Enter your institution school code to securely load your school identity and continue to the correct examination sign-in.';
   schoolStatus.textContent='Load the school again after changing its code.';
@@ -300,7 +301,8 @@ form.addEventListener('submit',async e=>{
    location.replace(nextPath('student'));
    return;
   }
-  if(['lecturer','instructor','teacher'].includes(accountRole)){
+  // A head of department who also administers the institution keeps the admin dashboard.
+  if(LECTURER_ROLES.includes(accountRole)&&!(HOD_ROLES.includes(accountRole)&&(isInstitutionAdmin||isPlatformAdmin))){
    if(String(profile.institution_id)!==String(selectedInstitution.id))throw new Error('This lecturer account does not belong to '+selectedInstitution.name+'. Check the school code.');
    const lecturerVerification={user_id:user.id,role:accountRole,institution_id:profile.institution_id,full_name:profile.full_name||user.user_metadata?.full_name||'',email:profile.email||user.email||'',institution_name:selectedInstitution.name||'',school_code:selectedInstitution.school_code||selectedInstitution.short_code||'',verified_at:Date.now()};
    sessionStorage.setItem('campusNexusExamLecturerAuth',JSON.stringify(lecturerVerification));
@@ -322,6 +324,9 @@ form.addEventListener('submit',async e=>{
    return;
   }
   throw new Error('This account is not authorised for the examination portal. Use your institution administrator or student login.');
- }catch(error){show(error?.message||'Unable to sign in. Check your details and try again.');try{if(window.turnstile&&examTurnstileWidgetId!==null)window.turnstile.reset(examTurnstileWidgetId)}catch(_){}examTurnstileToken='';if(!$('arithmeticFallback')?.hidden)showExamArithmetic();button.disabled=false;button.textContent='Sign in to examinations'}
+ }catch(error){show(error?.message||'Unable to sign in. Check your details and try again.');try{if(window.turnstile&&examTurnstileWidgetId!==null)window.turnstile.reset(examTurnstileWidgetId)}catch(_){}examTurnstileToken='';if(!$('arithmeticFallback')?.hidden)showExamArithmetic(true);watchExamTurnstile();button.disabled=false;button.textContent='Sign in to examinations'}
 });
+// Start the security check as soon as the page opens.
+renderExamTurnstile();
+watchExamTurnstile();
 })();

@@ -1263,7 +1263,7 @@
             const data = JSON.parse(session);
             lecturerSessionData = data;
             const role = String(data.role || data.user_role || '').toLowerCase();
-            if (!['lecturer','instructor','teacher'].includes(role)) {
+            if (!['lecturer','instructor','teacher','hod','nursing_hod','tvet_hod','head_of_department'].includes(role)) {
                 window.location.replace('/examlogin');
                 return false;
             }
