@@ -474,7 +474,7 @@ function checkAdminAuth() {
         
         // ✅ Check if user has admin or lecturer role
         const role = (sessionData.role || sessionData.user_role || '').toLowerCase();
-        const allowedRoles = ['admin', 'superadmin', 'administrator', 'institution_admin', 'institution admin', 'lecturer', 'instructor', 'teacher', 'super_admin', 'platform_admin'];
+        const allowedRoles = ['admin', 'superadmin', 'administrator', 'institution_admin', 'institution admin', 'lecturer', 'instructor', 'teacher', 'super_admin', 'platform_admin', 'hod', 'nursing_hod', 'tvet_hod', 'head_of_department'];
         
         if (!allowedRoles.includes(role) && !sessionData.is_staff) {
             console.log('❌ Unauthorized role:', role);
@@ -8453,8 +8453,8 @@ function getAssessmentReviewer() {
     let session = {};
     try { session = JSON.parse(raw || '{}'); } catch (_) {}
     const role = String(session.role || session.user_role || '').toLowerCase();
-    if (!['admin','superadmin','super_admin','administrator','institution_admin','institutional_admin'].includes(role)) {
-        throw new Error('Only an Admin or Super Admin can approve, reject or publish assessments.');
+    if (!['admin','superadmin','super_admin','administrator','institution_admin','institutional_admin','hod','nursing_hod','tvet_hod','head_of_department'].includes(role)) {
+        throw new Error('Only an Admin, Head of Department or Super Admin can approve, reject or publish assessments.');
     }
     return session;
 }
@@ -9226,7 +9226,7 @@ window.publishApprovedAssessment = async function(examId) {
             const sessionRaw = localStorage.getItem('adminSession') || localStorage.getItem('userProfile');
             let role = '';
             try { const saved = JSON.parse(sessionRaw || '{}'); role = String(saved.role || saved.user_role || '').toLowerCase(); } catch (_) {}
-            const isInstitutionAdmin = ['admin','institution_admin','superadmin','super_admin','administrator','platform_admin'].includes(role);
+            const isInstitutionAdmin = ['admin','institution_admin','superadmin','super_admin','administrator','platform_admin','hod','nursing_hod','tvet_hod','head_of_department'].includes(role);
             const attendanceMode = document.getElementById('examAttendanceMode')?.value === 'flexible' ? 'flexible' : 'static';
             const allowedVenues = (window.cnAdminExamVenues || []).slice();
             const firstVenue = allowedVenues[0] || null;
@@ -9558,7 +9558,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         // Keep this allow-list limited to institution and platform exam administrators.
         const verifiedRole = String(verified?.role || verified?.user_role || '')
             .trim().toLowerCase().replace(/[\s-]+/g, '_');
-        const allowed = new Set(['institution_admin', 'superadmin', 'super_admin', 'platform_admin']);
+        const allowed = new Set(['institution_admin', 'superadmin', 'super_admin', 'platform_admin', 'hod', 'nursing_hod', 'tvet_hod', 'head_of_department']);
         if (authError || !authUser?.id || !verified ||
             String(verified.user_id || verified.userId || '') !== String(authUser.id) ||
             !allowed.has(verifiedRole)) {
@@ -9582,6 +9582,21 @@ document.addEventListener('DOMContentLoaded', async function() {
         console.error('Could not restore examination administrator session:', authBootstrapError);
         window.location.replace('/examlogin.html');
         return;
+    }
+
+    // Heads of department do examination work only: no institution-wide settings or device
+    // administration (the database refuses those too), and a way into their lecturer workspace.
+    const handoffRole = JSON.parse(localStorage.getItem('adminSession') || '{}').role || '';
+    if (['hod', 'nursing_hod', 'tvet_hod', 'head_of_department'].includes(handoffRole)) {
+        const hodStyle = document.createElement('style');
+        hodStyle.textContent = '#cnseb-menu-section,.sidebar-menu li:has([data-tab="settings"]){display:none!important}';
+        document.head.appendChild(hodStyle);
+        const profileItem = document.querySelector('.sidebar-menu [data-tab="profile"]')?.closest('li');
+        if (profileItem) {
+            const item = document.createElement('li');
+            item.innerHTML = '<a href="/platform/lecturerexams.html"><i class="fas fa-chalkboard-user"></i> My Lecturer Workspace</a>';
+            profileItem.parentNode.insertBefore(item, profileItem);
+        }
     }
 
     // Render the primary workspace immediately after successful authentication.
@@ -9633,7 +9648,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     const welcomeHeading = document.querySelector('.command-welcome .welcome-copy h2');
     if (welcomeHeading) welcomeHeading.innerHTML = 'Welcome, ' + escapeAdminHtml(name) + ' <span>👋</span>';
     const welcomeCopy = document.querySelector('.command-welcome .welcome-copy p');
-    if (welcomeCopy) welcomeCopy.textContent = sessionData.role === 'institution_admin'
+    if (welcomeCopy) welcomeCopy.textContent = ['institution_admin', 'hod', 'nursing_hod', 'tvet_hod', 'head_of_department'].includes(sessionData.role)
         ? 'Manage your institution’s examinations, results and academic assessments.'
         : 'Manage examinations, results and academic assessments across Campus Nexus.';
 

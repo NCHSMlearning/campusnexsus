@@ -88,6 +88,8 @@ const nextPath=(role)=>{
   if(examId)target.searchParams.set('exam_id',examId);
   return target.pathname+target.search;
  }
+ // Heads of department start where exams are approved; their lecturer workspace is one click away.
+ if(HOD_ROLES.includes(role))return p&&/^\/(platform\/)?lecturerexams/.test(p)?'/platform/lecturerexams.html':'/adminexams';
  if(LECTURER_ROLES.includes(role))return '/platform/lecturerexams.html';
  // Institution and platform administrators use the existing Admin Exams dashboard.
  return '/adminexams';
@@ -307,7 +309,12 @@ form.addEventListener('submit',async e=>{
    const lecturerVerification={user_id:user.id,role:accountRole,institution_id:profile.institution_id,full_name:profile.full_name||user.user_metadata?.full_name||'',email:profile.email||user.email||'',institution_name:selectedInstitution.name||'',school_code:selectedInstitution.school_code||selectedInstitution.short_code||'',verified_at:Date.now()};
    sessionStorage.setItem('campusNexusExamLecturerAuth',JSON.stringify(lecturerVerification));
    localStorage.setItem('campusNexusExamLecturerAuth',JSON.stringify(lecturerVerification));
-   show('Lecturer verified. Opening the lecturer examination dashboard…','info');
+   if(HOD_ROLES.includes(accountRole)){
+    const hodVerification={...lecturerVerification};
+    sessionStorage.setItem('campusNexusExamAdminAuth',JSON.stringify(hodVerification));
+    localStorage.setItem('campusNexusExamAdminAuth',JSON.stringify(hodVerification));
+   }
+   show(HOD_ROLES.includes(accountRole)?'Head of department verified. Opening your examination dashboard…':'Lecturer verified. Opening the lecturer examination dashboard…','info');
    location.replace(nextPath(accountRole));
    return;
   }

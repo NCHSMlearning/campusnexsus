@@ -1162,6 +1162,13 @@
             if (data.institution_id && localStorage.getItem('campusNexusExamLecturerAuth')) {
                 localStorage.setItem('currentUserId', data.user_id || data.id || '');
             }
+            // Heads of department also approve exams on the Admin Exams dashboard.
+            const profileItem = ['hod','nursing_hod','tvet_hod','head_of_department'].includes(role) && document.querySelector('[data-tab="profile"]');
+            if (profileItem && !document.getElementById('hodAdminLink')) {
+                const item = document.createElement('li');
+                item.innerHTML = '<a id="hodAdminLink" href="/adminexams"><i class="fas fa-clipboard-check"></i> Approve &amp; Manage Exams</a>';
+                profileItem.closest('li').before(item);
+            }
             const name = data.name || data.full_name || 'Lecturer';
             const email = data.email || 'lecturer@nchsm.ac.ke';
             const initial = name.charAt(0).toUpperCase();
