@@ -162,7 +162,7 @@
  const open=()=>{
   backdrop.hidden=false;
   [['position','fixed'],['inset','0'],['z-index','2147483645'],['display','block'],['background','rgba(2,9,20,.58)'],['backdrop-filter','blur(5px)'],['-webkit-backdrop-filter','blur(5px)']].forEach(p=>backdrop.style.setProperty(p[0],p[1],'important'));
-  [['position','fixed'],['z-index','2147483646'],['left','0'],['right','0'],['bottom','0'],['display','block'],['max-height','min(82dvh,760px)'],['overflow-y','auto'],['background','#14233e'],['color','#f5f8ff'],['opacity','1'],['filter','none'],['backdrop-filter','none'],['-webkit-backdrop-filter','none'],['transform','translate3d(0,0,0)'],['visibility','visible'],['pointer-events','auto']].forEach(p=>sheet.style.setProperty(p[0],p[1],'important'));
+  [['position','fixed'],['z-index','2147483646'],['left','0'],['right','0'],['bottom','0'],['display','block'],['max-height','min(82dvh,760px)'],['overflow-y','auto'],['background','#ffffff'],['color','#14213d'],['opacity','1'],['filter','none'],['backdrop-filter','none'],['-webkit-backdrop-filter','none'],['transform','translate3d(0,0,0)'],['visibility','visible'],['pointer-events','auto']].forEach(p=>sheet.style.setProperty(p[0],p[1],'important'));
   sheet.classList.add('is-open');sheet.setAttribute('aria-hidden','false');more.setAttribute('aria-expanded','true');
   document.body.style.setProperty('overflow','hidden');
   const x=sheet.querySelector('[data-cn-close-more]')||sheet; x.focus({preventScroll:true});
@@ -254,5 +254,5 @@
 <script src="/platform/js/institution-portal-branding.js?v=20261230-nav-v1" defer></script>
 
 <script src="/js/campus-nexus-scroll-repair.js?v=20261229-loop-fix" defer></script>
-<link rel="stylesheet" href="/css/student-exams-modern.css?v=20261231-v1">
+<link rel="stylesheet" href="/css/student-exams-modern.css?v=20261231-v2">
 </body></html>
