@@ -9637,7 +9637,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     const handoffRole = JSON.parse(localStorage.getItem('adminSession') || '{}').role || '';
     if (['hod', 'nursing_hod', 'tvet_hod', 'head_of_department'].includes(handoffRole)) {
         const hodStyle = document.createElement('style');
-        hodStyle.textContent = '#cnseb-menu-section,.sidebar-menu li:has([data-tab="settings"]),#clearChoicesResetBtn,[onclick^="clearAllAlerts"],[onclick^="clearAllSnapshots"]{display:none!important}';
+        hodStyle.textContent = '#cnseb-menu-section,.sidebar-menu li:has([data-tab="settings"]),#clearChoicesResetBtn,[onclick^="clearAllAlerts"],[onclick^="clearAllSnapshots"],#exams .btn-delete{display:none!important}';
         document.head.appendChild(hodStyle);
         const profileItem = document.querySelector('.sidebar-menu [data-tab="profile"]')?.closest('li');
         if (profileItem) {

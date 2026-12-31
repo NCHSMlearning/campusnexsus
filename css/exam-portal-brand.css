@@ -1,0 +1,68 @@
+/* Institution branding for every window and form in the exam portals, plus the Manage Exams layout.
+   Loaded last on Admin Exams and Lecturer Exams. */
+body{--bf:var(--cn-brand-readable,var(--cn-institution-primary,#0A3D62));--bf-deep:color-mix(in srgb,var(--bf) 65%,#000);--bf-accent:var(--cn-institution-color-3,#FDB913)}
+
+/* Section banners */
+html:not(#_#_#_) .tab-content>div[style*="linear-gradient"]:first-child,html:not(#_#_#_) #exams>.exam-management-hero{background:linear-gradient(120deg,var(--bf-deep),var(--bf))!important;border-bottom:4px solid var(--bf-accent)!important}
+html:not(#_#_#_) .tab-content>div[style*="linear-gradient"]:first-child :is(h2,p){color:#fff!important}
+
+/* Windows: branded header band. The exam editor has its own layout, so it only takes the colours. */
+html:not(#_#_#_) #examModal .modal-content>div:first-child{background:linear-gradient(120deg,var(--bf-deep),var(--bf))!important;border-bottom:4px solid var(--bf-accent)!important}
+html:not(#_#_#_) #examModal .modal-content>div:first-child :is(h2,h3,p,i){color:#fff!important}
+html:not(#_#_#_) .modal:not(#examModal) .modal-content>div:first-child{margin:-30px -30px 20px!important;padding:18px 30px!important;top:-30px!important;background:linear-gradient(120deg,var(--bf-deep),var(--bf))!important;border-bottom:4px solid var(--bf-accent)!important}
+html:not(#_#_#_) .modal:not(#examModal) .modal-content>div:first-child :is(h2,h3,h4,p,i,small,strong){color:#fff!important}
+html:not(#_#_#_) .modal:not(#examModal) .modal-content>div:first-child>:is(button,span){color:#fff!important}
+html:not(#_#_#_) .lx-modal .lx-modal-head{gap:12px;margin:-18px -18px 14px;padding:14px 18px;border-radius:14px 14px 0 0;background:linear-gradient(120deg,var(--bf-deep),var(--bf));border-bottom:4px solid var(--bf-accent)}
+html:not(#_#_#_) .lx-modal .lx-modal-head :is(h3,button){margin:0;color:#fff!important;background:transparent!important;border:0}
+html:not(#_#_#_) :is(.lecturer-edit-header,.lx-details-head){background:linear-gradient(120deg,var(--bf-deep),var(--bf))!important;border-bottom:4px solid var(--bf-accent);color:#fff!important}
+html:not(#_#_#_) :is(.lecturer-edit-header,.lx-details-head) :is(h2,h3,p,span,i){color:#fff!important}
+
+/* Fields */
+html:not(#_#_#_) :is(.modal,.lx-modal,.lecturer-edit-card,#profile) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){border-radius:11px!important}
+html:not(#_#_#_) :is(.modal,.lx-modal,.lecturer-edit-card,#profile,#examMgmtToolbar,#studentResultsFilterForm) :is(input,select,textarea):focus{outline:none!important;border-color:var(--bf)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--bf) 20%,transparent)!important}
+html:not(#_#_#_) :is(.modal,.lx-modal,.lecturer-edit-card,#profile) :is(input[type=checkbox],input[type=radio]){accent-color:var(--bf)}
+html:not(#_#_#_) :is(.modal,.lx-modal,.lecturer-edit-card,#profile) h4{color:var(--bf)!important}
+html:not(#_#_#_) :is(.modal,.lx-modal,.lecturer-edit-card,#profile) button[type=submit]{background:var(--bf)!important;border-color:var(--bf)!important;color:#fff!important}
+
+@media(max-width:640px){
+ html:not(#_#_#_) .modal{padding:0!important}
+ html:not(#_#_#_) .modal .modal-content{width:100%!important;max-width:none!important;height:100dvh;max-height:100dvh!important;border-radius:0!important}
+ html:not(#_#_#_) .modal:not(#examModal) .modal-content{padding:16px!important}
+ html:not(#_#_#_) #examModal .modal-content{padding:0!important}
+ html:not(#_#_#_) .modal:not(#examModal) .modal-content>div:first-child{margin:-16px -16px 14px!important;padding:14px 16px!important;top:-16px!important}
+ html:not(#_#_#_) :is(.modal,.lx-modal,.lecturer-edit-card) [style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}
+ html:not(#_#_#_) :is(.modal,.lx-modal,.lecturer-edit-card) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){max-width:100%;font-size:16px!important}
+}
+
+/* Main action buttons in windows */
+html:not(#_#_#_) :is(.modal,.lx-modal,.lecturer-edit-card) :is(.btn-primary,.lecturer-edit-save){background:var(--bf)!important;border-color:var(--bf)!important;color:#fff!important}
+
+/* Manage Exams: one card per exam (phones already stack; this is tablet and desktop). */
+@media(min-width:761px){
+ html:not(#_#_#_) #exams #examsTable[style*="display: table"]{display:block!important;min-width:0!important;width:100%!important}
+ html:not(#_#_#_) #exams #examsTable thead{display:none!important}
+ html:not(#_#_#_) #exams #examsTable tbody{display:grid!important;gap:14px;padding:14px;background:#f4f6fb}
+ html:not(#_#_#_) #exams #examsTable tr{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 16px;align-items:start;padding:16px 18px!important;border:1px solid #e6e9f2!important;border-left:5px solid var(--bf)!important;border-radius:16px;background:#fff!important;box-shadow:0 4px 16px rgba(20,32,70,.06)}
+ html:not(#_#_#_) #exams #examsTable td{display:block!important;width:auto!important;min-width:0!important;padding:0!important;border:0!important;text-align:left!important;overflow-wrap:anywhere}
+ html:not(#_#_#_) #exams #examsTable td:first-child{grid-column:1/6;grid-row:1;font-size:16px}
+ html:not(#_#_#_) #exams #examsTable td:nth-child(10){grid-column:6;grid-row:1;text-align:right!important}
+ html:not(#_#_#_) #exams #examsTable td[colspan]{grid-column:1/-1}
+ html:not(#_#_#_) #exams #examsTable td:last-child:not([colspan]){grid-column:3/-1;align-self:end}
+ html:not(#_#_#_) #exams #examsTable td:is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(8),:nth-child(9))::before{display:block;margin-bottom:3px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#8a93ad}
+ html:not(#_#_#_) #exams #examsTable td:nth-child(2)::before{content:"Type"}
+ html:not(#_#_#_) #exams #examsTable td:nth-child(3)::before{content:"Course"}
+ html:not(#_#_#_) #exams #examsTable td:nth-child(4)::before{content:"Total marks"}
+ html:not(#_#_#_) #exams #examsTable td:nth-child(5)::before{content:"Duration"}
+ html:not(#_#_#_) #exams #examsTable td:nth-child(6)::before{content:"Students"}
+ html:not(#_#_#_) #exams #examsTable td:nth-child(7)::before{content:"Status"}
+ html:not(#_#_#_) #exams #examsTable td:nth-child(8)::before{content:"Timer"}
+ html:not(#_#_#_) #exams #examsTable td:nth-child(9)::before{content:"Time left"}
+ html:not(#_#_#_) #exams .cn-exam-row-actions{display:flex!important;flex-wrap:wrap;gap:8px;justify-content:flex-end;width:100%!important;max-width:none!important}
+ html:not(#_#_#_) #exams .cn-exam-row-actions button{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;min-height:38px;padding:0 14px!important;border-radius:10px!important}
+}
+@media(min-width:761px) and (max-width:1100px){
+ html:not(#_#_#_) #exams #examsTable tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html:not(#_#_#_) #exams #examsTable td:first-child{grid-column:1/3}
+ html:not(#_#_#_) #exams #examsTable td:nth-child(10){grid-column:3}
+ html:not(#_#_#_) #exams #examsTable td:last-child:not([colspan]){grid-column:1/-1}
+}
