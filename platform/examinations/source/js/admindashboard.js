@@ -8964,7 +8964,21 @@ window.publishApprovedAssessment = async function(examId) {
     // Show the form at once, then fill it. It stays locked until the saved values are in.
     let examModalQueue = Promise.resolve();
     let examModalRequest = 0;
+    // After the shared Create Exam form saves, go straight to adding that exam's questions.
+    window.onExamFormSaved = async function(examId) {
+        await loadAllExams();
+        if (typeof loadExamsForQuestions === 'function') await loadExamsForQuestions();
+        switchTab('questions');
+        const questionSelect = document.getElementById('questionExamSelect');
+        if (questionSelect) {
+            questionSelect.value = String(examId);
+            if (typeof loadQuestionsForExam === 'function') await loadQuestionsForExam();
+        }
+        loadAssessmentApprovals(true);
+    };
     window.openCreateExamModal = function(examId = null) {
+        // New assessments use the same form as the lecturer workspace; this window edits existing ones.
+        if (!examId && window.CNExamForm) return window.CNExamForm.open();
         const modal = document.getElementById('examModal');
         const form = document.getElementById('examForm');
         if (!modal || !form) return Promise.resolve();
@@ -9529,6 +9543,7 @@ window.publishApprovedAssessment = async function(examId) {
     if (tab === 'allStudents') loadAllStudents();
     if (tab === 'exams') loadAllExams();
     if (tab === 'assessmentApprovals') loadAssessmentApprovals();
+    if (tab === 'createExam') window.openCreateExamModal?.();
     
     // ✅ QUESTIONS TAB - Call external function
     if (tab === 'questions') {
