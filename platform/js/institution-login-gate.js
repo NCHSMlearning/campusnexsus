@@ -155,7 +155,8 @@
       #cnSchoolGate .school{border-color:#dce4f1;background:#f7f9fd}
       #cnSchoolGate .portal-choice{border-color:#e0e6f0;box-shadow:0 8px 24px rgba(7,27,80,.055)}
       #cnSchoolGate .portal-choice-icon{background:#edf2fb;color:#073B9A}
-      #cnSchoolGate .portal-action{background:linear-gradient(135deg,#073B9A,#071B50)}
+      #cnSchoolGate .portal-action{background:linear-gradient(135deg,var(--cn-gate-primary,#073B9A),var(--cn-gate-secondary,#071B50))}
+      #cnSchoolGate .brand.is-school .brand-name{font-size:clamp(20px,3vw,30px);letter-spacing:-.5px;line-height:1.2;max-width:460px}
       #cnSchoolGate .help-item{border-color:#dce4f1;background:#fff;color:#142b55;transition:transform .18s,border-color .18s,box-shadow .18s}
       #cnSchoolGate .help-item span{color:#073B9A}
       #cnSchoolGate .loader.busy,#cnSchoolGate .loader.verified{display:flex}
@@ -224,6 +225,7 @@
       delete document.documentElement.dataset.institutionId;
       delete document.documentElement.dataset.institutionName;
       setFavicon();
+      resetBranding();
       $("cnGateSchool").classList.remove("show");
       $("cnGatePortalPicker").classList.remove("show");
       $("cnGateLoader").classList.remove("verified","busy");
@@ -237,6 +239,31 @@
     $("cnGateForm").addEventListener("submit",verify);
     gate.querySelectorAll("[data-portal]").forEach(button=>button.addEventListener("click",()=>continueLogin(button.dataset.portal)));
     gate.querySelectorAll("[data-help]").forEach(button=>button.addEventListener("click",()=>openHelp(button.dataset.help)));
+  }
+  function resetBranding(){
+    const gate=$("cnSchoolGate");
+    if(!gate)return;
+    gate.style.background="";
+    ["--cn-gate-primary","--cn-gate-secondary","--nchsm-navy","--institution-primary","--institution-secondary",
+      ...[1,2,3,4,5,6].map(n=>"--cn-institution-color-"+n)].forEach(key=>{
+      document.documentElement.style.removeProperty(key);
+      gate.style.removeProperty(key);
+    });
+    const brand=gate.querySelector(".brand");
+    brand.classList.remove("is-school");
+    brand.querySelector(".brand-name").innerHTML="Campus <span>Nexus</span>";
+    const img=brand.querySelector("img");
+    img.onerror=null;img.src="/images/campus-nexus-original-logo.webp?v=1";img.alt="Campus Nexus";
+  }
+  function showSchoolBrand(name,logoUrl){
+    const brand=$("cnSchoolGate").querySelector(".brand");
+    brand.classList.add("is-school");
+    brand.querySelector(".brand-name").textContent=name;
+    if(logoUrl&&/^https:\/\//i.test(logoUrl)){
+      const img=brand.querySelector("img");
+      img.onerror=()=>{img.onerror=null;img.src="/images/campus-nexus-original-logo.webp?v=1";};
+      img.src=logoUrl;img.alt=name+" logo";
+    }
   }
   function say(message,error){const el=$("cnGateStatus");el.textContent=message||"";el.classList.toggle("error",!!error);}
   function closeHelp(){
@@ -336,7 +363,7 @@
       const namedColors=Array.isArray(colorsSource)?{}:colorsSource;
       const colorValues=Array.isArray(colorsSource)?colorsSource:[namedColors.primary,namedColors.secondary,namedColors.accent1||namedColors.accent||namedColors.gold,namedColors.accent2,namedColors.accent3,namedColors.accent4];
       const defaults=["#073B9A","#071B50","#F5C52B","#2563EB","#D9A91A","#FFFFFF"];
-      const validColor=(value,fallback)=>typeof value==="string"&&/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value)?value:fallback;
+      const validColor=(value,fallback)=>typeof value==="string"&&/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value)?value.replace(/^#(.)(.)(.)$/,"#$1$1$2$2$3$3"):fallback;
       const colors=defaults.map((fallback,index)=>validColor(index===0?(found.primary_color||colorValues[index]):index===1?(found.secondary_color||colorValues[index]):colorValues[index],fallback));
       const [primary,secondary]=colors;
       colors.forEach((color,index)=>document.documentElement.style.setProperty("--cn-institution-color-"+(index+1),color));
@@ -348,8 +375,9 @@
       $("cnSchoolGate").style.background="linear-gradient(135deg,"+primary+"ed,"+secondary+"e8)";
       $("cnSchoolGate").style.setProperty("--cn-gate-primary",primary);
       $("cnSchoolGate").style.setProperty("--cn-gate-secondary",secondary);
+      showSchoolBrand(name,found.logo_url);
       $("cnGateSchool").classList.add("show");$("cnGatePortalPicker").classList.add("show");button.textContent="Verified";$("cnGateLoader").classList.remove("busy");$("cnGateLoader").classList.add("verified");$("cnGateLoaderMark").textContent="✓";$("cnGateLoaderTitle").textContent="Institution verified";$("cnGateLoaderText").textContent="Choose your portal to continue.";say("");
-    }catch(error){selected=null;delete document.documentElement.dataset.institutionLogin;delete document.documentElement.dataset.institutionId;delete document.documentElement.dataset.institutionName;setFavicon();$("cnGateSchool").classList.remove("show");$("cnGatePortalPicker").classList.remove("show");button.textContent="Continue →";$("cnGateLoader").classList.remove("busy","verified");$("cnGateLoaderMark").textContent="🎓";$("cnGateLoaderTitle").textContent="Ready when you are";$("cnGateLoaderText").textContent="Check the code and try again.";say(error?.message||"School code verification failed.",true);}
+    }catch(error){selected=null;delete document.documentElement.dataset.institutionLogin;delete document.documentElement.dataset.institutionId;delete document.documentElement.dataset.institutionName;setFavicon();resetBranding();$("cnGateSchool").classList.remove("show");$("cnGatePortalPicker").classList.remove("show");button.textContent="Continue →";$("cnGateLoader").classList.remove("busy","verified");$("cnGateLoaderMark").textContent="🎓";$("cnGateLoaderTitle").textContent="Ready when you are";$("cnGateLoaderText").textContent="Check the code and try again.";say(error?.message||"School code verification failed.",true);}
     finally{busy=false;button.disabled=false;if(autoContinueAfterVerify&&selected){autoContinueAfterVerify=false;continueLogin(autoContinueProduct);}}
   }
   async function continueLogin(product){
